@@ -1,7 +1,7 @@
 # Product spec: MetaCog graph new-tab page (v1, browser extension)
 
-> **Status:** Draft, ready to post as a GitHub issue.
-> **Labels in this doc:** **[Decision]** = stated by the product owner. **[Confirmed assumption]** = proposed during the interview and approved by the owner. **[Open]** = not decided yet; must be settled before or during build.
+> **Status:** Draft. §1–§9 are approved; the delivery plan in §11 is awaiting approval. Post as a GitHub issue once §11 is approved.
+> **Labels in this doc:** **[Decision]** = stated by the product owner. **[Confirmed assumption]** = proposed during the interview and approved by the owner. **[Proposed]** = suggested in the delivery plan (§11), not yet approved. **[Open]** = not decided yet; must be settled before or during build.
 
 ## 1. Summary
 
@@ -22,6 +22,7 @@ v1 is an extension that validates the idea. A full Electron browser follows only
 - **[Decision]** v1 is a browser extension that overrides the new-tab page.
 - **[Confirmed assumption]** It targets Chrome and other Chromium-based browsers (Edge, Brave, Arc) on Windows, macOS, and Linux. Firefox and Safari are out of scope.
 - **[Decision]** Phase 2 is an Electron browser, started only after v1 meets every target in §8.
+- **[Decision]** v1 handles **300+** open tabs smoothly. See D2 and D3 in §8.
 
 ## 5. The graph model
 
@@ -34,7 +35,7 @@ v1 is an extension that validates the idea. A full Electron browser follows only
 | Open page | Solid node |
 | Page closed individually, within 24 hours of closing | Faded, dashed node |
 | Cluster (task) | Group of related searches with an editable name |
-| Parked task | **[Confirmed assumption]** A cluster with no open tabs, shown grayed out |
+| Parked task | **[Confirmed assumption]** A cluster closed with "Close task" (action 3) or created by the history import, shown grayed out. What happens when a cluster's last tab is closed individually is open question 3 (§10). |
 
 ### 5.1 Clustering
 
@@ -94,16 +95,16 @@ v1 is an extension that validates the idea. A full Electron browser follows only
 | D1 | Clustering accuracy | ≥ **80%** of pages land in the correct cluster | Test set of browsing sessions with known, labelled tasks |
 | D2 | Graph load time | Usable within **≤ 1 s** of opening a new tab, with **300** open tabs | Scripted benchmark with 300 tabs |
 | D3 | Resource use | Background work **≤ ~300 MB RAM**; a new search is clustered in **≤ 2 s** | Profiling during the D2 benchmark |
+
+**Risk for D3 [Open]:** the on-device model is undecided (open question 8), and many local models need about 300 MB of RAM on their own. Whether the model counts toward the 300 MB limit must be decided with question 8.
+
+**Reference machine for D2 and D3 [Open]:** timing and memory targets are measured on one named reference machine (CPU, RAM, OS, browser version), to be chosen before D2 is measured.
 | D4 | Privacy | With cloud off, **zero** browsing data sent off-device | Network capture during a scripted session |
 | D5 | Power-user retention | **≥ 5** testers; **≥ 4** still have it installed and in use after **2 weeks** | Tester check-in at day 14 |
 
 Not required for v1: the owner's own daily use and a Chrome Web Store listing.
 
-## 9. Scale
-
-- **[Decision]** v1 handles **300+** open tabs smoothly. See D2 and D3.
-
-## 10. Out of scope for v1
+## 9. Out of scope for v1
 
 **[Confirmed assumption]**
 - Syncing across devices or browsers
@@ -114,7 +115,7 @@ Not required for v1: the owner's own daily use and a Chrome Web Store listing.
 - Manual cluster correction (drag, merge, split)
 - The Electron browser (phase 2)
 
-## 11. Open questions
+## 10. Open questions
 
 These came up while drafting and were not covered in the interview.
 
@@ -126,6 +127,86 @@ These came up while drafting and were not covered in the interview.
 6. **What cloud mode sends.** Search queries only, or page text too? How is consent shown?
 7. **Accuracy test set.** Who builds and labels the test sessions for D1, and how many sessions are enough?
 8. **Local model.** Which on-device model is used, and what are its download size and first-run cost?
+
+## 11. Delivery plan **[Proposed]**
+
+Everything in this section is proposed and not yet approved, unless an item is marked **[Open]**.
+
+S1 builds the first product feature (action 1). The rest of the product work (§5–§8) starts only after S0 and S1 are done.
+
+**Repo state when this plan was written (2026-12-14):** the repo held only this spec, on branch `master`, with no remote. There was no package manifest, build, tests, or CI. Node 24, npm 12, and pnpm 11 were installed locally.
+
+### S0. Foundation slice
+
+**Goal:** a fresh clone can be installed, built, checked, tested, and loaded into Chromium as an extension, and CI runs the same checks. This slice adds no product features.
+
+**Scope**
+- A Manifest V3 extension skeleton that overrides the new-tab page with a placeholder.
+- No extension permissions in S0. Each permission is added with the slice that needs it (`tabs` in S1, `history` later).
+- One documented install command and one `check` command that runs formatting, lint, type check, and unit tests.
+- A unit test runner and an end-to-end (E2E) runner that loads the built extension into real Chromium.
+- CI that runs `check` and the E2E tests on every push and pull request.
+- A README covering setup, commands, and how to load the unpacked extension.
+- A pinned Node version and a committed lockfile.
+
+**Acceptance criteria**
+
+| # | Criterion | Measure |
+|---|---|---|
+| F1 | Reproducible setup | On a clean clone, the documented install and build commands succeed with exit code 0, and `dist/` contains a `manifest.json` with `manifest_version: 3`. |
+| F2 | Loadable extension | The E2E smoke test launches Chromium with `dist/` loaded, opens the extension's new-tab page by its own `chrome-extension://` address, and finds the placeholder page's marker element. Passes 3 runs in a row. A unit test asserts that the manifest declares the new-tab override (`chrome_url_overrides.newtab`). |
+| F3 | One check command | `check` runs formatting, lint, type check, and unit tests. It exits 0 on the clean tree and non-zero when any of them fails. |
+| F4 | The checks actually catch problems | Each of these makes `check` exit non-zero: a failing unit test, a type error, a lint error, and a formatting error. Shown once on a throwaway branch and recorded in the slice's pull request. |
+| F5 | CI parity | CI runs the same `check` and E2E commands as local, on Linux, for every push and pull request. A deliberately failing test turns the run red. |
+| F6 | CI speed | A full CI run takes 10 minutes or less with a warm dependency cache, and 15 minutes or less without one. |
+| F7 | Minimal permissions | The S0 manifest requests no permissions. A unit test asserts the exact set, and each later slice updates that test when it adds a permission. |
+| F8 | Docs | A new contributor can follow the README from clone to a loaded extension with no steps left out. Checked by following it on a clean clone. |
+
+**Assumptions**
+- The code is hosted on GitHub and CI runs on GitHub Actions. This is inferred from "GitHub issue". There's no remote yet.
+- E2E tests run headless Chromium on Linux in CI. Windows is used for local development only.
+
+**Open decisions for S0**
+
+| # | Decision | Options | Recommendation |
+|---|---|---|---|
+| O1 | Language | TypeScript or JavaScript | TypeScript. The type check is part of `check`. |
+| O2 | Package manager | npm or pnpm (both installed) | pnpm |
+| O3 | Build tool | Vite plus an extension plugin, esbuild, or a framework such as WXT or Plasmo | Vite, with no extension framework, to keep the Electron port simple |
+| O4 | UI approach | No framework, React, Svelte, or Preact | Decide in S1. Graph rendering matters more than the UI framework. |
+| O5 | Unit tests | Vitest or Jest | Vitest (matches Vite) |
+| O6 | E2E tests | Playwright or Puppeteer | Playwright. It supports loading unpacked Chromium extensions. |
+| O7 | Lint and format | ESLint + Prettier, or Biome | Either works. Biome is one tool. |
+| O8 | Default branch | Keep `master` or rename to `main` | Rename to `main` before adding a remote |
+| O9 | Merge gate | Require CI to pass before merging to the default branch | Yes. Branch protection is a repo setting the owner turns on. |
+| O10 | License | Choose one, or keep the repo private and unlicensed | Owner's call |
+
+### S1. First end-to-end feature: live graph of open tabs
+
+**Goal:** prove the setup works end to end, from the extension through the browser APIs to the rendered page and user actions. Use a thin, real piece of the product: version 1's action 1, "Jump to tab," with no clustering yet.
+
+**Scope**
+- The new-tab page draws one node per open tab, across all windows, labeled with the tab's title. There are no searches, clusters, history, or AI yet.
+- Clicking a node switches to that tab and focuses its window (action 1).
+- The graph updates without a reload when tabs are opened, closed, or retitled.
+- The extension's own new-tab pages are not drawn as nodes.
+- Adds the `tabs` permission, and updates the F7 permissions test to expect it.
+
+**Acceptance criteria**
+
+| # | Criterion | Measure |
+|---|---|---|
+| E1 | Correct nodes | With N tabs open (E2E with N = 5, across 2 windows), the graph shows exactly N nodes, and their labels match the tab titles. |
+| E2 | Jump to tab | In E2E, clicking a node makes that tab the active tab and focuses its window. Checked through the browser's tabs API. |
+| E3 | Live updates | In E2E, opening a tab adds a node and closing one removes it, within 500 ms and without reloading the page. |
+| E4 | Early scale check | With 300 tabs open, the graph is interactive within 1 second of opening a new tab, on the reference machine (§8). Median of 5 runs in a scripted benchmark. Must pass before S1 merges, with the result recorded in S1's pull request. This is an early signal for D2, not a substitute for it. |
+| E5 | No network traffic | During the E2E run, the extension's pages and its background service worker make zero network requests. This is an early signal for D4. |
+| E6 | Tested logic | Unit tests cover turning tab data into graph nodes, including empty, single-tab, and missing-title cases. |
+| E7 | Green pipeline | S1 merges through CI with `check` and E2E passing, and with E4 recorded as passed. No tests skipped or weakened. |
+
+**Open decisions for S1**
+- **O11. Graph rendering library:** for example D3-force with canvas, Cytoscape.js, or Sigma.js (WebGL). This choice drives E4 and later D2. **[Open]** Recommendation: prototype with D3-force on canvas and switch only if E4 fails.
+- **O12. Benchmark in CI:** run E4 in every CI run, or on demand only, since timings on shared CI machines are noisy. **[Open]** Recommendation: run it on demand, and add it to CI only once it proves stable.
 
 ## 12. Mockups
 
