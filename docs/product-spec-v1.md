@@ -21,7 +21,7 @@ v1 tests the idea. A full Electron browser follows only if v1 meets every target
 ## 3. User Stories
 
 1. As a power user, I want my tabs grouped by task, so I can switch tasks without scanning the tab strip.
-2. As a power user, I want to select a tab's dot and jump to it, even in another window.
+2. As a power user, I want to select a tab's node and jump to it, even in another window.
 3. As a power user, I want to open the graph over my current page, so I can switch without losing my place.
 4. As a power user, I want to close a whole task and resume it later, so only current work stays open.
 5. As a power user, I want a tab I closed by mistake to stay available for 24 hours.
@@ -41,11 +41,11 @@ v1 tests the idea. A full Electron browser follows only if v1 meets every target
 
 ### 4.2 Graph
 
-- **[Decision]** One dot per open tab, showing the page it's on now. Earlier pages in that tab get no dot.
-- **[Decision]** Searches on web search engines get their own dot. Searches on other sites, such as YouTube or GitHub, don't.
-- **[Decision]** Selecting a search dot opens its results page again.
+- **[Decision]** One node per open tab, showing the page it's on now. Earlier pages in that tab get no node.
+- **[Decision]** Searches on web search engines get their own node. Searches on other sites, such as YouTube or GitHub, don't.
+- **[Decision]** Selecting a search node opens its results page again.
 - **[Confirmed]** Clicking a link keeps a tab in its task, including when the link opens a new tab. Typing a new address or search groups the tab again.
-- **[Confirmed]** A search dot disappears once it has no pages left.
+- **[Confirmed]** A search node disappears once it has no pages left.
 - **[Confirmed]** Questions typed into AI assistants don't count as searches.
 
 ### 4.3 Grouping and names
@@ -83,7 +83,7 @@ v1 tests the idea. A full Electron browser follows only if v1 meets every target
 ### 4.6 First run
 
 - **[Decision]** The extension asks *"Build your graph from your last 7 days of history?"* with **Yes** and **Start fresh**. Imported pages arrive as parked tasks.
-- **[Confirmed]** Each imported page gets its own dot. With either choice, tabs already open appear on the graph.
+- **[Confirmed]** Each imported page gets its own node. With either choice, tabs already open appear on the graph.
 
 ### 4.7 Cloud mode
 
@@ -112,15 +112,15 @@ v1 tests the idea. A full Electron browser follows only if v1 meets every target
 
 **S1. Live graph of open tabs.** Adds the `tabs` permission. The extension's own new-tab pages aren't shown.
 
-- **E1:** With 5 tabs across 2 windows, the graph shows exactly 5 correctly titled dots.
-- **E2:** Selecting a dot activates that tab and focuses its window.
+- **E1:** With 5 tabs across 2 windows, the graph shows exactly 5 correctly titled nodes.
+- **E2:** Selecting a node activates that tab and focuses its window.
 - **E3:** Opening or closing a tab updates the graph within 500 ms, without a reload.
 - **E4:** With 300 tabs, the graph is usable within 1 second on the reference computer (median of 5 runs), recorded before merging.
 - **E5:** The extension makes zero network requests during the browser tests.
 - **E6:** Unit tests cover no tabs, one tab, and missing titles.
 - **E7:** It merges with all checks passing and no tests skipped or weakened.
 
-**S2. Group tabs into tasks.** Also covers the overview, opening a task, search dots, names, and renaming.
+**S2. Group tabs into tasks.** Also covers the overview, opening a task, search nodes, names, and renaming.
 
 - Every open tab belongs to exactly one task.
 - The accuracy score on the made-up sessions is recorded in the pull request.
@@ -210,6 +210,7 @@ A Chrome Web Store listing and the owner's own daily use aren't required for v1.
 | Term | Meaning |
 |---|---|
 | **Task** | A group of related searches and tabs. Replaces "cluster" |
+| **Node** | The mark on the graph for one task, search, or page. Replaces "dot" |
 | **Active task** | A task that isn't parked |
 | **Parked task** | A task closed with "Close task" or created by the history import |
 | **Faded page** | A tab you closed yourself less than 24 hours ago |
@@ -222,6 +223,7 @@ A Chrome Web Store listing and the owner's own daily use aren't required for v1.
 - **Open questions 1–7 from the previous version:** pages without a search, which searches count, closing the last tab, tabs closed before their task, delete confirmation, what cloud mode sends, and who labels the accuracy tests.
 - **Open question 8 from the previous version:** partly resolved. The type of model is decided, but not the specific one.
 - **O1–O12:** all resolved, as listed in 4.8 and section 5. The default branch is `main`.
+- **Merge protection (was open question 8 in this version):** GitHub can't enforce checks on this private repo without a paid plan, so they're confirmed by hand before each merge.
 
 **Accepted tradeoffs:**
 
@@ -239,7 +241,6 @@ A Chrome Web Store listing and the owner's own daily use aren't required for v1.
 5. **Overlay shortcut.** Ctrl+G is already "find next" in Chrome.
 6. **Tester installs.** How testers get the extension and its updates without a Web Store listing.
 7. **Arc.** It may not let extensions replace its new-tab page, so this needs checking.
-8. **Merge protection.** Enforcing checks on a private GitHub repo may need a paid plan.
 
 ### Contradictions
 

@@ -7,8 +7,9 @@ Use these words in code, tests, the interface, and pull requests. If this file a
 | Term | Meaning | Don't say |
 |---|---|---|
 | **Task** | A group of related searches and tabs | cluster, group, project |
-| **Search** | A query on a web search engine. Has its own dot. Searches inside other sites don't count | query node, hub |
-| **Tab** | An open browser tab. Has one dot, showing the page it's on now | window |
+| **Node** | The mark on the graph for one task, search, or page | dot, bubble |
+| **Search** | A query on a web search engine. Has its own node. Searches inside other sites don't count | query node, hub |
+| **Tab** | An open browser tab. Has one node, showing the page it's on now | window |
 | **Page** | What a tab shows. After the tab closes, the graph may hold its page as faded or kept | link, site |
 | **Overview** | The view of all tasks | home, dashboard |
 | **Overlay** | The graph shown on top of the current page | popup, modal |
