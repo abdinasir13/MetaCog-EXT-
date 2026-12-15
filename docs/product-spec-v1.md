@@ -1,7 +1,7 @@
 # Product spec: MetaCog graph new-tab page (v1, browser extension)
 
-> **Status:** Draft. §1–§9 are approved; the delivery plan in §11 is awaiting approval. Post as a GitHub issue once §11 is approved.
-> **Labels in this doc:** **[Decision]** = stated by the product owner. **[Confirmed assumption]** = proposed during the interview and approved by the owner. **[Proposed]** = suggested in the delivery plan (§11), not yet approved. **[Open]** = not decided yet; must be settled before or during build.
+> **Status:** §1–§9 and the delivery plan in §11 are approved. Open questions (§10) and open decisions O1–O12 (§11) are still undecided. Ready to post as a GitHub issue.
+> **Labels in this doc:** **[Decision]** = stated by the product owner. **[Confirmed assumption]** = proposed during the interview and approved by the owner. **[Open]** = not decided yet; must be settled before or during build.
 
 ## 1. Summary
 
@@ -128,9 +128,9 @@ These came up while drafting and were not covered in the interview.
 7. **Accuracy test set.** Who builds and labels the test sessions for D1, and how many sessions are enough?
 8. **Local model.** Which on-device model is used, and what are its download size and first-run cost?
 
-## 11. Delivery plan **[Proposed]**
+## 11. Delivery plan **[Decision]**
 
-Everything in this section is proposed and not yet approved, unless an item is marked **[Open]**.
+The owner approved this plan on 2026-12-14. Items marked **[Open]** are still undecided, including O1–O12. The recommendations next to them are not decisions.
 
 S1 builds the first product feature (action 1). The rest of the product work (§5–§8) starts only after S0 and S1 are done.
 
