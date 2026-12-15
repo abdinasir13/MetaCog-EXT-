@@ -1,6 +1,6 @@
 # MetaCog
 
-A Chromium extension that shows open tabs as a graph, grouped into tasks by meaning. No code yet: the next slice is **S0, Foundation**.
+A Chromium extension that shows open tabs as a graph, grouped into tasks by meaning. It's built in slices, in the order in spec 4.9. Merged pull requests show which are done.
 
 ## Map
 
@@ -25,6 +25,8 @@ The spec wins over every other file. If anything contradicts it, say so and ask.
 
 **Ask first** before adding a dependency or permission, changing the spec or a check, committing, pushing, merging, releasing, or deleting work.
 
+**Glossary terms:** only the owner approves them. If a new one is needed, propose it and wait. Don't use it in code until it's approved and in [GLOSSARY.md](GLOSSARY.md).
+
 Changes reach `main` through a pull request with all checks green. GitHub can't block a failing merge on this repo's plan, so confirm it yourself. After S2, stop if accuracy is below 80%.
 
 ## Learning from reviews
@@ -33,7 +35,7 @@ After each review, follow [Learning from reviews](docs/coding_standard.md#learni
 
 ## Commands
 
-**None of these exist until S0.**
+Each command arrives with the slice in its tag, such as *(S0)*.
 
 | Command | Does | Before done |
 |---|---|---|
