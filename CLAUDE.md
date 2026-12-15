@@ -65,3 +65,7 @@ A command tagged with a slice, such as *(S1)*, arrives with that slice.
 - Kept pages stay until their task is deleted.
 - No API keys or real browsing data in the repo.
 - Never skip or weaken a test, check, or criterion to get a pass.
+
+## Handover
+
+At handover, say whether CLAUDE.md, the spec, glossary, coding standard or README needs a change, and why.
