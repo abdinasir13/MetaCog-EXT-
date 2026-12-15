@@ -210,6 +210,7 @@ A Chrome Web Store listing and the owner's own daily use aren't required for v1.
 | Term | Meaning |
 |---|---|
 | **Task** | A group of related searches and tabs. Replaces "cluster" |
+| **Node** | The mark on the graph for one task, search, or page. Replaces "dot" |
 | **Active task** | A task that isn't parked |
 | **Parked task** | A task closed with "Close task" or created by the history import |
 | **Faded page** | A tab you closed yourself less than 24 hours ago |
@@ -222,6 +223,7 @@ A Chrome Web Store listing and the owner's own daily use aren't required for v1.
 - **Open questions 1–7 from the previous version:** pages without a search, which searches count, closing the last tab, tabs closed before their task, delete confirmation, what cloud mode sends, and who labels the accuracy tests.
 - **Open question 8 from the previous version:** partly resolved. The type of model is decided, but not the specific one.
 - **O1–O12:** all resolved, as listed in 4.8 and section 5. The default branch is `main`.
+- **Merge protection (was open question 8 in this version):** GitHub can't enforce checks on this private repo without a paid plan, so they're confirmed by hand before each merge.
 
 **Accepted tradeoffs:**
 
@@ -239,7 +241,6 @@ A Chrome Web Store listing and the owner's own daily use aren't required for v1.
 5. **Overlay shortcut.** Ctrl+G is already "find next" in Chrome.
 6. **Tester installs.** How testers get the extension and its updates without a Web Store listing.
 7. **Arc.** It may not let extensions replace its new-tab page, so this needs checking.
-8. **Merge protection.** Enforcing checks on a private GitHub repo may need a paid plan.
 
 ### Contradictions
 
