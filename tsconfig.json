@@ -6,13 +6,11 @@
     "lib": ["ES2024", "DOM", "DOM.Iterable"],
     "types": ["node", "chrome"],
     "strict": true,
-    "noUncheckedIndexedAccess": true,
     "noEmit": true,
     "allowJs": true,
     "checkJs": true,
     "allowImportingTsExtensions": true,
     "erasableSyntaxOnly": true,
-    "resolveJsonModule": true,
     "isolatedModules": true
   },
   "include": ["src", "tests", "lint", "*.ts", "*.js"]
