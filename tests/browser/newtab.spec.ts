@@ -22,9 +22,7 @@ test("a new tab shows the placeholder", async ({ page }) => {
   await page.goto("chrome://newtab");
 
   await expect(page).toHaveTitle("MetaCog");
-  await expect(page.getByRole("heading")).toHaveText(
-    "Deliberately wrong text",
-  );
+  await expect(page.getByRole("heading")).toHaveText("Deliberately wrong text");
 });
 
 test("Chrome grants nothing beyond replacing the new-tab page", async ({
