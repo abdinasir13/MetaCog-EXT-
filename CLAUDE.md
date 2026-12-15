@@ -25,6 +25,8 @@ The spec wins over every other file. If anything contradicts it, say so and ask.
 
 **Ask first** before adding a dependency or permission, changing the spec or a check, committing, pushing, merging, releasing, or deleting work.
 
+**Glossary terms:** only the owner approves them. If a new one is needed, propose it and wait. Don't use it in code until it's approved and in [GLOSSARY.md](GLOSSARY.md).
+
 Changes reach `main` through a pull request with all checks green. GitHub can't block a failing merge on this repo's plan, so confirm it yourself. After S2, stop if accuracy is below 80%.
 
 ## Learning from reviews
