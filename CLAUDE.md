@@ -1,0 +1,54 @@
+# MetaCog
+
+A Chromium extension that shows open tabs as a graph, grouped into tasks by meaning. No code yet: the next slice is **S0, Foundation**.
+
+## Map
+
+| Read | For |
+|---|---|
+| [docs/product-spec-v1.md](docs/product-spec-v1.md) | What to build, in what order, and how it's accepted. Both the spec and the plan |
+| [GLOSSARY.md](GLOSSARY.md) | The words to use |
+| [docs/coding_standard.md](docs/coding_standard.md) | How to write code and tests. **No comments in code** |
+| [docs/mockups/](docs/mockups/) | Look and feel only. Older than the spec |
+
+The spec wins over every other file. If anything contradicts it, say so and ask.
+
+## Slice workflow
+
+1. **Read** the slice in spec 4.9 and the sections it touches.
+2. **List the acceptance criteria** before editing. If an open question in the spec blocks one, ask.
+3. **Branch** from an up-to-date `main`. One slice or fix per branch, in the spec's order.
+4. **Build** the smallest complete change. For rules and bug fixes, write the failing test first.
+5. **Check.** Run targeted tests while working, then every command below marked "before done" on the final code.
+6. **Review** the full diff against the spec and the coding standard. Confirm each finding is real before fixing it, then repeat step 5.
+7. **Hand over.** List each criterion as met or not met, with the command and its result. Say what you didn't check.
+
+**Ask first** before adding a dependency or permission, changing the spec or a check, committing, pushing, merging, releasing, or deleting work.
+
+Changes reach `main` through a pull request with all checks green. GitHub can't block a failing merge on this repo's plan, so confirm it yourself. After S2, stop if accuracy is below 80%.
+
+## Learning from reviews
+
+After each review, follow [Learning from reviews](docs/coding_standard.md#learning-from-reviews) in the coding standard.
+
+## Commands
+
+**None of these exist until S0.**
+
+| Command | Does | Before done |
+|---|---|---|
+| `pnpm install` *(S0)* | Set up the project | |
+| `pnpm run check` *(S0)* | Formatting, lint, types, and unit tests | Yes |
+| `pnpm run build` *(S0)* | Build the extension into `dist/` | Yes |
+| `pnpm run test:e2e` *(S0)* | Browser tests. Build first | Yes |
+| `pnpm exec vitest run <file>` *(S0)* | One unit test file | |
+| `pnpm run bench` *(S1)* | 300-tab speed test | If drawing, grouping, or tab loading changed |
+
+## Never break
+
+- With cloud mode off, no browsing data is sent for grouping. With it on, only titles, addresses, and search text are sent.
+- Never read page text or request access to all sites.
+- Every open tab is on the graph, except private windows and the extension's own pages.
+- Kept pages stay until their task is deleted.
+- No API keys or real browsing data in the repo.
+- Never skip or weaken a test, check, or criterion to get a pass.

@@ -1,0 +1,97 @@
+# Coding standard
+
+How to write code in this repo. [product-spec-v1.md](product-spec-v1.md) says what to build.
+
+Prettier decides formatting and ESLint decides lint questions, so neither is repeated here. This file covers what those tools can't check.
+
+## Names
+
+- Use the words in [GLOSSARY.md](../GLOSSARY.md): `task`, never `cluster`; `parked`, never `archived`.
+- Say what a thing is or does. Avoid `data`, `info`, `manager`, and `utils`.
+- Put units in names: `closedAtMs`, `memoryLimitMb`.
+
+## TypeScript
+
+- Use strict mode. Don't use `any`, `@ts-ignore`, or a cast to silence an error. Fix the type.
+- Model states as a union, so impossible combinations can't be written. A faded page has a closing time, and an open one doesn't.
+- Handle every case of a union. A new state should cause a type error wherever it isn't handled.
+- Check data from outside the code before using it: saved data, messages, and Claude's replies.
+
+## Structure
+
+- **Keep rules separate from the browser.** Closing, keeping, fading, scoring, and building the graph are plain functions. They take data in, return data, and never call `chrome.*`.
+- **Pass the time in.** Rules take the current time as an argument and never read the clock, so tests can simulate 24 hours.
+- **Keep `chrome.*` calls in one thin layer.** This makes the rules testable and the later Electron version easier.
+- **Keep all network calls in the cloud mode code.** Nothing else in the extension makes requests.
+- Don't add an abstraction, option, or setting until a slice needs it.
+- Ask before adding a dependency.
+
+## Extension background code
+
+Chrome can stop the background code at any moment.
+
+- Save state as it changes. Don't rely on variables surviving.
+- Save *when* a tab was closed and compare times later. Never use a 24-hour timer.
+- Register event listeners at the top level, so they're ready when Chrome restarts the code.
+- Expect events to arrive twice, out of order, or from two windows at once.
+
+## Privacy and safety
+
+- Never log titles, addresses, searches, or the API key, including in error messages.
+- Treat titles and addresses as untrusted. Show them as text, never as HTML.
+- A new permission needs a spec reference and an update to the permissions test in the same change.
+
+## Graph
+
+- Redraw only when something changes. Don't keep animating an idle graph.
+- Respect the system's reduced-motion setting.
+- Check drawing changes against the 300-tab speed test.
+
+## Errors
+
+- Never swallow an error. Handle it, or let it surface.
+- If cloud mode fails, fall back to the on-device model (spec 4.7).
+- Error messages say what happened and what to do next.
+
+## Tests
+
+| Testing | With |
+|---|---|
+| Rules and score calculation | Unit and property-based tests (Vitest) |
+| What the user sees and does | Browser tests with the real extension (Playwright) |
+| Grouping accuracy | Labeled sessions |
+| Speed and memory | On-demand tests on the reference computer |
+
+- Name a test after the behavior: "a tab closed by the user is gone at 24 hours".
+- Start a bug fix with a test that fails.
+- Test boundaries: just before and exactly at 24 hours, no tabs, one tab, 300 tabs.
+- Use a simulated clock. Never wait for real time to pass.
+- When a property-based test fails, keep the failing example as a regular test.
+- Don't mock the code being tested.
+- Never skip or loosen a test to get a pass.
+- Use made-up browsing data only.
+
+## No comments
+
+Don't write comments in code, including commented-out code and TODOs.
+
+- If code needs explaining, rename things, split a function, or use a clearer type.
+- Put the expected behavior in a test name.
+- Put the reason for a surprising choice in the pull request, or in the spec if it changes behavior.
+- Report unfinished work at handover instead of leaving a TODO.
+
+## Learning from reviews
+
+1. Learn only from findings that were proven or came from the owner.
+2. Fix the cause, and add a test that fails without the fix.
+3. If it could happen again, prevent it with a test, type, or lint rule. If no tool can catch it, improve an existing rule or add a lesson below.
+4. Get the owner's approval before changing a rule or adding a lesson.
+5. Remove a lesson once a tool enforces it.
+
+Lessons about how we work, not about code, go in [CLAUDE.md](../CLAUDE.md).
+
+### Lessons
+
+Format: **What to do.** What went wrong without it. (Pull request or review)
+
+None yet.
