@@ -1,6 +1,6 @@
 # Product spec: MetaCog graph new-tab page (v1, browser extension)
 
-> **Status:** §1–§9 and the delivery plan in §11 are approved. Open questions (§10) and open decisions O1–O12 (§11) are still undecided. Ready to post as a GitHub issue.
+> **Status:** §1–§9 and the delivery plan in §11 are approved. Open questions (§10) and open decisions O1–O7 and O9–O12 (§11) are still undecided. Posted as GitHub issue abdinasir13/MetaCog-EXT-#1.
 > **Labels in this doc:** **[Decision]** = stated by the product owner. **[Confirmed assumption]** = proposed during the interview and approved by the owner. **[Open]** = not decided yet; must be settled before or during build.
 
 ## 1. Summary
@@ -130,7 +130,7 @@ These came up while drafting and were not covered in the interview.
 
 ## 11. Delivery plan **[Decision]**
 
-The owner approved this plan on 2026-12-14. Items marked **[Open]** are still undecided, including O1–O12. The recommendations next to them are not decisions.
+The owner approved this plan on 2026-12-14. Items marked **[Open]** are still undecided, including O1–O7 and O9–O12. O8 is resolved. The recommendations next to them are not decisions.
 
 S1 builds the first product feature (action 1). The rest of the product work (§5–§8) starts only after S0 and S1 are done.
 
@@ -163,7 +163,7 @@ S1 builds the first product feature (action 1). The rest of the product work (§
 | F8 | Docs | A new contributor can follow the README from clone to a loaded extension with no steps left out. Checked by following it on a clean clone. |
 
 **Assumptions**
-- The code is hosted on GitHub and CI runs on GitHub Actions. This is inferred from "GitHub issue". There's no remote yet.
+- The code is hosted on GitHub, in the private repo `abdinasir13/MetaCog-EXT-` (confirmed 2026-12-15). CI runs on GitHub Actions.
 - E2E tests run headless Chromium on Linux in CI. Windows is used for local development only.
 
 **Open decisions for S0**
@@ -177,7 +177,7 @@ S1 builds the first product feature (action 1). The rest of the product work (§
 | O5 | Unit tests | Vitest or Jest | Vitest (matches Vite) |
 | O6 | E2E tests | Playwright or Puppeteer | Playwright. It supports loading unpacked Chromium extensions. |
 | O7 | Lint and format | ESLint + Prettier, or Biome | Either works. Biome is one tool. |
-| O8 | Default branch | Keep `master` or rename to `main` | Rename to `main` before adding a remote |
+| O8 | Default branch | Keep `master` or rename to `main` | **Resolved 2026-12-15:** the owner renamed the branch to `main`, which is also GitHub's default branch. |
 | O9 | Merge gate | Require CI to pass before merging to the default branch | Yes. Branch protection is a repo setting the owner turns on. |
 | O10 | License | Choose one, or keep the repo private and unlicensed | Owner's call |
 
