@@ -109,12 +109,12 @@
   /* ---------- Graph elements ---------- */
   .hull,.node,.link{transition:opacity .22s}
   .space{fill:transparent;cursor:pointer}
-  .hull.expanded .space{cursor:inherit}
-  .hull .task{cursor:pointer;r:calc(8px * var(--ns,1));transition:r .25s var(--ease)}
+  .space.home{cursor:inherit}
+  .hull .task{cursor:pointer;transition:r .25s var(--ease)}
   .hull .task.parked{stroke-width:2;fill:var(--bg)}
-  .hull .halo{opacity:.16;r:calc(16px * var(--ns,1));transition:r .25s var(--ease),opacity .25s;cursor:pointer}
+  .hull .halo{opacity:.16;transition:r .25s var(--ease),opacity .25s;cursor:pointer}
   .hull .halo.parked{opacity:0}
-  .hull.hot .halo{opacity:.28;r:calc(20px * var(--ns,1))}
+  .hull.hot .halo{opacity:.28;}
   .hull-label{font-size:calc(15px * var(--ts,1));font-weight:600;cursor:pointer}
   .hull-label .more{fill:var(--faint)}
   .hull-label:hover .more{fill:var(--text)}
@@ -123,10 +123,10 @@
   .node{cursor:pointer}
   .node .ring{fill:none;stroke-width:1.5;opacity:0;transition:opacity .15s}
   /* Dots stay large enough to see and click when the graph is zoomed out. */
-  .node .hit{fill:transparent;r:calc(12px * var(--ns,1))}
-  .node.page .core{r:calc(4px * var(--ns,1))}
-  .node.page .ring{r:calc(8px * var(--ns,1))}
-  .node.page .here{fill:none;stroke:#fff;stroke-width:1.5;r:calc(8px * var(--ns,1))}
+  .node .hit{fill:transparent;}
+  .node.page .core{}
+  .node.page .ring{}
+  .node.page .here{fill:none;stroke:#fff;stroke-width:1.5;}
   .node:hover .ring{opacity:.8}
   .node text{font-size:calc(12px * var(--ts,1));fill:#b4bccd;transition:fill .15s}
   .node.search text{font-size:calc(12.5px * var(--ts,1));fill:#e3e7f0}
@@ -134,8 +134,8 @@
   .node:hover text{fill:#fff}
   .node .plabel{opacity:0}
   .node .plabel.shown{opacity:1}
-  .node.search .hub{r:calc(5.5px * var(--ns,1))}
-  .node.search .ring{r:calc(10px * var(--ns,1))}
+  .node.search .hub{}
+  .node.search .ring{}
   /* Pointing at a dot brings its own path forward. */
   .focusing .hull:not(.hot),.focusing .node:not(.hot),.focusing .link:not(.hot){opacity:.3}
   .focusing .link.hot{stroke-width:2}
@@ -147,8 +147,8 @@
   @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01s !important;animation-delay:0s !important;transition:none !important}}
   .dim{opacity:.1 !important}
   .path{opacity:.45}
-  .node.match .ring{opacity:.9;r:calc(8px * var(--ns,1))}
-  .node.page.match .ring{r:calc(6.5px * var(--ns,1))}
+  .node.match .ring{opacity:.9;}
+  .node.page.match .ring{}
   .node.match text{fill:#fff}
   .hull.match .halo{opacity:.4}
   .born{animation:born .6s ease-out}
@@ -242,6 +242,183 @@
   .webpage .bar{height:12px;background:#e3e6ec;border-radius:6px;margin:10px 0}
   .webpage .hint{margin-top:30px;padding:14px 16px;border-radius:10px;background:#ecebff;color:#3b2f9e;line-height:1.5}
   .webpage .hint b{font-weight:700}
+
+  /* ==================================================================
+     Theme: frosted glass in cool grays and blues. Panels are layered: window, page, cards, pop-ups.
+     Each layer is solid enough that text stays readable whatever is behind the window.
+     ================================================================== */
+  :root{--ink:#15202c; --soft:#33424f; --text:var(--ink); --muted:var(--soft); --faint:#3b4a58; --line:#2a40561f; --accent:#24506f; --chrome:transparent; --tabActive:transparent;
+    --rim:#ffffffe0; --hair:#4a627a2e;
+    --sheen:inset 0 1px 0 #fff,inset 0 0 0 1px #ffffff73; --lift:0 1px 2px #24384c0f,0 8px 24px #24384c17;
+    --glass:linear-gradient(172deg,#ffffffd1,#f3f7fbb3 42%,#ffffffbf); --solid:linear-gradient(172deg,#fdfefff7,#f1f5faf2 45%,#f8fafdf5)}
+  html{color-scheme:light}
+  html,body{background:#c9d5e1}
+  body{background:radial-gradient(60% 70% at 12% 8%,#e6eef6,transparent),radial-gradient(50% 60% at 88% 20%,#b4c8dc,transparent),radial-gradient(70% 70% at 70% 100%,#dde6ef,transparent),#c9d5e1}
+  .browser{background:linear-gradient(165deg,#eef3f9eb,#e0e9f2eb 48%,#e9eff6eb);color:var(--ink)}
+  .viewport{--bg:transparent; --text:var(--ink); --muted:var(--soft); --faint:#3b4a58; --line:#2a40561f; --accent:#24506f; --ok:#1b5a48; --warn:#6b4706; --danger:#962a3d; --panel:#f3f7fb; --raise:#f3f7fb;
+    margin:0 10px 10px;border-radius:18px;background:linear-gradient(180deg,#f7fafd80,#eaf0f680);box-shadow:inset 0 0 0 1px #ffffffa6,inset 0 1px 0 #fff,0 0 0 1px var(--hair);color:var(--ink);color-scheme:light}
+  .ntp,.ntp.overlay{--muted:var(--soft);border-radius:18px}
+  .topbar{top:13px;gap:7px}
+  .brand,.ovhint{background:var(--solid);border-radius:12px;padding:3px 12px;box-shadow:0 0 0 1px var(--hair)} /* stay readable when the graph is dragged under them */
+  .status{height:8px}
+
+  /* Browser frame */
+  .tabstrip{padding:8px 12px 0;gap:2px}
+  .tab{color:var(--soft);height:30px;border-radius:10px}
+  .tab .fav{width:16px;height:16px;border-radius:0}
+  .tab.active{color:var(--ink);font-weight:600;background:var(--glass);box-shadow:var(--sheen),0 2px 8px #24384c14}
+  .tab:hover{color:var(--ink)}
+  .tab:not(.active):hover{background:#ffffff73}
+  .tab:has(.x):hover .t{margin-right:18px}
+  .tab .x,.tab .x:hover{background:none}
+  .newtabbtn{color:var(--soft)}
+  .omnibox{padding:7px 12px 9px}
+  .omnibox .url{background:var(--glass);border-radius:17px;color:var(--ink);box-shadow:var(--sheen),0 0 0 1px var(--hair)}
+  .omnibox .ext{color:var(--soft)}
+
+  /* Surfaces */
+  .ntp .field,.ntp.overlay .field{background:var(--solid);border:1px solid var(--rim);box-shadow:var(--sheen),0 0 0 1px var(--hair),var(--lift)}
+  .ntp .field:hover:not(:focus-within){border-color:#fff}
+  .ntp .field:focus-within{border-color:#fff;box-shadow:var(--sheen),0 0 0 2px #24506fb3,var(--lift)}
+  .legend,.check,.tooltip,.taskmenu,.settings,.modal,.toast,.kbdhint{background:var(--solid);color:var(--ink);border:1px solid var(--rim);border-radius:16px;box-shadow:var(--sheen),0 0 0 1px var(--hair),0 2px 6px #24384c12,0 18px 44px #24384c26;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+  .modal{border-radius:24px}
+  .scrim{background:#e6edf4c7;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+  .viewport:has(.scrim.open) .topbar,.viewport:has(.scrim.open) #graph{visibility:hidden}
+  .modal .hero{background:linear-gradient(170deg,#e9f0f7,#dbe5ef);box-shadow:inset 0 0 0 1px #ffffffb3}
+  .kbd,.kbdhint .kbd{background:#dfe8f1;border:1px solid #4a627a33;color:var(--soft)}
+
+  /* Controls */
+  .btn{background:linear-gradient(180deg,#fff,#eaf0f6);border-color:#4a627a4d;color:var(--ink)}
+  .btn:hover{background:#fff;border-color:#4a627a8c}
+  .btn.primary{background:linear-gradient(180deg,#34607f,#24506f);border-color:#24506f;color:#fff;box-shadow:inset 0 1px 0 #ffffff4d}
+  .btn.primary:hover{background:linear-gradient(180deg,#2d5877,#1f4661);border-color:#1f4661}
+  .btn.danger{color:var(--danger);border-color:#962a3d80}
+  .btn.danger:hover{background:#f7e9ec}
+  .spinner{border-color:#24506f40;border-top-color:#24506f}
+  .opt{background:#ffffff80;border-color:#4a627a33}
+  .opt.sel{background:#e3ecf5;border-color:#24506f}
+  .taskmenu button:hover,.taskmenu button:focus-visible{background:#dfe8f1}
+  .taskmenu input,.keybox input[type=password]{background:#fff}
+  .keybox input[type=password]::placeholder{color:var(--soft)}
+  .legend .row,.check li,.keybox ul,.modal p,.modal ul,.modal label{color:var(--soft)}
+  .check li.done .box{color:#fff}
+  .toast button{color:var(--accent)}
+
+  /* Graph: each task sits on its own glass card */
+  .space{fill:#f7fafdf0;stroke:#fff;stroke-width:1.2;filter:drop-shadow(0 0 .7px #4a627a73) drop-shadow(0 6px 12px #24384c1c);transition:fill .2s}
+  .space:hover{fill:#fcfdfff5}
+  .space.home{fill:transparent;stroke:none;filter:none}
+  .face{fill:#f6f9fc}
+  .seg{fill:none;stroke-linecap:round}
+  .hull .task.parked{fill:none;stroke-width:initial}
+  .hull .halo{opacity:0}
+  .hull.hot .halo,.hull.match .halo{opacity:.12}
+  .count,.node text.initial{font-size:13px;font-weight:650;fill:var(--ink);font-variant-numeric:tabular-nums}
+  .count.small{font-size:11px}
+  .parked .count{fill:var(--faint)}
+  .node text.initial{font-size:9px;fill:#fff}
+  .logo,.tab .fav{filter:saturate(.6)}
+  .core.closed .seg{stroke-dasharray:2.5 2.6;stroke-linecap:butt}
+  .core.closed .logo{opacity:.5}
+  .core.kept .logo{filter:grayscale(1);opacity:.75}
+  .node.page .here{stroke:var(--accent);stroke-width:2}
+  .node text{fill:var(--soft)}
+  .node.search text{fill:var(--ink)}
+  .node.parked text{fill:var(--faint)}
+  .node:hover text,.node.match text{fill:#0b141d}
+  /* Stepping back fades the rings and lines, never the names. */
+  .focusing .hull:not(.hot),.focusing .node:not(.hot),.dim,.path{opacity:1 !important}
+  .focusing .link:not(.hot),.link.dim{opacity:.35 !important}
+  :is(.focusing .hull:not(.hot),.focusing .node:not(.hot),.dim) :is(.seg,.logo){opacity:.35}
+  :is(.focusing .hull:not(.hot),.focusing .node:not(.hot),.dim) text{fill:#3d4d5b}
+  #graph text:not(.count):not(.initial){paint-order:stroke;stroke:#f4f8fc;stroke-width:4px;stroke-linejoin:round} /* names stay clear of the lines */
+
+  /* Overlay: frosted, so the page behind never competes with the graph */
+  .ntp.overlay{background:linear-gradient(165deg,#eef3f9eb,#e0e9f2eb 48%,#e9eff6eb);-webkit-backdrop-filter:blur(26px) saturate(.7);backdrop-filter:blur(26px) saturate(.7)}
+  .ntp.overlay #graph > rect{fill:none}
+  .webpage{--text:#1a2633;background:#f2f5f9;color:#1a2633;border-radius:18px}
+  .webpage .site{color:#4b5a69}
+  .webpage .photo{filter:saturate(.6)}
+  .webpage .bar{background:#d9e1ea}
+  .webpage .hint{background:#e4ebf3;color:#26384a}
+
+  /* Status line and toolbar hidden. They keep a zero-height spot at the bottom, because the graph measures its space from them. */
+  .ntp .footer,.ntp .toolbar{visibility:hidden;bottom:0;height:0;padding:0;border:0;overflow:hidden}
+  .viewport .toasts{bottom:24px}
+
+  /* Nodes have no borders: tasks and searches are solid, tabs are their site's logo. */
+  .face.solid{fill:var(--ink)}
+  .parked .face.solid{fill:#4a5b69}
+  .count,.parked .count{fill:#fff !important}
+  .node .ring{stroke:none;fill:var(--ink);opacity:0}
+  .node:hover .ring,.node.match .ring{opacity:.13}
+  .node.page .here{stroke:none;fill:#24506f;fill-opacity:.3}
+  .core.closed .logo{opacity:.42}
+  :is(.focusing .hull:not(.hot),.focusing .node:not(.hot),.dim) .face.solid{fill:#667787}
+  .pulse{stroke:none;fill:var(--ink)}
+  @keyframes pulse{0%{fill-opacity:.3}100%{fill-opacity:0}}
+
+  /* Preview of a node, opened by scrolling in on it */
+  .preview{position:absolute;z-index:21;display:none;width:264px;padding:12px;pointer-events:none;background:var(--solid);color:var(--ink);border:1px solid var(--rim);border-radius:18px;box-shadow:var(--sheen),0 0 0 1px var(--hair),0 2px 6px #24384c12,0 20px 48px #24384c33;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+  .preview.wide{width:440px}
+  .preview.results{width:300px}
+  .preview.open{display:block;animation:look .22s var(--ease)}
+  @keyframes look{from{opacity:0;transform:scale(.55)}}
+  .preview svg{display:block;flex:none}
+  .pv-bar{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--soft);margin-bottom:9px}
+  .pv-bar svg,.pv-row svg{width:16px;height:16px;filter:saturate(.6)}
+  .preview span,.pv-row b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pv-pic{width:100%;height:92px;border-radius:11px;filter:saturate(.6)}
+  .pv-t{font-size:13.5px;font-weight:600;line-height:1.35;margin:9px 0 8px}
+  .preview:not(:has(.pv-bar)) .pv-t{margin-top:0}
+  .pv-lines i{display:block;height:6px;border-radius:3px;background:#cfdae5;margin-top:6px}
+  .pv-lines i:nth-child(2){width:92%}.pv-lines i:nth-child(3){width:64%}
+  .pv-s{font-size:11px;color:var(--soft);margin-top:10px}
+  .pv-row{display:flex;gap:9px;align-items:center;padding:5px 0}
+  .pv-row>div{min-width:0}
+  .pv-row b{font-size:12px;font-weight:600}
+  .pv-row span{font-size:11px;color:var(--soft)}
+  .pv-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+  .pv-grid>div{min-width:0}
+  .pv-grid .pv-pic{height:46px;border-radius:9px}
+  .pv-grid span{font-size:10.5px;color:var(--soft);margin-top:4px}
+
+  /* Smoke: dark see-through glass, light nodes and text. */
+  html,body{background:#24405c}
+  body{background:radial-gradient(60% 70% at 15% 10%,#6f97bb,transparent),radial-gradient(60% 60% at 90% 25%,#3f6a92,transparent),radial-gradient(80% 60% at 60% 100%,#152a3f,transparent),#2f5476}
+  :root,.viewport,.ntp,.ntp.overlay,.webpage{--ink:#f7fafd;--soft:#e6edf4;--text:#f7fafd;--muted:#e6edf4;--faint:#e6edf4;--glass:#0f1b28ad;--solid:#122030e0;--rim:#ffffff30;--hair:transparent;--sheen:inset 1.5px 1.5px 1px #ffffff38,inset -1px -1px 1px #ffffff1f,inset 0 0 14px #ffffff1a,0 6px 18px #0b1a2a2b;--lift:0 0 0 #0000;--accent:#f7fafd;--ok:#a9e3cb;--warn:#f3d49a;--danger:#ffc2cb}
+  .browser{background:#0f1b2873;color:#f7fafd}
+  .browser::after{box-shadow:inset 1.5px 1.5px 1px #ffffff38,inset -1.5px -1.5px 1px #ffffff1f,inset 0 0 26px #ffffff1f}
+  .viewport{background:none;box-shadow:none;color:#f7fafd}
+  .tab,.tab.active,.newtabbtn,.omnibox .ext,.wc{background:#0f1b28ad;color:#f7fafd;box-shadow:inset 1.5px 1.5px 1px #ffffff38,inset -1px -1px 1px #ffffff1f,inset 0 0 14px #ffffff1a,0 6px 18px #0b1a2a2b}
+  .tab.active{background:#eef3f8eb;color:#101c28}.tab:not(.active):hover{color:#fff;background:#122030e0}
+  .tabstrip{gap:5px}.newtabbtn,.omnibox .ext,.wc{border-radius:13px}.omnibox .ext{padding:6px 12px}.wc button{color:#f7fafd}
+  .field,.card,.modal,.toast,.brand,.ovhint,.preview{box-shadow:inset 1.5px 1.5px 1px #ffffff38,inset -1px -1px 1px #ffffff1f,inset 0 0 14px #ffffff1a,0 6px 18px #0b1a2a2b!important}
+  .space,.space:hover,.space.home{fill:#0f1b28d9;stroke:none;filter:blur(14px)} /* a soft shadow keeps each task readable, with no edges */
+  .face.solid{fill:#f2f6fa}.parked .face.solid{fill:#c3d0dc}
+  .count,.parked .count{fill:#101c28!important}
+  :is(.focusing .hull:not(.hot),.focusing .node:not(.hot),.dim) .face.solid{fill:#a9b8c6}
+  .link{stroke:#f2f6fa}.hull-label,.hull-sub,.hull-label .more,.node text,.node.search text,.node.parked text,.node:hover text,.node.match text{fill:#f7fafd!important}
+  :is(.focusing .hull:not(.hot),.focusing .node:not(.hot),.dim) text:not(.count){fill:#e6edf4!important}
+  #graph text:not(.count):not(.initial){stroke:#142231;stroke-opacity:.55;stroke-width:3px}
+  .scrim{background:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+  .ntp.overlay{background:#122030e0}
+  .kbd,.kbdhint .kbd{background:#26384a;color:#f7fafd}
+  .webpage{background:#122030e0;color:#f7fafd}.webpage .site{color:#e6edf4}.webpage .hint{background:#0f1b28ad;color:#f7fafd}.webpage .bar,.pv-lines i{background:#ffffff3d}
+  .modal .hero{background:#ffffff14;box-shadow:none}.modal .hero circle{fill:#f2f6fa}.modal .hero path{stroke:#f2f6fa}
+  .btn{background:#ffffff1f;border-color:#ffffff66}.btn:hover{background:#ffffff33}.btn.primary,.btn.primary:hover{background:#f2f6fa;color:#101c28}.btn.danger:hover{background:#ffffff1f}
+  .opt,.opt.sel{background:#ffffff12;border-color:#ffffff40}.opt.sel{border-color:#fff}.keybox input[type=password],.taskmenu input{background:#0c1622;color:#fff}.taskmenu button:hover{background:#ffffff24}.wc button:hover{background:#ffffff33}.brand svg{color:#fff}.viewport,.field input{color-scheme:dark}
+
+  /* Pull back: while the graph is out, the browser's own frame is gone and the graph fills the window */
+  .out .browser:not(.ghost) .chrome,.out .browser:not(.ghost) .webpage{display:none !important}
+  .out .viewport{margin:0;border-radius:0}
+  .out .ntp.overlay{background:none;border-radius:0;animation:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+  .browser{border-radius:16px}
+  .browser.ghost{z-index:30;pointer-events:none;overflow:hidden;will-change:transform}
+  .leaving{position:fixed;inset:0;pointer-events:none;display:flex;flex-direction:column}
+  .leaving .viewport{margin:0}
+  .leaving .ntp{background:none !important;animation:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+  .viewport:has(.webpage.open) .ntp:not(.overlay) :is(#graph,.topbar){visibility:hidden} /* the graph doesn't show through a page */
 </style>
 </head>
 <body>
@@ -309,6 +486,7 @@
       <div class="footer" id="footer"></div>
 
       <div class="card tooltip" id="tooltip"></div>
+      <div class="card preview" id="preview"></div>
 
       <!-- Task menu: close, resume, rename, delete -->
       <div class="card taskmenu" id="taskmenu"></div>
@@ -383,8 +561,26 @@
 /* =====================================================================
    Data
    ===================================================================== */
-const PALETTE = ["#9d8fff","#62d8b6","#f1bb66","#f48492","#70b9f7","#d19bf2","#acd873","#f3a077"];
-const PARKED = "#96a0b5";
+const INK = "#f2f6fa", PALETTE = [INK]; // nodes are white by default
+const PARKED = "#c3d0dc";
+// Invented logos for the made-up sites: a color and a small white mark.
+const LOGOS = {
+  travelnotes:["#d9502e","M10.8 5.200 9 9l-3.800 1.800L7 7z"], forum:["#3d6fd1","M4.500 5h7v5H8l-2 2v-2H4.500z"], maps:["#2d8a55","M8 12.200C5.800 9.600 5 8.300 5 7a3 3 0 0 1 6 0c0 1.300-.8 2.600-3 5.200z"],
+  stays:["#b8467c","M4 11V5.500M4 9.500h8V11M6 9.500V8h4.500L12 9.500"], railnews:["#22788c","M5.500 4.500h5V10h-5zM5.500 7.300h5M6 12l1-2M10 12 9 10"], flights:["#2b76c9","M12 4 4 7.500 7 9l1.500 3z"],
+  weather:["#b7791a","M8 6a2 2 0 1 0 .01 0M8 3.500v.8M8 11.700v.8M3.500 8h.8M11.700 8h.8"], eats:["#c23b3b","M4 8h8a4 4 0 0 1-8 0zM6.500 6V4.500M9.500 6V4.500"], docs:["#4a5bbf","M5.500 4H9l2 2v6H5.500zM7 8.700h2.500"],
+  qa:["#c8641c","M6.200 6.300a1.800 1.800 0 1 1 2.600 1.600c-.6.3-.8.6-.8 1.300M8 11.500v.1"], git:["#33383f","M6 5.500v5M6 9c3 0 4-.8 4-3.500M6 4.500v.1M6 11.500v.1M10 4.500v.1"], webref:["#1f6f78","M6.200 5.500 3.900 8l2.300 2.500M9.800 5.500 12.100 8l-2.300 2.500"],
+  blog:["#8a4fb8","m5 11 .6-2.200L10 4.400 11.600 6l-4.400 4.400z"], paydocs:["#5a48c9","M4 5.200h8v5.600H4zM4 7.400h8"], a11y:["#1d6fb5","M8 4.200v.1M4.800 6.500h6.400M8 6.500v2.300l-1.600 3M8 8.800l1.600 3"],
+  testing:["#2c8a4b","M4.800 8.300 7 10.500l4.300-4.800"], reviews:["#b0740f","m8 4 1.200 2.600 2.800.3-2.100 1.900.6 2.800L8 10.200l-2.500 1.400.6-2.800L4 6.900l2.800-.3z"], compare:["#396b9e","M5 11.500V8M8 11.500v-7M11 11.500v-5"],
+  bench:["#a23f5d","M4 10.500a4 4 0 0 1 8 0M8 10.500l2-2.700"], linuxwiki:["#2f3a44","M4.500 5.500 7 8l-2.500 2.500M8.500 11h3"], shopwise:["#1f8073","M4.800 6.500h6.400l-.5 5H5.300zM6.500 6.500a1.500 1.500 0 0 1 3 0"],
+  "chrome:":["#5c6570","M8 6.200a1.800 1.800 0 1 0 .01 0M8 4v1M8 11v1M4 8h1M11 8h1M5.200 5.200l.7.7M10.100 10.100l.7.7M10.800 5.200l-.7.7M5.900 10.100l-.7.7"], board:["#7a4bc4","M4.800 5v6M8 5v4M11.200 5v5"], calendar:["#2f72c4","M4.500 5h7v6.500h-7zM4.500 7.300h7M6.300 4v1.500M9.700 4v1.500"],
+  notes:["#8c6d12","M5 5.500h6M5 8h6M5 10.500h3.500"], bakery:["#a3622a","M4.800 11V7.600a1.600 1.600 0 0 1 0-2.900h6.400a1.600 1.600 0 0 1 0 2.900V11z"], learn:["#35695a","M3.500 7 8 5l4.500 2L8 9zM5.500 8.200v2.200c1.500 1 3.500 1 5 0V8.200"],
+  taxinfo:["#3c6a3a","m5.500 10.500 5-5M5.800 5.800v.1M10.200 10.200v.1"], search:["#3b6ad6","M7.300 5a2.300 2.300 0 1 0 .01 0M9 9l2.300 2.300"], metacog:["#f1f1f3","M5 8c3 0 2-3 5.500-3M5 8h5.500M5 8c3 0 2 3 5.500 3"],
+};
+function logo(url,r){
+  const site=url.split(/[./]/)[0], [color,mark]=LOGOS[site]||["#4c5750",""];
+  return `<g transform="scale(${r/8})"><circle r="8" fill="${color}"/>`+(mark ? `<path transform="translate(-8,-8)" d="${mark}" fill="none" stroke="${site==="metacog"?"#15202c":"#fff"}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`
+    : `<text y="3.500" text-anchor="middle" class="initial">${esc(site[0].toUpperCase())}</text>`)+`</g>`;
+}
 const STOP = new Set("the a an and or of for to in on with vs how what best is are do does my your from by at it this that 2026 explained guide".split(" "));
 
 let seq = 0;
@@ -600,10 +796,102 @@ function setStatus(html){ $("status").innerHTML = html; }
 const fan = (u,edge) => edge+(1-edge)*Math.cos(Math.PI/2*Math.max(-1,Math.min(1,u))); // an arc: widest in the middle
 const taskMatches = c => matches(c.name) || c.searches.some(s=>matches(s.q)||s.pages.some(p=>pageHit(p)));
 const taskOrder = () => [...S.tasks.filter(c=>!c.parked),...S.tasks.filter(c=>c.parked)]; // active tasks first
-function layout(){
+// Where the user dragged a node, kept apart for the overview and the open task.
+const moveKey=()=>taskOf(focusId)?"open":"all";
+function applyMoves(){
+  const a=graphArea(), k=moveKey(), right=$("ntp").clientWidth-24, bottom=a.y+a.h;
+  const nudge=(o,x,y)=>{ // keeps a moved node on screen
+    const m=o.moved?.[k]; if(!m) return null;
+    return m.shown={x:Math.max(24,Math.min(right,x+m.x))-x,y:Math.max(a.y,Math.min(bottom,y+m.y))-y};
+  };
+  const shift=(o,m,sign=1)=>{ o.lx+=sign*m.x; o.ly+=sign*m.y; };
+  for(const c of k==="open"?[taskOf(focusId)]:S.tasks){
+    const m=nudge(c,c.x,c.y);
+    if(m){
+      c.x+=m.x; c.y+=m.y;
+      if(k==="all") c.cell={...c.cell,x:c.cell.x+m.x,y:c.cell.y+m.y}; // the whole task moves
+      else for(const s of c.searches){ shift(s,m,-1); s.pages.forEach(p=>shift(p,m,-1)); } // only its lines stretch
+    }
+    if(k==="all" && c.folded) continue;
+    for(const s of c.searches){
+      const n=!s.direct && nudge(s,c.x+s.lx,c.y+s.ly);
+      if(n){ shift(s,n); s.labelW=Infinity; s.pages.forEach(p=>shift(p,n)); } // a search brings its pages
+      for(const p of s.pages){ const q=nudge(p,c.x+p.lx,c.y+p.ly); if(q) shift(p,q); }
+    }
+  }
+}
+function layout(){ arrange(); applyMoves(); }
+const pen=document.createElement("canvas").getContext("2d");
+function textWidth(text,font){ pen.font=font+" "+getComputedStyle(svg).fontFamily; return pen.measureText(text).width; }
+function nameWidth(c){ // the narrowest fit on two lines
+  const w=c.name.split(" "), size=t=>textWidth(t+" ⋯","600 15px");
+  return Math.min(230,w.length<2?size(c.name):Math.min(...w.slice(1).map((_,i)=>Math.max(size(w.slice(0,i+1).join(" ")),size(w.slice(i+1).join(" "))))));
+}
+const hits = s => s.pages.filter(pageHit);
+// The one ring expanded in the overview: a task (its searches, or all its tabs) or a search (its tabs).
+let ringOpen=null, packed=false; // {task, search, all, y}: y keeps the ring at the pointer's height
+const fanned = (c,s) => !!ringOpen && !S.filter.trim() && ringOpen.task===c.id && (ringOpen.all || ringOpen.search===s.id);
+const rows = (c,s) => fanned(c,s)?Math.max(s.direct?0:1,s.pages.length):(s.direct?0:1)+hits(s).length;
+const slots = c => c.folded?0:c.searches.reduce((n,s)=>n+rows(c,s),0);
+// Overview: active tasks on the left, parked on the right. Columns are as wide as their
+// contents and gaps are fixed, so spare space stays outside. Returns false if it can't fit.
+function packColumns(a,gapX=72,reach=120,chars=40){
+  const columns=[S.tasks.filter(c=>!c.parked),S.tasks.filter(c=>c.parked)].filter(l=>l.length);
+  const label=(text,font)=>textWidth(text.slice(0,chars),font)+20;
+  const measure=grown=>columns.map(l=>{
+    const name=Math.max(...l.map(nameWidth))+18, shown=l.filter(c=>slots(c) && (grown || !ringOpen || !c.parked)).flatMap(c=>c.searches.map(s=>({s,open:grown && fanned(c,s)})));
+    const right=Math.max(16,...shown.map(({s,open})=>{ const own=s.direct?0:label(s.q,"12.5px"); return reach+(open?(s.direct?0:own+34)+Math.max(0,...s.pages.map(p=>label(p.title,"12px"))):Math.max(own,...hits(s).map(p=>30+label(p.title,"12px")))); }));
+    return {name,w:name+27+right};
+  });
+  const gap=ringOpen?Math.min(gapX,40):gapX, total=(z,g=gap)=>z.reduce((n,c)=>n+c.w,g*(z.length-1)), sizes=measure(true), width=total(sizes), home=measure(false);
+  const high=(c,unit)=>slots(c)<2?72:Math.max(54,unit*slots(c))+(unit<18?24:unit+13), tall=unit=>Math.max(...columns.map(l=>l.reduce((n,c)=>n+high(c,unit),0)));
+  const unit=[21,20,19,18,17,16].find(u=>tall(u)<=a.h);
+  if(width>a.w || !unit && !ringOpen) return false;
+  layRows(unit||16); return true; // an expanded ring may run past the bottom; drag the background to see the rest
+  function layRows(unit){
+  // Each column keeps its usual place, and moves only as far as an expanded ring needs.
+  let left=a.x, usual=a.x+Math.max(0,a.w-total(home,gapX))/2;
+  columns.forEach((l,i)=>{
+    left=Math.max(left,Math.min(usual,a.x+a.w-total(sizes.slice(i)))); usual+=home[i].w+gapX;
+    let top=a.y+Math.max(0,a.h-tall(unit))/2;
+    for(const c of l){
+      const h=high(c,unit), spread=unit*Math.max(0,slots(c)-1)/2;
+      c.cell={x:left,y:top,w:sizes[i].w,h}; c.compact=c.nameBelow=false; c.nameY=0; c.nameW=sizes[i].name;
+      c.x=left+sizes[i].name+27; c.y=top+h/2; c.R=16; c.sr=c.pr=Math.min(8,unit/2-1.3);
+      let y=-spread;
+      for(const s of c.searches){
+        if(fanned(c,s)){ // its tabs fan out to the right of its name
+          const n=rows(c,s), name=s.direct?0:Math.min(textWidth(s.q,"12.5px"),textWidth(s.q.slice(0,chars),"12.5px")+10);
+          s.ly=y+unit*(n-1)/2; s.lx=reach*fan(s.ly/Math.max(1,spread),0.72); s.labelW=name+12; s.tail=name+c.sr+10;
+          s.pages.forEach((p,j)=>{ p.ly=s.ly+unit*(j-(s.pages.length-1)/2); p.lx=s.direct?reach*fan(p.ly/Math.max(1,spread),0.72):s.lx+s.tail+40; });
+          y+=unit*n; continue;
+        }
+        s.ly=y; s.lx=reach*fan(y/Math.max(1,spread),0.72); s.labelW=left+sizes[i].w-c.x-s.lx; if(!s.direct) y+=unit;
+        for(const p of hits(s)){ p.lx=s.lx+30; p.ly=y; y+=unit; }
+      }
+      top+=h;
+    }
+    left+=sizes[i].w+gap;
+  });
+  holdRing(a,columns);
+  }
+}
+// Keep the expanded ring at the same height, as far as its column still fits on screen.
+function holdRing(a,columns){
+  const c=ringOpen && taskOf(ringOpen.task); if(!c || S.filter.trim()) return;
+  const s=c.searches.find(s=>s.id===ringOpen.search), l=columns.find(l=>l.includes(c)), end=l.at(-1).cell.y+l.at(-1).cell.h;
+  const lo=Math.min(0,a.y+a.h-end), hi=a.y-l[0].cell.y; // how far the column may move up and down
+  const dy=Math.max(Math.min(hi,lo),a.y-c.cell.y,Math.min(Math.max(hi,a.y+a.h-end),ringOpen.y-c.y-(s?s.ly:0)));
+  for(const t of l){ t.y+=dy; t.cell.y+=dy; }
+}
+function arrange(){
   const a=graphArea(), open=taskOf(focusId); if(!S.tasks.length) return;
   if(open) return layoutOpen(open,a);
   const list=taskOrder();
+  // In the overview a parked task is just its ring and name, until it's opened or the filter finds something in it.
+  for(const c of list) c.folded=c.parked && (ringOpen?.task!==c.id || !!S.filter.trim()) && !c.searches.some(s=>matches(s.q)||hits(s).length);
+  packed=true; if(packColumns(a) || packColumns(a,44,84) || packColumns(a,24,60,20)) return; // a smaller window gets shorter lines, then shorter search names
+  packed=false;
   const best=(w,h)=>{ const room=n=>Math.min(a.w/n/w,a.h/Math.ceil(list.length/n)/h); let m=1; for(let n=2;n<=list.length;n++) if(room(n)>room(m)) m=n; return [m,room(m)]; };
   let [cols,room]=best(480,180);
   const tight=room<0.6; if(tight) cols=best(360,250)[0]; // small window: no search names, so tasks can sit closer
@@ -611,7 +899,6 @@ function layout(){
   const rows=Math.ceil(list.length/cols), columns=[];
   if(tight) list.forEach((c,i)=>(columns[i%cols]??=[]).push(c)); // small window: row by row, active tasks on top
   else for(let i=0;i<list.length;i+=rows) columns.push(list.slice(i,i+rows));
-  const hits=s=>s.pages.filter(pageHit), slots=c=>c.searches.reduce((n,s)=>n+(s.direct?0:1)+hits(s).length,0);
   // With room for it, active tasks fill the left column and parked tasks the right.
   const sides=[list.filter(c=>!c.parked),list.filter(c=>c.parked)], need=l=>l.reduce((n,c)=>n+Math.max(2.5,slots(c))+1.6,0);
   if(!tight && a.w>=860 && sides.every(l=>l.length && a.h/need(l)>=17)) columns.splice(0,columns.length,...sides);
@@ -622,10 +909,10 @@ function layout(){
   columns.forEach((l,i)=>{
     let top=a.y+(a.h-unit*l.reduce((n,c)=>n+weight(c),0))/2;
     for(const c of l){
-      const h=unit*weight(c), n=slots(c), gap=tight?Math.min(26,(h-50)/Math.max(1,n-1)):unit, spread=gap*Math.max(0,n-1)/2;
+      const h=unit*weight(c), n=slots(c), gap=tight?Math.min(26,(h-62)/Math.max(1,n-1)):unit, spread=gap*Math.max(0,n-1)/2;
       c.cell={x:left+cw*i,y:top,w:cw,h}; c.compact=tight || unit<16; c.nameBelow=tight;
-      c.y=top+(h-(tight?20:0))/2; c.x=c.cell.x+(tight?cw*0.3:Math.min(210,cw*0.35));
-      c.nameW=tight?cw-12:c.x-c.cell.x-26; c.nameY=tight?Math.max(spread,16)+4:0;
+      c.y=top+(h-(tight?40:0))/2; c.x=c.cell.x+(tight?cw*0.3:Math.min(210,cw*0.35));
+      c.R=tight?12:Math.min(16,h/2-4); c.sr=Math.max(4.5,Math.min(8,gap/2-1.3)); c.pr=c.sr; c.nameW=tight?cw-16:c.x-c.cell.x-c.R-22; c.nameY=tight?Math.max(spread,12)+2:0;
       const reach=tight?cw*0.42:Math.min(130,cw*0.2); let y=-spread;
       for(const s of c.searches){
         s.ly=y; s.lx=reach*fan(y/Math.max(1,spread),tight?0.5:0.72); s.labelW=c.cell.x+cw-c.x-s.lx-14; if(!s.direct) y+=gap;
@@ -639,7 +926,7 @@ function layoutOpen(c,a){
   const size=s=>Math.max(1.5,s.pages.length)+0.7, total=c.searches.reduce((n,s)=>n+size(s),0), narrow=a.w<640;
   const gap=Math.max(15,Math.min(34,(a.h-16)/total)), w=Math.min(a.w,980), half=gap*total/2;
   c.cell={x:a.x,y:a.y,w:a.w,h:a.h}; c.compact=false; c.nameBelow=narrow;
-  c.x=a.x+(a.w-w)/2+w*(narrow?0.13:0.2); c.y=a.y+a.h/2; c.nameW=narrow?w*0.26+40:w*0.2-26; c.nameY=0;
+  c.x=a.x+(a.w-w)/2+w*(narrow?0.13:0.2); c.y=a.y+a.h/2; c.R=narrow?15:19; c.sr=Math.max(6,Math.min(11,gap*0.42)); c.pr=Math.max(5.5,Math.min(11,gap/2-1.5)); c.nameW=narrow?w*0.26+40:w*0.2-c.R-14; c.nameY=0;
   let y=-half;
   for(const s of c.searches){
     const mid=y+gap*size(s)/2;
@@ -665,16 +952,12 @@ function applyView(){
 // Only the open task shows its tabs. The overview shows tasks and searches.
 const expanded=new Set();
 let focusId=null; // the open task
-function taskNear(x,y){ // the task closest to a point on screen
-  const d=c=>Math.hypot((x-view.x)/view.k-c.cell.x-c.cell.w/2,(y-view.y)/view.k-c.cell.y-c.cell.h/2);
-  return S.tasks.length ? S.tasks.reduce((a,b)=>d(b)<d(a)?b:a) : null;
-}
 function updateExpanded(){
   expanded.clear(); if(taskOf(focusId)) expanded.add(focusId);
   for(const e of world.querySelectorAll("[data-task]")){
     const open=expanded.has(e.dataset.task);
     if(e.classList.contains("hull")) e.classList.toggle("expanded",open);
-    else e.style.display = open || e.classList.contains("match") ? "" : "none"; // a filter still reveals its matches
+    else e.style.display = open || e.classList.contains("match") || e.classList.contains("fan") ? "" : "none"; // a filter or an expanded ring still reveals its tabs
   }
 }
 // Give every label a spot that covers no dot or other label; page names without room stay hidden.
@@ -682,12 +965,12 @@ let placedAt=null;
 function placeLabels(){
   placedAt=view.k;
   updateExpanded();
-  const ts=textScale(), ns=Math.min(2,Math.max(1,ts)), taken=[], discs=[];
+  const ts=textScale(), taken=[], discs=[], edge=$("ntp").clientWidth;
   const hit=(a,b)=>a.x<b.x+b.w && b.x<a.x+a.w && a.y<b.y+b.h && b.y<a.y+a.h;
   for(const h of world.querySelectorAll(".hull")){
     const c=taskOf(h.dataset.task), title=h.querySelector(".hull-label"), info=h.querySelector(".hull-sub"), name=title.dataset.full;
     // The name sits left of its dot, on two lines if it needs them; in small windows it goes below.
-    const lines=[...title.querySelectorAll(".nm")], more=title.querySelector(".more"), x=c.nameBelow?(c.compact?c.cell.x+c.cell.w/2:c.x):c.x-24;
+    const lines=[...title.querySelectorAll(".nm")], more=title.querySelector(".more"), x=c.nameBelow?(c.compact?c.cell.x+c.cell.w/2:c.x):c.x-c.R-11;
     const fits=(e,str)=>{ e.textContent=str; return e.getComputedTextLength()<=c.nameW-16*ts; };
     const trim=(e,str)=>{ for(let n=str.length;n>3 && !fits(e,n<str.length?str.slice(0,n-1).trimEnd()+"…":str);n--); };
     title.append(more); lines[1].textContent="";
@@ -698,18 +981,18 @@ function placeLabels(){
       if(c.nameBelow || words.length<2) trim(lines[0],name);
       else { lines[0].textContent=words.slice(0,n).join(" "); trim(lines[1],words.slice(n).join(" ")); }
     }
-    const two=!!lines[1].textContent, y0=c.nameBelow?c.y+c.nameY+(c.compact?16:27)*ts:c.y+(two?-10:-1)*ts, anchor=c.nameBelow?"middle":"end";
+    const two=!!lines[1].textContent, y0=c.nameBelow?c.y+c.nameY+(c.compact?23:c.R+17)*ts:c.y+(two?-12:-4)*ts, anchor=c.nameBelow?"middle":"end";
     for(const e of lines) e.setAttribute("x",x);
     lines[0].setAttribute("y",y0); lines[1].setAttribute("y",y0+18*ts);
     info.setAttribute("x",x); info.setAttribute("y",y0+(two?35:c.compact?13:17)*ts);
     title.setAttribute("text-anchor",anchor); info.setAttribute("text-anchor",anchor);
     (two?lines[1]:lines[0]).append(more);
     for(const e of [title,info]){ const b=e.getBBox(); taken.push({x:b.x,y:b.y,w:b.width,h:b.height}); }
-    discs.push({x:c.x-10*ns,y:c.y-10*ns,w:20*ns,h:20*ns});
+    discs.push({x:c.x-c.R,y:c.y-c.R,w:2*c.R,h:2*c.R});
   }
   const nodes=[...world.querySelectorAll(".node")].filter(g=>g.style.display!=="none" && !(g.classList.contains("dim") && !expanded.size)).map(g=>{
     const [x,y]=g.getAttribute("transform").match(/-?[\d.]+(?:e-?\d+)?/g).map(Number), search=g.classList.contains("search");
-    const n={g,x,y,search,r:(search?5.5:4)*ns,label:g.querySelector(search?".slabel":".plabel")};
+    const n={g,x,y,search,r:+g.dataset.r,label:g.querySelector(search?".slabel":".plabel")};
     discs.push({n,x:x-n.r,y:y-n.r,w:2*n.r,h:2*n.r}); return n;
   });
   nodes.sort((a,b)=>b.search-a.search);
@@ -722,8 +1005,9 @@ function placeLabels(){
       const w=n.label.getComputedTextLength()+4*ts;
       if(n.search && w>s.labelW) continue; // stay inside this task's space
       const at={below:{x:-w/2,y:gap},above:{x:-w/2,y:-gap-h},right:{x:gap,y:-h/2},left:{x:-gap-w,y:-h/2},aboveLeft:{x:n.r+2*ts-w,y:-gap-h+2*ts},belowLeft:{x:n.r+2*ts-w,y:gap-2*ts}};
-      spot=(!n.search||!focusId?["right"]:s.ly>0?["belowLeft","aboveLeft"]:["aboveLeft","belowLeft"]).map(s=>at[s]).find(p=>{
+      spot=(!n.search||!focusId?(n.x>edge*0.75?["right","left"]:["right"]):s.ly>0?["belowLeft","aboveLeft"]:["aboveLeft","belowLeft"]).map(s=>at[s]).find(p=>{
         const q={x:n.x+p.x,y:n.y+p.y,w,h};
+        if(q.x+q.w>edge) return false; // no name runs off the right side
         if(taken.some(t=>hit(q,t)) || discs.some(d=>d.n!==n && hit(q,d))) return false;
         taken.push(q); return true;
       });
@@ -734,7 +1018,7 @@ function placeLabels(){
 }
 // The part of the page that is free for the graph: below the search bar, above the footer.
 function graphArea(){
-  const r=svg.getBoundingClientRect();
+  const r=$("ntp").getBoundingClientRect();
   const sideOpen = !$("checklist").classList.contains("hidden") || !$("legend").classList.contains("hidden");
   const x=sideOpen?270:40, y=$("status").getBoundingClientRect().bottom-r.top+14;
   return {x, y, w:Math.max(80,r.width-x-40), h:Math.max(80,Math.min($("footer").getBoundingClientRect().top,$("toolbar").getBoundingClientRect().top)-r.top-14-y)};
@@ -750,6 +1034,7 @@ function moveTo(target,animate=true){
 }
 // Show one task (id) or the overview (null), zooming around the task being opened or closed.
 function show(id,animate){
+  hideTip(); if(id) ringOpen=null;
   if(S.selected) closeMenu();
   const c=taskOf(id)||taskOf(focusId), at=c && {x:view.x+c.x*view.k,y:view.y+c.y*view.k};
   focusId=id; layout(); renderGraph();
@@ -761,13 +1046,54 @@ function fit(animate=true){
   if(!S.tasks.length){ focusId=null; renderGraph(); const r=svg.getBoundingClientRect(); moveTo({x:r.width/2,y:r.height/2+30,k:1},false); return; }
   show(null,animate);
 }
-function zoomTo(c){ hideTip(); show(c.id,true); }
+// The ring at a point on screen, if any: a task, or one of its searches.
+function ringAt(mx,my){
+  const x=(mx-view.x)/view.k, y=(my-view.y)/view.k; let best=null, near=10;
+  const test=(c,s,rx,ry,rr)=>{ const d=Math.hypot(x-rx,y-ry)-rr; if(d<near){ near=d; best={c,s}; } };
+  for(const c of S.tasks){ test(c,null,c.x,c.y,c.R); if(!c.folded) for(const s of c.searches) if(!s.direct) test(c,s,c.x+s.lx,c.y+s.ly,c.sr); }
+  return best;
+}
+function expandRing({c,s}){
+  if(!packed){ zoomTo(c); return; } // a small window has no room beside the other tasks
+  const all=!s && !c.folded, o=ringOpen;
+  if(o && o.task===c.id && (s?o.search===s.id||o.all:!!o.all===all && !o.search)) return;
+  const off=t=>t?.moved?.all?.shown||{x:0,y:0}, cm=off(c), sm=off(s);
+  setRing({task:c.id,search:s?.id,all,y:c.y+(s?s.ly:0)-cm.y-sm.y});
+  if(!packed){ ringOpen=o; layout(); zoomTo(c); }
+}
+function collapseRing(){ // one step back: a parked task goes to its searches first
+  const o=ringOpen, c=taskOf(o.task);
+  setRing(c?.parked && (o.search||o.all)?{task:c.id,y:c.y-(c.moved?.all?.shown?.y||0)}:null);
+}
+// Slide every node from where it is to its new place.
+function setRing(next){
+  hideTip(); if(S.selected) closeMenu();
+  const spots=()=>S.tasks.flatMap(c=>[{o:c,x:"x",y:"y"},...(c.folded?[]:c.searches.flatMap(s=>[{o:s,x:"lx",y:"ly"},...s.pages.filter(()=>fanned(c,s)).map(p=>({o:p,x:"lx",y:"ly",s}))]))]);
+  const was=new Map(spots().map(n=>[n.o,[n.o[n.x],n.o[n.y]]]));
+  ringOpen=next; layout(); if(!packed) return;
+  const move=spots().map(n=>{ const to=[n.o[n.x],n.o[n.y]]; return {...n,to,from:was.get(n.o)||(n.s?was.get(n.s)||[0,0]:"x" in n.o?to:[0,0])}; });
+  const id=++moving, t0=performance.now();
+  const step=t=>{
+    if(id!==moving) return;
+    const u=Math.max(0,Math.min(1,(t-t0)/320)), e=1-Math.pow(1-u,3);
+    if(u===1) layout(); else for(const n of move){ n.o[n.x]=n.from[0]+(n.to[0]-n.from[0])*e; n.o[n.y]=n.from[1]+(n.to[1]-n.from[1])*e; }
+    renderGraph(); if(u<1) requestAnimationFrame(step);
+  };
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches) renderGraph(); else requestAnimationFrame(step);
+}
+function zoomTo(c){ show(c.id,true); }
 
 const pageHit = p => matches(p.title)||matches(p.url);
 function matches(text){ const f=S.filter.trim().toLowerCase(); return !!f && text.toLowerCase().includes(f); }
 
 // A line that leaves one dot and arrives at the next level, so branches flow outward.
 function curve(x1,y1,x2,y2,bend=0.4){ const d=x2-x1; return `M${x1},${y1}C${x1+d*bend},${y1} ${x1+d*bend},${y2} ${x2},${y2}`; }
+// A line between two nodes. It leaves from the side that faces the other node.
+function link(x1,y1,r1,x2,y2,r2,bend){
+  const dx=x2-x1, sx=dx<0?-1:1, sy=y2<y1?-1:1;
+  if(Math.abs(dx)>r1+r2+6) return curve(x1+sx*r1,y1,x2-sx*r2,y2,bend);
+  const a=y1+sy*r1, b=y2-sy*r2, mid=(a+b)/2; return `M${x1},${a}C${x1},${mid} ${x2},${mid} ${x2},${b}`;
+}
 // Bring one task forward, or in an open task, the path to one dot.
 function spotlight(c,s,p){
   world.classList.toggle("focusing",!!c && !S.filter.trim() && (!!s || !focusId));
@@ -782,7 +1108,7 @@ function enter(){ clearTimeout(entering); world.classList.remove("enter"); void 
 function renderGraph(){
   world.classList.remove("focusing");
   world.textContent = "";
-  const gL = el("g",{},world), gH = el("g",{},world), gN = el("g",{},world);
+  const gS = el("g",{},world), gL = el("g",{},world), gH = el("g",{},world), gN = el("g",{},world);
   const filtering = !!S.filter.trim();
 
   if(!S.tasks.length && S.started){
@@ -795,13 +1121,15 @@ function renderGraph(){
     const cMatch = matches(c.name);
     // Task
     const hull = el("g",{"data-task":c.id,class:"hull"+(S.bornIds.has(c.id)?" born":"")},gH);
-    el("rect",{x:c.cell.x,y:c.cell.y,width:c.cell.w,height:c.cell.h,class:"space"},hull);
+    el("rect",{x:c.cell.x-(packed?4:-3),y:c.cell.y+(packed?4:1),width:c.cell.w+(packed?18:-6),height:c.cell.h-(packed?8:2),rx:16,class:focusId?"space home":"space","data-space":c.id},gS);
     const parked=c.parked?" parked":"";
-    el("circle",{cx:c.x,cy:c.y,r:16,class:"halo"+parked,fill:col},hull);
-    const dot=el("circle",{cx:c.x,cy:c.y,r:8,class:"task"+parked,fill:col,stroke:col},hull);
+    el("circle",{cx:c.x,cy:c.y,r:c.R+6,class:"halo",fill:col},hull);
+    const dot=el("g",{class:"task"+parked,transform:`translate(${c.x},${c.y})`},hull), pages=c.searches.flatMap(s=>s.pages);
+    el("circle",{r:c.R,class:"face solid"},dot);
+    el("text",{y:4.5,"text-anchor":"middle",class:"count"},dot).textContent=c.parked?pages.length:pages.filter(p=>p.status==="open").length;
     dot.addEventListener("mouseenter",()=>spotlight(c)); dot.addEventListener("mouseleave",()=>spotlight());
-    if(S.pulseId===c.id) el("circle",{cx:c.x,cy:c.y,r:16,fill:"none",stroke:col,class:"pulse"},hull);
-    const lab = el("text",{"text-anchor":"middle",class:"hull-label",fill:c.parked?"#c3cad8":col},hull);
+    if(S.pulseId===c.id) el("circle",{cx:c.x,cy:c.y,r:c.R+6,fill:"none",stroke:col,class:"pulse"},hull);
+    const lab = el("text",{"text-anchor":"middle",class:"hull-label",fill:col},hull);
     lab.dataset.full = c.name; el("tspan",{class:"nm"},lab); el("tspan",{class:"nm"},lab); el("tspan",{class:"more"},lab).textContent=" ⋯";
     const openN = c.searches.reduce((a,s)=>a+s.pages.filter(p=>p.status==="open").length,0);
     const sub = el("text",{"text-anchor":"middle",class:"hull-sub"},hull);
@@ -809,29 +1137,29 @@ function renderGraph(){
     lab.addEventListener("click",e=>{e.stopPropagation(); toggleMenu(c.id,e);});
     if(filtering) hull.classList.add(cMatch?"match":taskMatches(c)?"path":"dim");
 
+    if(!focusId && c.folded) continue;
     for(const s of c.searches){
       const sx=c.x+s.lx, sy=c.y+s.ly;
       const sMatch = matches(s.q);
       const sDim = filtering && !sMatch && !s.pages.some(pageHit);
       const order=c.searches.indexOf(s)*0.03;
-      if(!s.direct){ const trunk=el("path",{d:curve(c.x+8,c.y,sx,sy,focusId?0.16:0.4),pathLength:1,class:"link"+(sDim?" dim":""),stroke:col,"stroke-opacity":c.parked?0.55:0.65,style:`--d:${order}s`},gL);
+      if(!s.direct){ const trunk=el("path",{d:link(c.x,c.y,c.R,sx,sy,c.sr,focusId?0.16:0.4),pathLength:1,class:"link"+(sDim?" dim":""),stroke:col,"stroke-opacity":c.parked?0.55:0.65,style:`--d:${order}s`},gL);
       trunk.dataset.owner=c.id; trunk.dataset.s=s.id; }
       for(const p of s.pages){
-        if(!focusId && !pageHit(p)) continue;
+        const open=!focusId && fanned(c,s); if(!focusId && !open && !pageHit(p)) continue;
         const px=c.x+p.lx, py=c.y+p.ly;
-        const line = el("path",{"data-task":c.id,d:s.direct?(c.searches.length>1?`M${c.x},${c.y}C${c.x},${c.y+(py-c.y)*0.7} ${c.x},${py} ${px},${py}`:curve(c.x+8,c.y,px,py)):curve(sx,sy,px,py),class:"link"+(p.status==="closed"?" dashed":""),style:`--d:${order+0.14}s`,...(p.status==="closed"?{}:{pathLength:1}),stroke:pageColor(p,c),"stroke-opacity":p.status==="closed"?0.3:0.4,"stroke-dasharray":p.status==="closed"?"3 3":"none"},gL);
+        const line = el("path",{"data-task":c.id,d:s.direct?(c.searches.length>1 && !p.moved && !c.moved?`M${c.x},${c.y+c.R}C${c.x},${c.y+(py-c.y)*0.7} ${c.x},${py} ${px-c.pr},${py}`:link(c.x,c.y,c.R,px,py,c.pr)):open?link(sx+s.tail,sy,0,px,py,c.pr,0.5):link(sx,sy,c.sr,px,py,c.pr),class:"link"+(p.status==="closed"?" dashed":""),style:`--d:${order+0.14}s`,...(p.status==="closed"?{}:{pathLength:1}),stroke:pageColor(p,c),"stroke-opacity":p.status==="closed"?0.3:0.4,"stroke-dasharray":p.status==="closed"?"3 3":"none"},gL);
         const pMatch = pageHit(p);
         line.dataset.owner=c.id; line.dataset.s=s.id; line.dataset.p=p.id;
-        if(filtering) line.classList.add(pMatch?"match":"dim");
+        if(filtering) line.classList.add(pMatch?"match":"dim"); if(open) line.classList.add("fan");
 
-        const g = el("g",{class:"node page"+parked+(pMatch&&filtering?" match":"")+(S.bornIds.has(p.id)?" born":""), "data-id":p.id, "data-p":p.id, "data-s":s.id, "data-owner":c.id, "data-task":c.id, style:`--d:${order+0.14}s`, transform:`translate(${px},${py})`},gN);
-        const pc = pageColor(p,c);
-        el("circle",{r:16,class:"hit"},g);
-        el("circle",{r:12,class:"ring",stroke:pc},g);
-        if(p.id===S.view) el("circle",{r:10,class:"here"},g); // the tab you are on (quick-switch overlay)
-        if(p.status==="open") el("circle",{r:6.5,class:"core",fill:pc},g);
-        else if(p.status==="closed") el("circle",{r:6.5,class:"core",fill:pc,"fill-opacity":0.08,stroke:pc,"stroke-opacity":0.55,"stroke-dasharray":"2 2","stroke-width":1.3},g);
-        else el("circle",{r:6,class:"core",fill:pc,"fill-opacity":0.85},g);
+        const g = el("g",{class:"node page"+parked+(open?" fan":"")+(pMatch&&filtering?" match":"")+(S.bornIds.has(p.id)?" born":""), "data-id":p.id, "data-p":p.id, "data-s":s.id, "data-owner":c.id, "data-task":c.id, "data-r":c.pr, style:`--d:${order+0.14}s`, transform:`translate(${px},${py})`},gN);
+        el("circle",{r:c.pr+1.5,class:"hit"},g);
+        el("circle",{r:c.pr+2.5,class:"ring"},g);
+        if(p.id===S.view) el("circle",{r:c.pr+3,class:"here"},g); // the tab you are on (quick-switch overlay)
+        const core=el("g",{class:"core "+p.status},g);
+        el("circle",{r:c.pr,class:"face"},core);
+        el("g",{class:"logo"},core).innerHTML=logo(p.url,c.pr);
         const t = el("text",{x:10,y:4,class:"plabel"},g); t.dataset.full = p.title;
         if(filtering && !pMatch) g.classList.add("dim");
         g.addEventListener("click",e=>{e.stopPropagation(); onPageClick(p.id);});
@@ -840,11 +1168,10 @@ function renderGraph(){
         g.addEventListener("mouseleave",()=>{hideTip(); spotlight();});
       }
       if(s.direct) continue;
-      const g = el("g",{class:"node search"+parked+(S.bornIds.has(s.id)?" born":""), "data-s":s.id, style:`--d:${order}s`, transform:`translate(${sx},${sy})`},gN);
-      const col2 = taskColor(c);
-      el("circle",{r:20,class:"ring",stroke:col2},g);
-      el("circle",{r:14,class:"hit"},g);
-      el("circle",{r:7,class:"hub",fill:col2,"fill-opacity":c.parked?0.75:1},g);
+      const g = el("g",{class:"node search"+parked+(S.bornIds.has(s.id)?" born":""), "data-s":s.id, "data-r":c.sr, style:`--d:${order}s`, transform:`translate(${sx},${sy})`},gN);
+      el("circle",{r:c.sr+3,class:"ring"},g);
+      el("circle",{r:c.sr+1.5,class:"hit"},g);
+      el("circle",{r:c.sr*0.82,class:"face solid"},el("g",{class:"hub"},g));
       const t = el("text",{x:0,y:29,"text-anchor":"middle"},g); t.dataset.full = s.q; t.setAttribute("class","slabel");
       if(filtering) g.classList.add(sMatch?"match":sDim?"dim":"path");
       g.addEventListener("click",e=>{e.stopPropagation(); openResults(s.id);});
@@ -859,15 +1186,16 @@ function renderGraph(){
 }
 
 function showTip(e,p,c,s){
+  if(previewAt) return;
   const tt=$("tooltip");
   if(!p){
-    tt.innerHTML = `<div class="tt-t">⌕ ${esc(s.q)}</div><div class="tt-u">Search · in “${esc(c.name)}”</div><div class="tt-h">Click to open its results page</div>`;
+    tt.innerHTML = `<div class="tt-t">⌕ ${esc(s.q)}</div><div class="tt-u">Search · in “${esc(c.name)}”</div><div class="tt-h">Click to open its results page · scroll in to preview · drag to move</div>`;
   } else {
     let st, hint;
     if(p.status==="open"){ st=`<span style="color:var(--ok)">● Open tab${p.win!==S.win?` · window ${p.win}`:""}</span>`; hint="Click to jump to this tab"; }
     else if(p.status==="closed"){ const h=hoursLeft(p); st=`<span style="color:var(--warn)">◌ Faded · closed ${Math.round(S.now-p.closedAt)} h ago, gone in ${Math.round(h)} h</span>`; hint="Click to reopen"; }
-    else { st=`<span style="color:#a7adbb">● Kept · no time limit</span>`; hint="Click to reopen this page"; }
-    tt.innerHTML = `<div class="tt-t">${esc(p.title)}</div><div class="tt-u">${esc(p.url)}</div><div class="tt-s">${st}</div><div class="tt-h">${hint}</div>`;
+    else { st=`<span style="color:var(--muted)">● Kept · no time limit</span>`; hint="Click to reopen this page"; }
+    tt.innerHTML = `<div class="tt-t">${esc(p.title)}</div><div class="tt-u">${esc(p.url)}</div><div class="tt-s">${st}</div><div class="tt-h">${hint} · scroll in to preview · drag to move</div>`;
   }
   tt.style.display="block"; moveTip(e);
 }
@@ -876,16 +1204,16 @@ function hideTip(){ $("tooltip").style.display="none"; }
 
 function renderTabs(){
   const ts=$("tabstrip"); ts.textContent="";
-  const mk = (label, color, active, onClick, onClose, id) => {
+  const mk = (label, site, active, onClick, onClose, id) => {
     const b=document.createElement("div"); b.className="tab"+(active?" active":""); b.setAttribute("role","button"); if(id) b.dataset.id=id;
-    b.innerHTML=`<span class="fav" style="background:${color}"></span><span class="t">${esc(label)}</span>`;
+    b.innerHTML=`<svg class="fav" viewBox="-8 -8 16 16" aria-hidden="true">${logo(site,8)}</svg><span class="t">${esc(label)}</span>`;
     b.onclick=onClick;
     if(onClose){ const x=document.createElement("button"); x.className="x"; x.textContent="✕"; x.title="Close tab"; x.onclick=e=>{e.stopPropagation(); onClose();}; b.appendChild(x); }
     ts.appendChild(b); return b;
   };
-  mk("New Tab","#9d8fff",S.view==="newtab",()=>goNewTab());
-  for(const {p,c} of openTabs().filter(x=>x.p.win===S.win)){
-    mk(p.title, c.parked?PARKED:c.color, S.view===p.id, ()=>jump(p.id), ()=>closeTab(p.id), p.id);
+  mk("New Tab","metacog",S.view==="newtab",()=>goNewTab());
+  for(const {p} of openTabs().filter(x=>x.p.win===S.win)){
+    mk(p.title, p.url, S.view===p.id, ()=>jump(p.id), ()=>closeTab(p.id), p.id);
   }
   const plus=document.createElement("button"); plus.className="newtabbtn"; plus.textContent="+"; plus.title="New tab"; plus.onclick=()=>goNewTab(); ts.appendChild(plus);
 }
@@ -906,6 +1234,12 @@ function renderChecklist(){
     CHECK.map(([k,t,h])=>`<li class="${S.done.has(k)?"done":""}"><span class="box">${S.done.has(k)?"✓":""}</span><span>${t}<small>${h}</small></span></li>`).join("")+`</ol>`;
 }
 
+// The legend uses the same drawings as the graph.
+function renderLegend(){
+  const task=(col,n)=>`<circle r="11" fill="${col}"/><text y="4" text-anchor="middle" class="count small">${n}</text>`, page=st=>`<g class="core ${st}"><g class="logo">${logo("travelnotes",9)}</g></g>`;
+  const art=[task(INK,9),task(PARKED,5),`<circle r="6.5" fill="${INK}"/>`,page("open"),page("closed"),page("kept")];
+  document.querySelectorAll("#legend .row svg").forEach((e,i)=>{ e.innerHTML=`<g transform="translate(13,13)">${art[i]}</g>`; });
+}
 function closeMenu(){ S.selected=null; S.renaming=false; renderMenu(); }
 function toggleMenu(cid,e){
   hideTip();
@@ -966,10 +1300,62 @@ function onPageClick(id){
   if(x.p.status==="open") jump(id); else reopen(id);
 }
 
+/* =====================================================================
+   Pull back: Ctrl+G shrinks the browser into its tab's node, and picking a tab zooms back in.
+   A window that can show the desktop supplies window.metacogStage, so the graph fills the screen.
+   ===================================================================== */
+const stage=window.metacogStage||{open:ready=>ready({x:0,y:0,width:innerWidth,height:innerHeight})(),close:done=>done()};
+const frame=document.querySelector(".browser"), PULL={duration:720,easing:"cubic-bezier(.4,0,.1,1)",fill:"both"};
+let rest=null, settle=null, staging=false; // where the browser sits, how to end a running animation, waiting for the window
+function play(parts,done){ // lines the animations up and returns what starts them; settle() jumps to the end
+  const runs=matchMedia("(prefers-reduced-motion: reduce)").matches?[]:parts.map(([e,frames,opts])=>e.animate(frames,{...PULL,...opts}));
+  const end=()=>{ if(settle!==end) return; settle=null; runs.forEach(a=>a.cancel()); done(); };
+  settle=end; runs.forEach(a=>a.pause()); Promise.all(runs.map(a=>a.finished)).then(end,()=>{});
+  return ()=>runs.length?settle===end && runs.forEach(a=>a.play()):end();
+}
+function nodeSpot(id){ // the middle of a tab's node, or of its task
+  const x=findPage(id), g=world.querySelector(`.node.page[data-id="${id}"] .core`) || x && world.querySelector(`.hull[data-task="${x.c.id}"] .task`);
+  const r=g?.getBoundingClientRect(); return r?.width?{x:r.left+r.width/2,y:r.top+r.height/2}:{x:innerWidth/2,y:innerHeight/2};
+}
+// Where the browser goes when it becomes a node, and where the graph starts when you're that close to it.
+const asNode = n => `translate(${n.x-rest.x-rest.width/2}px,${n.y-rest.y-rest.height/2}px) scale(${18/rest.width})`;
+const upClose = n => `translate(${rest.x+rest.width/2-n.x}px,${rest.y+rest.height/2-n.y}px) scale(4)`;
+const place = e => Object.assign(e.style,{inset:"auto",left:rest.x+"px",top:rest.y+"px",width:rest.width+"px",height:rest.height+"px"});
+function showTabNode(id){ // open just the ring that holds this tab
+  const {c,s}=findPage(id); ringOpen=null; focusId=null; layout();
+  if(!packed || S.filter.trim()) return show(c.id,false);
+  ringOpen={task:c.id,search:s.direct?undefined:s.id,all:!!s.direct,y:c.y+(s.direct||c.folded?0:s.ly)};
+  fit(false); if(!packed){ ringOpen=null; show(c.id,false); }
+}
+function pullBack(open){
+  if(staging) return;
+  const ghost=frame.cloneNode(true); ghost.classList.add("ghost"); ghost.querySelector(".ntp").remove(); staging=true;
+  stage.open(at=>{
+    rest=at; place(ghost); document.body.append(ghost); document.body.classList.add("out");
+    open(); showTabNode(S.view); staging=false;
+    const n=nodeSpot(S.view), tint=getComputedStyle(frame).backgroundColor;
+    svg.style.transformOrigin=`${n.x}px ${n.y}px`;
+    return play([[ghost,{transform:["none",asNode(n)]}],[ghost,{opacity:[1,1,0]},{easing:"linear"}],[svg,{transform:[upClose(n),"none"]}],[svg,{opacity:[0,1]},{easing:"ease-out"}],
+      [frame,{backgroundColor:["transparent",tint]}],[document.querySelector(".topbar"),{opacity:[0,0,1]},{easing:"linear"}]],()=>ghost.remove());
+  });
+}
+function zoomIn(id,close){
+  settle?.();
+  if(!document.body.classList.contains("out")){ close(); return; }
+  if(staging) return;
+  const n=nodeSpot(id), tint=getComputedStyle(frame).backgroundColor, ghost=document.createElement("div"), look=$("ntp").parentElement.cloneNode(true);
+  ghost.className="leaving"; ghost.append(look); look.querySelector("#page").remove(); document.body.append(ghost);
+  const graph=look.querySelector("#graph"); graph.style.transformOrigin=`${n.x}px ${n.y}px`;
+  close(); document.body.classList.remove("out"); place(frame);
+  play([[frame,{transform:[asNode(n),"none"]}],[frame,{opacity:[0,1,1]},{easing:"linear"}],[graph,{transform:["none",upClose(n)]}],[ghost,{opacity:[1,0,0]},{easing:"linear"}],
+    [ghost,{backgroundColor:[tint,"transparent"]}]],()=>{ ghost.remove(); staging=true; stage.close(()=>{ frame.removeAttribute("style"); staging=false; fit(false); },rest); })();
+}
+
 // Jump to a tab, in whichever window it is
 function jump(id){
   const win=findPage(id).p.win, moved=win!==S.win;
-  hideTip(); S.view=id; S.win=win; S.overlay=false; S.selected=null; tick("jump"); renderAll();
+  hideTip(); hidePreview();
+  zoomIn(id,()=>{ S.view=id; S.win=win; S.overlay=false; S.selected=null; tick("jump"); renderAll(); });
   if(moved) toast(`Switched to window ${win}.`);
   const t=document.querySelector(`.tab[data-id="${id}"]`); if(t){ t.classList.add("flash"); t.scrollIntoView({inline:"nearest"}); }
 }
@@ -978,13 +1364,13 @@ function goNewTab(){ S.view="newtab"; renderAll(); }
 const blocked = p => p.url.startsWith("chrome:"); // pages where Chrome allows no overlay
 // Ctrl+G opens the graph over the current page, or in a new tab where Chrome blocks that.
 function toggleOverlay(force){
+  if(staging) return;
   if(S.view==="newtab" || !S.started) return;
   if(blocked(findPage(S.view).p)){ tick("blocked"); goNewTab(); fit(false); toast("Chrome doesn’t allow the overlay on this page, so the graph opened in a new tab."); return; }
-  S.overlay = force ?? !S.overlay;
-  hideTip(); if(!S.overlay){ S.selected=null; $("settings").classList.remove("open"); }
-  if(S.overlay) tick("overlay");
-  renderAll();
-  if(S.overlay){ fit(false); $("filter").focus(); }
+  const on = force ?? !S.overlay; if(on===S.overlay) return;
+  hideTip(); hidePreview();
+  if(on) pullBack(()=>{ S.overlay=true; tick("overlay"); renderAll(); $("filter").focus({preventScroll:true}); });
+  else zoomIn(S.view,()=>{ S.overlay=false; S.selected=null; $("settings").classList.remove("open"); renderAll(); });
 }
 
 // Reopen a faded or kept page. The task's other kept pages stay kept.
@@ -1181,11 +1567,12 @@ $("settingsClose").onclick=()=>$("settings").classList.remove("open");
    ===================================================================== */
 function drawHero(){
   const h=$("heroArt"); h.textContent="";
-  [["#9d8fff",5],["#62d8b6",4],["#f1bb66",3]].forEach(([c,n],i)=>{
-    const x=50+i*140, y=60;
+  const at=(cx,cy,r)=>el("circle",{cx,cy,r,fill:INK},h);
+  [5,4,3].forEach((n,i)=>{
+    const x=44+i*140, y=60; at(x,y,14);
+    el("text",{x,y:y+4.5,"text-anchor":"middle",class:"count"},h).textContent=n*2;
     for(let j=0;j<n;j++){ const u=-1+2*j/(n-1), sx=x+78*fan(u,0.5), sy=y+42*u;
-      el("path",{d:curve(x,y,sx,sy),fill:"none",stroke:c,"stroke-opacity":.55,"stroke-width":1.5},h); el("circle",{cx:sx,cy:sy,r:4.5,fill:c},h); }
-    el("circle",{cx:x,cy:y,r:14,fill:c,"fill-opacity":.16},h); el("circle",{cx:x,cy:y,r:7,fill:c},h);
+      el("path",{d:curve(x+15,y,sx-7,sy),fill:"none",stroke:INK,"stroke-opacity":.5,"stroke-width":1.5},h); at(sx,sy,6); }
   });
 }
 function startFirstRun(){
@@ -1240,7 +1627,7 @@ document.addEventListener("keydown",e=>{
   const dialog=["confirm","settings"].find(id=>$(id).classList.contains("open"));
   if(e.key==="Escape" && dialog){ $(dialog).classList.remove("open"); return; }
   if(e.key==="Escape" && S.overlay){ toggleOverlay(false); return; }
-  if(e.key==="Escape" && expanded.size) fit();
+  if(e.key==="Escape" && expanded.size) fit(); else if(e.key==="Escape" && ringOpen) setRing(null);
 });
 document.addEventListener("pointerdown",e=>{
   // Renaming saves on blur; an open menu closes on any outside press.
@@ -1250,40 +1637,102 @@ document.addEventListener("pointerdown",e=>{
 let drag=null;
 svg.addEventListener("pointerdown",e=>{
   if(e.button) return;
-  const own=e.target.closest(".node,.hull-label"); if(own) return; // dots and names have their own click
-  drag={x:e.clientX,y:e.clientY,vx:view.x,vy:view.y,moved:false,menu:!!S.selected,task:e.target.closest(".hull")?.dataset.task};
-  svg.classList.add("dragging"); svg.setPointerCapture(e.pointerId);
+  const n=e.target.closest(".node"), t=e.target.closest(".hull"), c=taskOf(n?.dataset.owner||t?.dataset.task), s=n && c.searches.find(s=>s.id===n.dataset.s);
+  const node=n?(n.dataset.id?s.pages.find(p=>p.id===n.dataset.id):s):c;
+  const own=e.target.closest(".node,.hull-label"); // nodes and names have their own click
+  drag={node,own,start:{x:0,y:0,...node?.moved?.[moveKey()]?.shown},x:e.clientX,y:e.clientY,vx:view.x,vy:view.y,moved:false,menu:!!S.selected,task:t?.dataset.task||e.target.dataset.space};
+  if(!own){ svg.classList.add("dragging"); svg.setPointerCapture(e.pointerId); }
 });
 svg.addEventListener("pointermove",e=>{
   if(!drag || !e.buttons) return;
   const dx=e.clientX-drag.x, dy=e.clientY-drag.y;
   if(!drag.moved){
     if(Math.abs(dx)+Math.abs(dy)<=4) return;
-    drag.moved=true; moving++;
+    drag.moved=true; moving++; hideTip();
+    svg.classList.add("dragging"); svg.setPointerCapture(e.pointerId);
+  }
+  if(drag.node){ // move this node; the lines to it stretch
+    (drag.node.moved??={})[moveKey()]={x:drag.start.x+dx/view.k,y:drag.start.y+dy/view.k};
+    layout(); renderGraph(); return;
   }
   view.x=drag.vx+dx; view.y=drag.vy+dy; applyView();
 });
 svg.addEventListener("pointercancel",()=>{ drag=null; svg.classList.remove("dragging"); });
 svg.addEventListener("pointerup",e=>{
   // A plain click opens a task; clicking empty space goes back to the overview.
-  if(drag && !drag.moved && !drag.menu){
+  if(drag && !drag.moved && !drag.menu && !drag.own){
     const c=drag.task && taskOf(drag.task);
     if(c && !expanded.has(c.id)) zoomTo(c); else if(expanded.size) fit();
   }
   drag=null; svg.classList.remove("dragging"); });
-// Scrolling in opens the task under the pointer; scrolling back out returns to the overview.
-let wheelLock=0;
+// A preview look at one node, opened by scrolling in on it. It's drawn from the title, address and logo only; the pictures are invented.
+let previewAt=null;
+const siteColor = url => (LOGOS[url.split(/[./]/)[0]]||["#4c5750"])[0];
+const favicon = url => `<svg viewBox="-8 -8 16 16" aria-hidden="true">${logo(url,8)}</svg>`;
+function scene(url,id){ // an invented picture in the site's color
+  const n=[...id+url].reduce((a,ch)=>(a*31+ch.charCodeAt(0))>>>0,7), y=34+n%14, x=60+n%90;
+  return `<svg class="pv-pic" viewBox="0 0 240 92" preserveAspectRatio="xMidYMid slice" style="color:${siteColor(url)}" aria-hidden="true"><rect width="240" height="92" fill="currentColor" opacity=".16"/><circle cx="${x+70}" cy="${y-8}" r="13" fill="#fff" opacity=".85"/><path d="M0 ${y+26}Q60 ${y-4} 120 ${y+20}T240 ${y+8}V92H0z" fill="currentColor" opacity=".34"/><path d="M0 ${y+44}Q70 ${y+22} 140 ${y+40}T240 ${y+30}V92H0z" fill="currentColor" opacity=".6"/></svg>`;
+}
+const pageState = p => p.status==="open"?"Open tab":p.status==="kept"?"Kept page":"Faded page";
+function previewHtml({c,s,p}){
+  if(p) return `<div class="pv-bar">${favicon(p.url)}<span>${esc(p.url)}</span></div>${scene(p.url,p.id)}<div class="pv-t">${esc(p.title)}</div><div class="pv-lines"><i></i><i></i><i></i></div><div class="pv-s">${pageState(p)}</div>`;
+  const pages=s?s.pages:c.searches.flatMap(s=>s.pages), shown=pages.slice(0,4), rest=pages.length-shown.length, more=rest?` · ${rest} more`:"", count=`${pages.length} page${pages.length===1?"":"s"}${more}`;
+  if(s) return `<div class="pv-t">${esc(s.q)}</div>${shown.map(p=>`<div class="pv-row">${favicon(p.url)}<div><b>${esc(p.title)}</b><span>${esc(p.url)}</span></div></div>`).join("")}<div class="pv-s">Search · ${count}</div>`;
+  return `<div class="pv-t">${esc(c.name)}</div><div class="pv-grid">${shown.map(p=>`<div>${scene(p.url,p.id)}<span>${esc(p.title)}</span></div>`).join("")}</div><div class="pv-s">${c.parked?"Parked task":"Task"} · ${count}</div>`;
+}
+// The node a scroll is pointing at: the one under the pointer, or the nearest ring in the overview.
+function nodeAt(e,ring){
+  const g=e.target.closest?.(".node,.hull .task"); if(!g) return ring||null;
+  const c=taskOf(g.dataset.owner||g.closest("[data-task]")?.dataset.task), s=c?.searches.find(s=>s.id===g.dataset.s), p=s?.pages.find(p=>p.id===g.dataset.p);
+  return c && {c,s,p};
+}
+function showPreview(n,e){
+  const box=$("preview"), r=$("ntp").getBoundingClientRect(), mx=e.clientX-r.left, my=e.clientY-r.top, k=view.k;
+  hideTip(); previewAt={id:(n.p||n.s||n.c).id,x:mx,y:my}; box.innerHTML=previewHtml(n); box.className="card preview open"+(n.p?"":n.s?" results":" wide");
+  // Keep clear of the node and of any tabs that just fanned out from it.
+  let top=my-16, bottom=my+16;
+  if(packed && !focusId && !n.p){
+    const ys=n.s?n.s.pages.map(p=>n.c.y+p.ly):[n.c.cell.y+10,n.c.cell.y+n.c.cell.h-10];
+    if(n.s?fanned(n.c,n.s):true){ top=Math.min(top,view.y+Math.min(...ys)*k-12); bottom=Math.max(bottom,view.y+Math.max(...ys)*k+12); }
+  }
+  const w=box.offsetWidth, h=box.offsetHeight, H=r.height-12, W=r.width-12;
+  let x=mx+12, y=bottom+8;
+  if(y+h>H) y=top-8-h;
+  if(y<12){ y=Math.max(12,Math.min(H-h,my-h/2)); x=mx+28+w<=W?mx+28:mx-28-w; }
+  x=Math.max(12,Math.min(W-w,x));
+  box.style.left=x+"px"; box.style.top=y+"px"; box.style.transformOrigin=`${mx-x}px ${my-y}px`;
+}
+function hidePreview(){ if(previewAt){ previewAt=null; $("preview").classList.remove("open"); } }
+for(const type of ["pointerdown","keydown"]) document.addEventListener(type,hidePreview,true);
+svg.addEventListener("pointermove",e=>{ // moving away from the node closes it
+  if(!previewAt) return;
+  const r=$("ntp").getBoundingClientRect(), n=nodeAt(e), same=n && (n.p||n.s||n.c).id===previewAt.id;
+  if(!same && Math.hypot(e.clientX-r.left-previewAt.x,e.clientY-r.top-previewAt.y)>28) hidePreview();
+});
+svg.addEventListener("pointerleave",hidePreview);
+// In the overview, scrolling in expands only the ring under the pointer, one step per scroll; scrolling out folds it back.
+let wheelLock=0, lastWheel=0;
 svg.addEventListener("wheel",e=>{
   e.preventDefault(); if(S.selected) closeMenu();
-  if(performance.now()<wheelLock) return; // let the open or close movement finish
+  const now=performance.now(), same=now-lastWheel<160; lastWheel=now;
+  if(now<wheelLock || !expanded.size && same) return; // let the open or close movement finish
   const r=svg.getBoundingClientRect(), mx=e.clientX-r.left, my=e.clientY-r.top;
-  if(!expanded.size){ const c=e.deltaY<0 && taskNear(mx,my); if(c){ zoomTo(c); wheelLock=performance.now()+450; } return; }
-  const k=Math.min(2.5,view.k*Math.exp(-e.deltaY*0.0015));
+  if(!expanded.size){
+    const ring=e.deltaY<0 && ringAt(mx,my);
+    const node=e.deltaY<0 && nodeAt(e,ring);
+    if(node){ if(!node.p) expandRing(node); showPreview(node,e); wheelLock=now+450; }
+    else if(e.deltaY>0){ hidePreview(); if(ringOpen){ collapseRing(); wheelLock=now+450; } }
+    return;
+  }
+  const node=e.deltaY<0 && nodeAt(e), k=Math.min(2.5,view.k*Math.exp(-e.deltaY*0.0015));
+  if(e.deltaY>0) hidePreview();
   if(k<0.9){ fit(); wheelLock=performance.now()+450; return; }
   moving++; view={x:mx-(mx-view.x)*k/view.k, y:my-(my-view.y)*k/view.k, k}; applyView();
+  if(node) showPreview(node,e);
 },{passive:false});
-window.addEventListener("resize",()=>fit(false));
+window.addEventListener("resize",()=>{ if(!settle) fit(false); }); // not while the pull back runs: it already has the new size
 
+renderLegend();
 startFirstRun();
 })();
 </script>
