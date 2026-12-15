@@ -10,7 +10,6 @@ A Chromium extension that shows open tabs as a graph, grouped into tasks by mean
 | [GLOSSARY.md](GLOSSARY.md) | The words to use |
 | [docs/coding_standard.md](docs/coding_standard.md) | How to write code and tests. **No comments in code** |
 | [README.md](README.md) | Loading the build in Chrome |
-| [docs/mockups/](docs/mockups/) | The owner's design scratchpad, for look and feel only. Leave uncommitted changes to it alone |
 
 The spec wins over every other file. If anything contradicts it, say so and ask.
 
