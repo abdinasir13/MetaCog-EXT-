@@ -43,22 +43,12 @@
   .viewport{flex:1;position:relative;overflow:clip;background:var(--bg)}
 
   /* ---------- New-tab page ---------- */
-  /* The Landscape background. Chrome shows nothing behind a new tab, so the glass needs its own view. */
-  .wall{position:absolute;inset:0;background:
-    radial-gradient(circle at 53% 40%,#ffeede 0 3.5vmax,#ffcfb855 3.7vmax,transparent 18vmax),
-    radial-gradient(ellipse 75% 60% at 12% 112%,#2d4f7d 99%,transparent),
-    radial-gradient(ellipse 80% 62% at 92% 116%,#3c6593 99%,transparent),
-    radial-gradient(ellipse 70% 62% at 48% 104%,#7191c2 99%,transparent),
-    linear-gradient(#4465b8,#8d95d6 38%,#eab3b0 66%)}
   .ntp{position:absolute;inset:0;overflow:clip;z-index:1; /* its own layer, so nothing shows over an open page */
        --muted:#a9b2c4;--glass:#ffffff0d}
-  .ntp.glass,.ntp.overlay{--muted:#b3bbcb;--glass:#ffffff12}
-  .ntp.glass{-webkit-backdrop-filter:blur(20px) saturate(1.15) brightness(.52);backdrop-filter:blur(20px) saturate(1.15) brightness(.52)}
+  .ntp.overlay{--muted:#b3bbcb;--glass:#ffffff12}
   .ntp.overlay{-webkit-backdrop-filter:blur(9px) brightness(.5) contrast(2) saturate(1.3) brightness(.72);backdrop-filter:blur(9px) brightness(.5) contrast(2) saturate(1.3) brightness(.72)}
-  #graph > rect{fill:var(--page,#0c0f17)}
-  .ntp.glass #graph > rect{fill:#10172c;opacity:.5}
   .ntp :is(.field,.toolbar){background:var(--glass);border-color:#ffffff1f}
-  .ntp:is(.glass,.overlay) :is(.field,.toolbar){border-color:#ffffff26;box-shadow:inset 0 1px #ffffff14}
+  .ntp.overlay :is(.field,.toolbar){border-color:#ffffff26;box-shadow:inset 0 1px #ffffff14}
   .ntp .hull .task.parked{fill:#ffffff14}
   svg#graph{position:absolute;inset:0;width:100%;height:100%;cursor:grab;user-select:none}
   svg#graph.dragging{cursor:grabbing}
@@ -156,6 +146,11 @@
   @keyframes draw{from{stroke-dasharray:1 1;stroke-dashoffset:1}to{stroke-dasharray:1 1;stroke-dashoffset:0}}
   @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01s !important;animation-delay:0s !important;transition:none !important}}
   .dim{opacity:.1 !important}
+  .path{opacity:.45}
+  .node.match .ring{opacity:.9;r:calc(8px * var(--ns,1))}
+  .node.page.match .ring{r:calc(6.5px * var(--ns,1))}
+  .node.match text{fill:#fff}
+  .hull.match .halo{opacity:.4}
   .born{animation:born .6s ease-out}
   @keyframes born{from{opacity:0}}
   .pulse{animation:pulse 1.4s ease-out 2 both;pointer-events:none}
@@ -178,25 +173,6 @@
   .tag{font-size:10px;border-radius:4px;padding:1px 6px;border:1px solid var(--line);color:var(--muted)}
   .tag.open-q{color:var(--warn);border-color:#f2b24c55}
 
-  /* ---------- Color panel and task colors ---------- */
-  .looks{position:absolute;right:16px;bottom:72px;z-index:7;width:268px;padding:16px;display:none;background:var(--raise);box-shadow:0 16px 40px #0008}
-  .looks.open{display:block;animation:rise .2s var(--ease)}
-  .looks h3{margin:0 0 12px;font-size:13px;font-weight:600}
-  .swatches{display:flex;flex-wrap:wrap;gap:10px}
-  .swatch{width:32px;height:32px;border-radius:50%;border:1px solid #ffffff2e;padding:0;position:relative;flex:none;overflow:visible}
-  .swatch.sel::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:2px solid var(--accent)}
-  .looks label{display:flex;align-items:center;justify-content:space-between;margin-top:16px;color:#d9deea}
-  .looks input[type=color]{width:44px;height:28px;padding:0;border:1px solid #ffffff2e;border-radius:8px;background:none;cursor:pointer}
-  .looks input[type=color]::-webkit-color-swatch-wrapper{padding:3px}
-  .looks input[type=color]::-webkit-color-swatch{border:0;border-radius:5px}
-  .taskmenu .swatches{gap:6px;padding:8px 10px 10px}
-  .taskmenu .swatch{width:14px;height:14px;padding:0;border:0}
-  .taskmenu .swatch.sel::after{inset:-3px;border-width:1.5px}
-  .tidy{background:none;border:0;padding:0;color:var(--text);text-decoration:underline;text-underline-offset:3px;text-decoration-color:#ffffff4d}
-  /* Dragging a task */
-  .node.search,.hull .task,.hull .halo,.hull-label{touch-action:none}
-  svg#graph.moving,svg#graph.moving *{cursor:grabbing !important}
-
   /* ---------- Settings drawer ---------- */
   .settings{position:absolute;bottom:72px;right:16px;width:340px;z-index:7;padding:18px;display:none;background:var(--raise);box-shadow:0 16px 40px #0008;max-height:calc(100% - 110px);overflow:auto}
   .settings.open{display:block;animation:rise .2s var(--ease)}
@@ -206,6 +182,12 @@
   .opt.sel{border-color:var(--accent);background:#9d8fff12}
   .opt input{margin-top:3px;accent-color:var(--accent)}
   .opt b{display:block;margin-bottom:2px}
+  .keybox{border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:8px;display:none}
+  .keybox.open{display:block}
+  .keybox ul{margin:6px 0 10px;padding-left:18px;color:#b6bcc9;line-height:1.5}
+  .keybox input[type=password]{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-bottom:8px}
+  .keybox label{display:flex;gap:8px;align-items:center;margin-top:10px;color:var(--muted);font-size:12px}
+  .keybox small{color:var(--muted);line-height:1.45;display:block;margin-bottom:10px}
   .opt span{color:var(--muted);font-size:12px;line-height:1.4}
 
   .toasts{position:absolute;bottom:72px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;align-items:center;z-index:25}
@@ -215,7 +197,7 @@
     .toolbar .btn{white-space:nowrap;padding:7px 8px;font-size:12px}
     .footer{left:50%;transform:translateX(-50%);bottom:62px;height:22px}
     .toasts{bottom:96px;width:max-content;max-width:calc(100% - 32px)}
-    .legend,.check,.settings,.looks{bottom:96px}
+    .legend,.check,.settings{bottom:96px}
   }
 
   /* Short windows: give the height to the graph. */
@@ -264,17 +246,16 @@
 </head>
 <body>
 <div class="browser">
-  <!-- Simulated browser chrome (the real tab strip is untouched by the extension: §9) -->
+  <!-- Simulated browser chrome (the real tab strip is untouched by the extension: spec 6) -->
   <div class="chrome">
     <div class="tabstrip" id="tabstrip"></div>
     <div class="omnibox">
       <div class="url" id="urlbar">chrome-extension://metacog/newtab.html</div>
-      <div class="ext"><b>●</b> MetaCog</div>
+      <div class="ext"><span id="winLabel"></span><b>●</b> MetaCog</div>
     </div>
   </div>
 
   <div class="viewport">
-    <div class="wall"></div>
     <!-- ================= NEW-TAB PAGE ================= -->
     <div class="ntp" id="ntp">
       <svg id="graph" aria-label="Browsing graph">
@@ -284,14 +265,14 @@
 
       <div class="topbar">
         <div class="brand"><svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" stroke="currentColor" aria-hidden="true"><path d="M4 9C9 9 8 3.5 13.5 3.5M4 9h10M4 9c5 0 4 5.500 9.500 5.500" fill="none" stroke-width="1.300" opacity=".7"/><circle cx="4" cy="9" r="2.500" stroke="none"/><circle cx="14" cy="3.500" r="1.700" stroke="none"/><circle cx="14.500" cy="9" r="1.700" stroke="none"/><circle cx="14" cy="14.500" r="1.700" stroke="none"/></svg>MetaCog</div>
-        <div class="ovhint">Your homepage, over this tab · open a task and click a tab to switch · <span class="kbd">Ctrl+G</span> or <span class="kbd">Esc</span> to close</div>
+        <div class="ovhint">Your graph, over this page · open a task and click a tab to switch · <span class="kbd">Ctrl+G</span> or <span class="kbd">Esc</span> to close</div>
         <div class="searchrow">
-          <div class="field" title="Action 5 · Search from homepage">
+          <div class="field" title="Uses your browser’s default search engine">
             <span class="ico"><svg width="17" height="17" viewBox="0 0 17 17" fill="none" stroke="currentColor" stroke-width="1.600" stroke-linecap="round"><circle cx="7.300" cy="7.300" r="4.800"/><path d="M11 11l3.700 3.700"/></svg></span>
             <input id="search" placeholder="Search the web" autocomplete="off">
             <span class="kbd">Enter</span>
           </div>
-          <div class="field filter" title="Action 6 · Filter">
+          <div class="field filter" title="Highlights matches and dims the rest">
             <span class="ico"><svg width="17" height="17" viewBox="0 0 17 17" fill="none" stroke="currentColor" stroke-width="1.600" stroke-linecap="round"><path d="M2.500 5h12M5 8.500h7M7.200 12h2.600"/></svg></span>
             <input id="filter" placeholder="Filter" autocomplete="off">
           </div>
@@ -303,17 +284,17 @@
 
       <div class="corner card legend hidden" id="legend">
         <h4>Legend</h4>
-        <div class="row"><svg width="26" height="26"><circle cx="13" cy="13" r="7" fill="#9d8fff"/></svg>Search</div>
-        <div class="row"><svg width="26" height="26"><circle cx="13" cy="13" r="5" fill="#9d8fff"/></svg>Open page — click to jump</div>
-        <div class="row"><svg width="26" height="26"><circle cx="13" cy="13" r="5" fill="none" stroke="#9d8fff" stroke-dasharray="2 2" stroke-width="1.5" opacity=".5"/></svg>Closed page · fades in 24 h</div>
-        <div class="row"><svg width="26" height="26"><circle cx="13" cy="13" r="5" fill="#96a0b5"/></svg>Kept page in parked task</div>
-        <div class="row"><svg width="26" height="26"><circle cx="13" cy="13" r="10" fill="#9d8fff"/></svg>Task</div>
+        <div class="row"><svg width="26" height="26"><circle cx="13" cy="13" r="10" fill="#9d8fff" opacity=".2"/><circle cx="13" cy="13" r="7" fill="#9d8fff"/></svg>Active task</div>
+        <div class="row"><svg width="26" height="26"><circle cx="13" cy="13" r="7" fill="none" stroke="#96a0b5" stroke-width="2"/></svg>Parked task</div>
+        <div class="row"><svg width="26" height="26"><circle cx="13" cy="13" r="5.5" fill="#9d8fff"/></svg>Search · opens its results</div>
+        <div class="row"><svg width="26" height="26"><circle cx="13" cy="13" r="4" fill="#9d8fff"/></svg>Open tab · jumps to it</div>
+        <div class="row"><svg width="26" height="26"><circle cx="13" cy="13" r="4" fill="none" stroke="#9d8fff" stroke-dasharray="2 2" stroke-width="1.3"/></svg>Faded page · gone after 24 h</div>
+        <div class="row"><svg width="26" height="26"><circle cx="13" cy="13" r="4" fill="#96a0b5"/></svg>Kept page · no time limit</div>
       </div>
 
       <div class="corner card toolbar" id="toolbar">
         <button class="btn" id="fitBtn" title="Show every task">Overview</button>
         <button class="btn" id="legendBtn" title="Show the legend">Legend</button>
-        <button class="btn" id="looksBtn" title="Change the background color">Color</button>
         <button class="btn" id="settingsBtn">Privacy</button>
         <span class="sep"></span>
         <!-- Demo controls: not part of the product -->
@@ -321,6 +302,7 @@
         <span class="clock" title="Demo: simulated clock"><b id="clock"></b></span>
         <button class="btn" id="clockBtn" title="Demo: move the clock 6 hours on">+6 h</button>
         <button class="btn" id="clock24Btn" title="Demo: move the clock 24 hours on">+24 h</button>
+        <button class="btn" id="quitBtn" title="Demo: quit and reopen the browser">Quit browser</button>
         <button class="btn" id="resetBtn" title="Demo: restart from first run">Restart</button>
       </div>
 
@@ -331,20 +313,24 @@
       <!-- Task menu: close, resume, rename, delete -->
       <div class="card taskmenu" id="taskmenu"></div>
 
-      <!-- Background color -->
-      <div class="card looks" id="looks">
-        <h3>Background color</h3>
-        <div class="swatches" id="bgSwatches"></div>
-        <label>Your own color <input type="color" id="bgCustom" value="#3355aa" aria-label="Choose your own background color"></label>
-      </div>
-
       <!-- Settings -->
       <div class="card settings" id="settings">
-        <h3>Where your browsing is processed</h3>
-        <p>Clustering compares your searches and pages by meaning. By default that happens on this device. <span class="tag">§5.2</span></p>
-        <div class="opt" data-mode="local"><input type="radio" name="mode" value="local"><div><b>On-device (default)</b><span>A local model groups your tabs. No browsing data leaves this device.</span></div></div>
-        <div class="opt" data-mode="cloud"><input type="radio" name="mode" value="cloud"><div><b>Cloud · Claude</b><span>Better grouping. You must turn this on yourself, and you can turn it off at any time.</span></div></div>
-        <p style="margin-top:12px"><span class="tag open-q">Open Q6</span> What cloud mode sends (queries only, or page text too) is not decided yet. <span class="tag open-q">Open Q8</span> The local model and its download size are not chosen yet.</p>
+        <h3>Where grouping happens</h3>
+        <p>Grouping uses only titles, web addresses and search text. Page text is never read, and private windows never appear.</p>
+        <div class="opt" data-mode="local"><input type="radio" name="mode" value="local"><div><b>On this device (default)</b><span>A small model on your computer groups your tabs. Nothing is sent for grouping.</span></div></div>
+        <div class="opt" data-mode="cloud"><input type="radio" name="mode" value="cloud"><div><b>Cloud mode · Claude</b><span>Can group more accurately. Uses your own Claude API key.</span></div></div>
+        <div class="keybox" id="keyNew">
+          <b>Sent to Claude when this is on</b>
+          <ul><li>Tab titles</li><li>Web addresses</li><li>Search text</li></ul>
+          <input type="password" id="keyInput" placeholder="Claude API key" aria-label="Claude API key" autocomplete="off">
+          <small>Stored only on this device. Mock: type anything, not a real key.</small>
+          <button class="btn primary" id="keySave">Save key and turn on</button>
+        </div>
+        <div class="keybox" id="keySaved">
+          <small>Your key is stored only on this device. If Claude can’t be reached, the on-device model takes over.</small>
+          <button class="btn danger" id="keyRemove">Remove key</button>
+          <label><input type="checkbox" id="cloudDown"> Demo: Claude can’t be reached</label>
+        </div>
         <div style="display:flex;justify-content:flex-end"><button class="btn" id="settingsClose">Done</button></div>
       </div>
 
@@ -358,9 +344,9 @@
         <div class="photo"></div>
         <div class="bar" style="width:92%"></div><div class="bar" style="width:86%"></div><div class="bar" style="width:74%"></div>
         <div class="bar" style="width:90%"></div><div class="bar" style="width:60%"></div>
-        <div class="hint"><b>Mock:</b> this is the real tab you jumped to (action 1). Press <b>Ctrl+G</b> to see your whole MetaCog homepage over this page and jump to another tab. Or open a new tab with <b>+</b> to go back to the full graph.</div>
+        <div class="hint"><b>Mock:</b> this is the tab you jumped to. Press <b>Ctrl+G</b> to open the graph over this page. Or open a new tab with <b>+</b>.</div>
       </div>
-      <div class="kbdhint" id="kbdhint"><span class="kbd">Ctrl+G</span> Show homepage</div>
+      <div class="kbdhint" id="kbdhint"><span class="kbd">Ctrl+G</span> Show graph</div>
     </div>
 
     <!-- ================= MODALS ================= -->
@@ -370,8 +356,8 @@
       <div class="modal">
         <div class="hero"><svg width="100%" height="100%" viewBox="0 0 440 120" id="heroArt"></svg></div>
         <h2>Build your graph from your last 7 days of history?</h2>
-        <p>Your recent history is grouped into tasks on this device and shown as <b>parked tasks</b> you can resume. Tabs you have open now join active tasks.</p>
-        <p style="color:var(--faint);font-size:12px">First run · §5.4. Nothing leaves your device.</p>
+        <p><b>Yes</b> adds pages from the last 7 days as parked tasks you can resume. <b>Start fresh</b> reads no history.</p>
+        <p>Tabs you have open now appear either way. Grouping runs on this device.</p>
         <div class="btns">
           <button class="btn" id="frFresh">Start fresh</button>
           <button class="btn primary" id="frYes">Yes</button>
@@ -404,18 +390,19 @@ const STOP = new Set("the a an and or of for to in on with vs how what best is a
 let seq = 0;
 const uid = p => p + (++seq);
 
-function page(title, url, status = "open", closedAt = null){ return {id:uid("p"), title, url, status, closedAt, opened: seq}; }
+function page(title, url, status = "open", closedAt = null){ return {id:uid("p"), title, url, status, closedAt, opened: seq, win: S.win}; }
 function search(q, pages){ return {id:uid("s"), q, pages}; }
+// Tabs that didn't come from a search attach straight to their task (spec 2).
+function direct(pages){ return {id:uid("d"), q:"", direct:true, pages}; }
 
-// Each cluster carries some seed vocabulary: a stand-in for the semantic model (§5.1).
-function openClusters(){
+// Each task carries some seed vocabulary: a stand-in for the on-device model (spec 4.3).
+function openTasks(){
   return [
-    { id:uid("c"), name:"Japan trip", parked:false, vocab:"japan tokyo kyoto osaka hakone ryokan onsen hotel flight train rail travel trip itinerary visa sushi shinkansen",
+    { id:uid("c"), name:"Tokyo kyoto itinerary 7 days", parked:false, vocab:"japan tokyo kyoto osaka hakone ryokan onsen hotel flight train rail travel trip itinerary visa sushi shinkansen",
       searches:[
         search("tokyo kyoto itinerary 7 days",[
           page("Kyoto in 3 days — a first-timer’s itinerary","travelnotes.example/kyoto-3-days"),
           page("7-day Tokyo + Kyoto route (forum thread)","forum.example/japantravel/7-day-route"),
-          page("Rail pass calculator","railcalc.example/japan","closed",-3),
           page("Kyoto temples map","maps.example/kyoto-temples"),
         ]),
         search("ryokan hakone onsen",[
@@ -429,7 +416,6 @@ function openClusters(){
         search("flights to tokyo in april",[
           page("Flight search: Tokyo, April","flights.example/tokyo"),
           page("Cheapest days to fly","flights.example/cheapest-days"),
-          page("Haneda or Narita?","travelnotes.example/haneda-narita","closed",-6),
         ]),
         search("cherry blossom forecast",[
           page("Blossom forecast by city","weather.example/blossom"),
@@ -440,7 +426,7 @@ function openClusters(){
           page("How to use a ticket machine","eats.example/ticket-machine"),
         ]),
       ]},
-    { id:uid("c"), name:"Bug: checkout race condition", parked:false, vocab:"react effect hook fetch abort race condition bug error javascript typescript promise async test checkout api unmount",
+    { id:uid("c"), name:"React useEffect cleanup race condition", parked:false, vocab:"react effect hook fetch abort race condition bug error javascript typescript promise async test checkout api unmount",
       searches:[
         search("react useEffect cleanup race condition",[
           page("Synchronizing with Effects — docs","docs.example/react/effects"),
@@ -449,7 +435,6 @@ function openClusters(){
         ]),
         search("AbortController fetch timeout",[
           page("AbortController — web API reference","webref.example/AbortController"),
-          page("Timeouts with AbortSignal.timeout()","blog.example/abort-timeout","closed",-20),
           page("Retry with backoff","blog.example/retry-backoff"),
         ]),
         search("idempotency key payment api",[
@@ -463,10 +448,9 @@ function openClusters(){
         search("test race conditions in javascript",[
           page("Testing async code","testing.example/async"),
           page("Fake timers guide","testing.example/fake-timers"),
-          page("Flaky tests: a checklist","blog.example/flaky-tests","closed",-10),
         ]),
       ]},
-    { id:uid("c"), name:"New laptop", parked:false, vocab:"laptop notebook cpu battery ram ssd display screen keyboard buy price review developer linux 14 inch",
+    { id:uid("c"), name:"Best 14 inch laptop for developers", parked:false, vocab:"laptop notebook cpu battery ram ssd display screen keyboard buy price review developer linux 14 inch",
       searches:[
         search("best 14 inch laptop for developers",[
           page("The best developer laptops, tested","reviews.example/dev-laptops"),
@@ -483,18 +467,28 @@ function openClusters(){
         search("refurbished laptop warranty",[
           page("Refurbished: what to check","shopwise.example/refurbished"),
           page("Warranty terms compared","shopwise.example/warranty"),
-          page("Student discounts","shopwise.example/student","closed",-4),
         ]),
         search("matte or glossy display",[
           page("Matte vs glossy, side by side","reviews.example/matte-glossy"),
         ]),
+        direct([
+          page("Settings – Performance","chrome://settings/performance"),
+        ]),
+      ]},
+    { id:uid("c"), name:"Weekly planning board", parked:false, vocab:"weekly planning board team calendar standup notes meeting agenda sprint",
+      searches:[
+        direct([
+          page("Weekly planning board","board.example/weekly"),
+          page("Team calendar","calendar.example/team"),
+          page("Standup notes","notes.example/standup"),
+        ]),
       ]},
   ];
 }
-function historyClusters(){
+function importedTasks(){
   const kept = (t,u) => page(t,u,"kept");
   return [
-    { id:uid("c"), name:"Sourdough starter", parked:true, imported:true, vocab:"sourdough bread starter flour bake baking dough yeast hydration oven loaf",
+    { id:uid("c"), name:"Sourdough starter feeding ratio", parked:true, imported:true, vocab:"sourdough bread starter flour bake baking dough yeast hydration oven loaf",
       searches:[
         search("sourdough starter feeding ratio",[ kept("Feeding schedules compared","bakery.example/feeding"), kept("Why is my starter sluggish?","bakery.example/sluggish") ]),
         search("dutch oven bake temperature",[ kept("Baking in a dutch oven","bakery.example/dutch-oven") ]),
@@ -507,7 +501,7 @@ function historyClusters(){
           kept("Switching flours","bakery.example/switching"),
         ]),
       ]},
-    { id:uid("c"), name:"Learning async Rust", parked:true, imported:true, vocab:"rust async tokio future pin borrow trait cargo runtime await",
+    { id:uid("c"), name:"Tokio runtime explained", parked:true, imported:true, vocab:"rust async tokio future pin borrow trait cargo runtime await",
       searches:[
         search("tokio runtime explained",[ kept("Tokio tutorial: the runtime","learn.example/tokio/runtime"), kept("Async book — chapter 2","learn.example/async-book/2") ]),
         search("rust pin explained",[ kept("Pin, without the confusion","blog.example/rust-pin") ]),
@@ -520,7 +514,7 @@ function historyClusters(){
           kept("Dynamic dispatch and async","blog.example/async-dyn"),
         ]),
       ]},
-    { id:uid("c"), name:"Tax return", parked:true, imported:true, vocab:"tax return deduction receipt form filing refund income expense",
+    { id:uid("c"), name:"Home office deduction rules", parked:true, imported:true, vocab:"tax return deduction receipt form filing refund income expense",
       searches:[
         search("home office deduction rules",[ kept("Home office: what you can claim","taxinfo.example/home-office"), kept("Deadline calendar","taxinfo.example/deadlines") ]),
         search("freelance income reporting",[
@@ -540,7 +534,7 @@ function historyClusters(){
 let S;
 function freshState(){
   return {
-    clusters: [], now: 0, view: "newtab", overlay: false, cloud: false, filter: "",
+    tasks: [], now: 0, view: "newtab", overlay: false, cloud: false, key: "", pickCloud: false, cloudDown: false, win: 1, filter: "",
     selected: null, menuAt: null, renaming: false, done: new Set(), started:false, bornIds:new Set(), pulseId:null,
     colorIdx: 0,
   };
@@ -548,18 +542,22 @@ function freshState(){
 function assignColor(c){ c.color = PALETTE[S.colorIdx++ % PALETTE.length]; }
 
 const CHECK = [
-  ["firstrun","First run","Choose Yes or Start fresh · §5.4"],
-  ["jump","1 · Jump to tab","Open a task, then click a solid node"],
-  ["reopen","2 · Reopen history","Open a task, then click a faded or gray node"],
-  ["close","3 · Close task","Click a task name → Close task"],
-  ["resume","4 · Resume task","Click a parked task’s name → Resume task"],
-  ["search","5 · Search from homepage","Type in the search box, press Enter"],
-  ["filter","6 · Filter","Type in the filter box"],
-  ["rename","7 · Rename cluster","Click a task name → Rename"],
-  ["delete","8 · Delete task","Click a task name → Delete task"],
-  ["retention","24 h retention","Close a tab, then advance the clock · §5.3"],
-  ["privacy","Privacy setting","Open Privacy · §5.2"],
-  ["overlay","Homepage overlay","On any tab, press Ctrl+G · proposal, not in spec"],
+  ["firstrun","First run","Choose Yes or Start fresh"],
+  ["jump","Jump to a tab","Open a task, then click an open tab"],
+  ["results","Open a search’s results","Click a search dot"],
+  ["closetab","Close a tab","Close one in the tab strip: it fades"],
+  ["retention","24-hour fading","Then move the clock on 24 h"],
+  ["close","Close task","Click a task name → Close task"],
+  ["reopen","Reopen one page","Open a task, then click a faded or kept page"],
+  ["resume","Resume task","Click a parked task’s name → Resume task"],
+  ["quit","Quit the browser","Open tabs are kept, like Close task"],
+  ["search","Search","Type in the search box, press Enter"],
+  ["filter","Filter","Type in the filter box"],
+  ["rename","Rename task","Click a task name → Rename"],
+  ["delete","Delete and undo","Click a task name → Delete task"],
+  ["overlay","Overlay","On a web page, press Ctrl+G. Shortcut not final: open question 5"],
+  ["blocked","Overlay blocked","Press Ctrl+G on the Settings tab (laptop task)"],
+  ["privacy","Cloud mode","Open Privacy and turn it on"],
 ];
 function tick(k){ if(!S.done.has(k)){ S.done.add(k); renderChecklist(); } }
 
@@ -570,9 +568,9 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const NS = "http://www.w3.org/2000/svg";
 function el(tag, attrs={}, parent){ const e=document.createElementNS(NS,tag); for(const k in attrs) e.setAttribute(k,attrs[k]); if(parent) parent.appendChild(e); return e; }
-const allPages = () => S.clusters.flatMap(c => c.searches.flatMap(s => s.pages.map(p => ({p,s,c}))));
+const allPages = () => S.tasks.flatMap(c => c.searches.flatMap(s => s.pages.map(p => ({p,s,c}))));
 const openTabs = () => allPages().filter(x => x.p.status==="open").sort((a,b)=>a.p.opened-b.p.opened);
-function clusterOf(id){ return S.clusters.find(c=>c.id===id); }
+function taskOf(id){ return S.tasks.find(c=>c.id===id); }
 function findPage(id){ return allPages().find(x=>x.p.id===id); }
 function clockLabel(h){
   const days=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"]; const t = 9*60 + h*60;
@@ -580,9 +578,8 @@ function clockLabel(h){
   return `${days[((d%7)+7)%7]} ${String(Math.floor(m/60)).padStart(2,"0")}:${String(m%60).padStart(2,"0")}`;
 }
 function tokens(s){ return (s.toLowerCase().match(/[a-z0-9]+/g)||[]).filter(w=>w.length>2 && !STOP.has(w)); }
-function titleCase(s){ return s.replace(/\b\w/g, m=>m.toUpperCase()); }
 function hoursLeft(p){ return Math.max(0, 24 - (S.now - p.closedAt)); }
-function clusterColor(c){ return c.parked ? PARKED : c.color; }
+function taskColor(c){ return c.parked ? PARKED : c.color; }
 function pageColor(p,c){ if(p.status==="kept") return PARKED; return c.parked ? PARKED : c.color; }
 
 /* =====================================================================
@@ -602,21 +599,9 @@ function setStatus(html){ $("status").innerHTML = html; }
    ===================================================================== */
 const fan = (u,edge) => edge+(1-edge)*Math.cos(Math.PI/2*Math.max(-1,Math.min(1,u))); // an arc: widest in the middle
 const taskMatches = c => matches(c.name) || c.searches.some(s=>matches(s.q)||s.pages.some(p=>pageHit(p)));
-// Active tasks first, unless tasks have been swapped by dragging.
-function taskOrder(){
-  const list=[...S.clusters.filter(c=>!c.parked),...S.clusters.filter(c=>c.parked)], pos=c=>{ const i=(S.order||[]).indexOf(c.id); return i<0?1e6:i; };
-  return S.order ? list.sort((a,b)=>pos(a)-pos(b)) : list;
-}
-// The space a task's dots and names take up, for a given spot.
-function boxOf(c,x=c.x,y=c.y){ return {l:x-c.ext.l,r:x+c.ext.r,t:y-c.ext.t,b:y+c.ext.b}; }
-const overlap=(a,b)=>Math.max(0,Math.min(a.r,b.r)-Math.max(a.l,b.l))*Math.max(0,Math.min(a.b,b.b)-Math.max(a.t,b.t));
-function keepInside(c,x,y){ // the nearest spot where the whole task stays visible
-  const a=graphArea();
-  return [Math.max(a.x-24+c.ext.l,Math.min(a.x+a.w+24-c.ext.r,x)), Math.max(a.y+c.ext.t,Math.min(a.y+a.h+8-c.ext.b,y))];
-}
-function place(c,x,y){ c.cell.x+=x-c.x; c.cell.y+=y-c.y; c.x=x; c.y=y; }
+const taskOrder = () => [...S.tasks.filter(c=>!c.parked),...S.tasks.filter(c=>c.parked)]; // active tasks first
 function layout(){
-  const a=graphArea(), open=clusterOf(focusId); if(!S.clusters.length) return;
+  const a=graphArea(), open=taskOf(focusId); if(!S.tasks.length) return;
   if(open) return layoutOpen(open,a);
   const list=taskOrder();
   const best=(w,h)=>{ const room=n=>Math.min(a.w/n/w,a.h/Math.ceil(list.length/n)/h); let m=1; for(let n=2;n<=list.length;n++) if(room(n)>room(m)) m=n; return [m,room(m)]; };
@@ -626,7 +611,10 @@ function layout(){
   const rows=Math.ceil(list.length/cols), columns=[];
   if(tight) list.forEach((c,i)=>(columns[i%cols]??=[]).push(c)); // small window: row by row, active tasks on top
   else for(let i=0;i<list.length;i+=rows) columns.push(list.slice(i,i+rows));
-  const hits=s=>s.pages.filter(pageHit), slots=c=>c.searches.reduce((n,s)=>n+1+hits(s).length,0);
+  const hits=s=>s.pages.filter(pageHit), slots=c=>c.searches.reduce((n,s)=>n+(s.direct?0:1)+hits(s).length,0);
+  // With room for it, active tasks fill the left column and parked tasks the right.
+  const sides=[list.filter(c=>!c.parked),list.filter(c=>c.parked)], need=l=>l.reduce((n,c)=>n+Math.max(2.5,slots(c))+1.6,0);
+  if(!tight && a.w>=860 && sides.every(l=>l.length && a.h/need(l)>=17)) columns.splice(0,columns.length,...sides);
   const cw=Math.min(tight?a.w:620,a.w/columns.length), left=a.x+(a.w-cw*columns.length)/2;
   // Every column uses the same scale, so spacing matches across the page.
   const mates=c=>{ const r=Math.floor(list.indexOf(c)/cols); return list.filter((_,i)=>Math.floor(i/cols)===r); };
@@ -634,62 +622,19 @@ function layout(){
   columns.forEach((l,i)=>{
     let top=a.y+(a.h-unit*l.reduce((n,c)=>n+weight(c),0))/2;
     for(const c of l){
-      const h=unit*weight(c), n=slots(c), gap=tight?Math.min(26,(h-50)/Math.max(1,n-1)):unit, spread=gap*(n-1)/2;
+      const h=unit*weight(c), n=slots(c), gap=tight?Math.min(26,(h-50)/Math.max(1,n-1)):unit, spread=gap*Math.max(0,n-1)/2;
       c.cell={x:left+cw*i,y:top,w:cw,h}; c.compact=tight || unit<16; c.nameBelow=tight;
       c.y=top+(h-(tight?20:0))/2; c.x=c.cell.x+(tight?cw*0.3:Math.min(210,cw*0.35));
-      c.nameW=tight?cw-12:c.x-c.cell.x-26; c.nameY=tight?spread+4:0;
+      c.nameW=tight?cw-12:c.x-c.cell.x-26; c.nameY=tight?Math.max(spread,16)+4:0;
       const reach=tight?cw*0.42:Math.min(130,cw*0.2); let y=-spread;
       for(const s of c.searches){
-        s.ly=y; s.lx=reach*fan(y/Math.max(1,spread),tight?0.5:0.72); s.labelW=c.cell.x+cw-c.x-s.lx-14; y+=gap;
+        s.ly=y; s.lx=reach*fan(y/Math.max(1,spread),tight?0.5:0.72); s.labelW=c.cell.x+cw-c.x-s.lx-14; if(!s.direct) y+=gap;
         for(const p of hits(s)){ p.lx=s.lx+30; p.ly=y; y+=gap; } // tabs found by the filter sit under their search
       }
       top+=h;
-      const nameHalf=Math.min(c.nameW,c.name.length*8.2+24)/2, reachR=Math.max(...c.searches.map(s=>s.lx+(tight?12:20+Math.min(s.labelW,s.q.length*6.9))));
-      c.ext = tight ? {l:Math.max(20,cw*0.3-cw/2+nameHalf),r:Math.max(reachR,cw/2-cw*0.3+nameHalf),t:Math.max(18,spread+9),b:spread+38}
-                    : {l:Math.min(c.nameW,c.name.length*8.2+24)+26,r:reachR,t:Math.max(32,spread+11),b:Math.max(36,spread+11)};
     }
   });
-  arrange(list,a);
 }
-// The spot nearest to (x,y) where a task touches none of the boxes already taken.
-function nearestFree(c,x,y,taken,limit){
-  for(let r=0;r<=limit;r+=8) for(let k=0;k<(r?24:1);k++){
-    const [px,py]=keepInside(c,x+r*Math.cos(k*Math.PI/12),y+r*Math.sin(k*Math.PI/12)), b=boxOf(c,px,py);
-    if(!taken.some(o=>overlap(b,o))) return [px,py];
-  }
-  return null;
-}
-// Put tasks where the person left them; newer tasks take the nearest gap. If the window is
-// too small for that arrangement, everything stays in the usual grid (returns false).
-function arrange(list,a){
-  const placed=list.filter(c=>c.at); if(!placed.length) return true;
-  const taken=[], plan=[];
-  for(const c of [...placed,...list.filter(c=>!c.at)]){
-    const spot=c.at ? nearestFree(c,a.x+c.at.x*a.w,a.y+c.at.y*a.h,taken,140) : nearestFree(c,c.x,c.y,taken,1200);
-    if(!spot) return false;
-    taken.push(boxOf(c,...spot)); plan.push([c,spot]);
-  }
-  for(const [c,spot] of plan) place(c,...spot);
-  return true;
-}
-// Drop a dragged task: on another task they trade places, otherwise it stays where it was dropped.
-function dropTask(c,x,y){
-  const a=graphArea(), all=taskOrder(), others=all.filter(o=>o!==c), pin=(o,px,py)=>{ o.at={x:(px-a.x)/a.w,y:(py-a.y)/a.h}; };
-  const from=new Map(all.map(o=>[o,[o.x,o.y]])), home=[c.x,c.y]; from.set(c,[x,y]);
-  [x,y]=keepInside(c,x,y);
-  for(const o of others) pin(o,o.x,o.y); // everything else stays put
-  const swap=others.find(o=>{ const b=boxOf(o); return x>b.l-10&&x<b.r&&y>b.t&&y<b.b; });
-  if(swap){
-    pin(c,swap.x,swap.y); pin(swap,...home);
-    const ids=all.map(o=>o.id), i=ids.indexOf(c.id), j=ids.indexOf(swap.id); [ids[i],ids[j]]=[ids[j],ids[i]]; S.order=ids;
-  } else pin(c,x,y);
-  const ok=arrange([...others.filter(o=>o!==swap),c,...(swap?[swap]:[])],a);
-  for(const o of all) ok ? pin(o,o.x,o.y) : o.at=null; // no room to place it freely: use the grid, with the two traded
-  layout(); renderGraph(); renderFooter();
-  for(const [o,[ox,oy]] of from) if(Math.hypot(ox-o.x,oy-o.y)>1) for(const e of partsOf(o)) e.animate([{translate:`${ox-o.x}px ${oy-o.y}px`},{translate:"0 0"}],{duration:320,easing:"cubic-bezier(.2,.8,.2,1)"});
-}
-const partsOf = c => [...world.querySelectorAll(".hull,.node,.link")].filter(e=>(e.dataset.owner||e.dataset.task)===c.id);
-function tidyUp(){ S.order=null; for(const c of S.clusters) c.at=null; fit(); renderFooter(); }
 function layoutOpen(c,a){
   const size=s=>Math.max(1.5,s.pages.length)+0.7, total=c.searches.reduce((n,s)=>n+size(s),0), narrow=a.w<640;
   const gap=Math.max(15,Math.min(34,(a.h-16)/total)), w=Math.min(a.w,980), half=gap*total/2;
@@ -722,10 +667,10 @@ const expanded=new Set();
 let focusId=null; // the open task
 function taskNear(x,y){ // the task closest to a point on screen
   const d=c=>Math.hypot((x-view.x)/view.k-c.cell.x-c.cell.w/2,(y-view.y)/view.k-c.cell.y-c.cell.h/2);
-  return S.clusters.length ? S.clusters.reduce((a,b)=>d(b)<d(a)?b:a) : null;
+  return S.tasks.length ? S.tasks.reduce((a,b)=>d(b)<d(a)?b:a) : null;
 }
 function updateExpanded(){
-  expanded.clear(); if(clusterOf(focusId)) expanded.add(focusId);
+  expanded.clear(); if(taskOf(focusId)) expanded.add(focusId);
   for(const e of world.querySelectorAll("[data-task]")){
     const open=expanded.has(e.dataset.task);
     if(e.classList.contains("hull")) e.classList.toggle("expanded",open);
@@ -740,7 +685,7 @@ function placeLabels(){
   const ts=textScale(), ns=Math.min(2,Math.max(1,ts)), taken=[], discs=[];
   const hit=(a,b)=>a.x<b.x+b.w && b.x<a.x+a.w && a.y<b.y+b.h && b.y<a.y+a.h;
   for(const h of world.querySelectorAll(".hull")){
-    const c=clusterOf(h.dataset.task), title=h.querySelector(".hull-label"), info=h.querySelector(".hull-sub"), name=title.dataset.full;
+    const c=taskOf(h.dataset.task), title=h.querySelector(".hull-label"), info=h.querySelector(".hull-sub"), name=title.dataset.full;
     // The name sits left of its dot, on two lines if it needs them; in small windows it goes below.
     const lines=[...title.querySelectorAll(".nm")], more=title.querySelector(".more"), x=c.nameBelow?(c.compact?c.cell.x+c.cell.w/2:c.x):c.x-24;
     const fits=(e,str)=>{ e.textContent=str; return e.getComputedTextLength()<=c.nameW-16*ts; };
@@ -770,7 +715,7 @@ function placeLabels(){
   nodes.sort((a,b)=>b.search-a.search);
   for(const n of nodes){
     const full=n.label.dataset.full, size=(n.search?12.5:12)*ts, h=size*1.25, gap=n.r+4*ts;
-    const c=n.search && clusterOf(n.g.dataset.owner), s=c && c.searches.find(s=>s.id===n.g.dataset.search);
+    const c=n.search && taskOf(n.g.dataset.owner), s=c && c.searches.find(s=>s.id===n.g.dataset.search);
     let spot=null; n.label.style.display=""; // hidden text measures as zero
     for(const max of !n.search?[40,32,26,20,14]:c.compact?[]:[40,36,33,30,28,26,24,22,20,18,16,14,12,10]){
       n.label.textContent=full.length>max?full.slice(0,max-1).trimEnd()+"…":full;
@@ -806,14 +751,14 @@ function moveTo(target,animate=true){
 // Show one task (id) or the overview (null), zooming around the task being opened or closed.
 function show(id,animate){
   if(S.selected) closeMenu();
-  const c=clusterOf(id)||clusterOf(focusId), at=c && {x:view.x+c.x*view.k,y:view.y+c.y*view.k};
+  const c=taskOf(id)||taskOf(focusId), at=c && {x:view.x+c.x*view.k,y:view.y+c.y*view.k};
   focusId=id; layout(); renderGraph();
   if(c && animate){ const k=id?0.86:1.1; view={k,x:at.x-c.x*k,y:at.y-c.y*k}; applyView(); }
   if(animate) enter();
   moveTo({x:0,y:0,k:1},animate);
 }
 function fit(animate=true){
-  if(!S.clusters.length){ focusId=null; renderGraph(); const r=svg.getBoundingClientRect(); moveTo({x:r.width/2,y:r.height/2+30,k:1},false); return; }
+  if(!S.tasks.length){ focusId=null; renderGraph(); const r=svg.getBoundingClientRect(); moveTo({x:r.width/2,y:r.height/2+30,k:1},false); return; }
   show(null,animate);
 }
 function zoomTo(c){ hideTip(); show(c.id,true); }
@@ -840,13 +785,13 @@ function renderGraph(){
   const gL = el("g",{},world), gH = el("g",{},world), gN = el("g",{},world);
   const filtering = !!S.filter.trim();
 
-  if(!S.clusters.length && S.started){
+  if(!S.tasks.length && S.started){
     const t = el("text",{x:0,y:0,"text-anchor":"middle",fill:"#5b6273","font-size":14},gN);
-    t.textContent = "Your graph is empty. Search above to start your first task.";
+    t.textContent = "No tasks yet. Search above to start one.";
   }
 
-  for(const c of clusterOf(focusId) ? [clusterOf(focusId)] : S.clusters){
-    const col = clusterColor(c);
+  for(const c of taskOf(focusId) ? [taskOf(focusId)] : S.tasks){
+    const col = taskColor(c);
     const cMatch = matches(c.name);
     // Task
     const hull = el("g",{"data-task":c.id,class:"hull"+(S.bornIds.has(c.id)?" born":"")},gH);
@@ -860,22 +805,22 @@ function renderGraph(){
     lab.dataset.full = c.name; el("tspan",{class:"nm"},lab); el("tspan",{class:"nm"},lab); el("tspan",{class:"more"},lab).textContent=" ⋯";
     const openN = c.searches.reduce((a,s)=>a+s.pages.filter(p=>p.status==="open").length,0);
     const sub = el("text",{"text-anchor":"middle",class:"hull-sub"},hull);
-    sub.textContent = c.parked ? (c.imported?"parked · from history":"parked task") : `${openN} open tab${openN===1?"":"s"}`;
+    sub.textContent = c.parked ? (c.imported?"parked · from history":"parked") : `${openN} open tab${openN===1?"":"s"}`;
     lab.addEventListener("click",e=>{e.stopPropagation(); toggleMenu(c.id,e);});
-    if(filtering && !taskMatches(c)) hull.classList.add("dim");
+    if(filtering) hull.classList.add(cMatch?"match":taskMatches(c)?"path":"dim");
 
     for(const s of c.searches){
       const sx=c.x+s.lx, sy=c.y+s.ly;
-      const sMatch = cMatch || matches(s.q);
+      const sMatch = matches(s.q);
       const sDim = filtering && !sMatch && !s.pages.some(pageHit);
       const order=c.searches.indexOf(s)*0.03;
-      const trunk=el("path",{d:curve(c.x+8,c.y,sx,sy,focusId?0.16:0.4),pathLength:1,class:"link"+(sDim?" dim":""),stroke:col,"stroke-opacity":c.parked?0.55:0.65,style:`--d:${order}s`},gL);
-      trunk.dataset.owner=c.id; trunk.dataset.s=s.id;
+      if(!s.direct){ const trunk=el("path",{d:curve(c.x+8,c.y,sx,sy,focusId?0.16:0.4),pathLength:1,class:"link"+(sDim?" dim":""),stroke:col,"stroke-opacity":c.parked?0.55:0.65,style:`--d:${order}s`},gL);
+      trunk.dataset.owner=c.id; trunk.dataset.s=s.id; }
       for(const p of s.pages){
         if(!focusId && !pageHit(p)) continue;
         const px=c.x+p.lx, py=c.y+p.ly;
-        const line = el("path",{"data-task":c.id,d:curve(sx,sy,px,py),class:"link"+(p.status==="closed"?" dashed":""),style:`--d:${order+0.14}s`,...(p.status==="closed"?{}:{pathLength:1}),stroke:pageColor(p,c),"stroke-opacity":p.status==="closed"?0.3:0.4,"stroke-dasharray":p.status==="closed"?"3 3":"none"},gL);
-        const pMatch = sMatch || pageHit(p);
+        const line = el("path",{"data-task":c.id,d:s.direct?(c.searches.length>1?`M${c.x},${c.y}C${c.x},${c.y+(py-c.y)*0.7} ${c.x},${py} ${px},${py}`:curve(c.x+8,c.y,px,py)):curve(sx,sy,px,py),class:"link"+(p.status==="closed"?" dashed":""),style:`--d:${order+0.14}s`,...(p.status==="closed"?{}:{pathLength:1}),stroke:pageColor(p,c),"stroke-opacity":p.status==="closed"?0.3:0.4,"stroke-dasharray":p.status==="closed"?"3 3":"none"},gL);
+        const pMatch = pageHit(p);
         line.dataset.owner=c.id; line.dataset.s=s.id; line.dataset.p=p.id;
         if(filtering) line.classList.add(pMatch?"match":"dim");
 
@@ -894,14 +839,15 @@ function renderGraph(){
         g.addEventListener("mousemove",moveTip);
         g.addEventListener("mouseleave",()=>{hideTip(); spotlight();});
       }
+      if(s.direct) continue;
       const g = el("g",{class:"node search"+parked+(S.bornIds.has(s.id)?" born":""), "data-s":s.id, style:`--d:${order}s`, transform:`translate(${sx},${sy})`},gN);
-      const col2 = clusterColor(c);
+      const col2 = taskColor(c);
       el("circle",{r:20,class:"ring",stroke:col2},g);
       el("circle",{r:14,class:"hit"},g);
       el("circle",{r:7,class:"hub",fill:col2,"fill-opacity":c.parked?0.75:1},g);
       const t = el("text",{x:0,y:29,"text-anchor":"middle"},g); t.dataset.full = s.q; t.setAttribute("class","slabel");
-      if(sDim) g.classList.add("dim");
-      g.addEventListener("click",e=>{e.stopPropagation(); expanded.has(c.id) ? openResults(s.id) : zoomTo(c);});
+      if(filtering) g.classList.add(sMatch?"match":sDim?"dim":"path");
+      g.addEventListener("click",e=>{e.stopPropagation(); openResults(s.id);});
       g.dataset.search=s.id; g.dataset.owner=c.id;
       g.addEventListener("mouseenter",e=>{showTip(e,null,c,s); spotlight(c,s);});
       g.addEventListener("mousemove",moveTip);
@@ -915,12 +861,12 @@ function renderGraph(){
 function showTip(e,p,c,s){
   const tt=$("tooltip");
   if(!p){
-    tt.innerHTML = `<div class="tt-t">⌕ ${esc(s.q)}</div><div class="tt-u">Search · in “${esc(c.name)}”</div><div class="tt-h">${expanded.has(c.id)?"Click to open its results page":"Click to open this task and see its tabs"}</div>`;
+    tt.innerHTML = `<div class="tt-t">⌕ ${esc(s.q)}</div><div class="tt-u">Search · in “${esc(c.name)}”</div><div class="tt-h">Click to open its results page</div>`;
   } else {
     let st, hint;
-    if(p.status==="open"){ st=`<span style="color:var(--ok)">● Open tab</span>`; hint="Click to jump to this tab (action 1)"; }
-    else if(p.status==="closed"){ const h=hoursLeft(p); st=`<span style="color:var(--warn)">◌ Closed ${Math.round(S.now-p.closedAt)} h ago · fades in ${Math.round(h)} h</span>`; hint="Click to reopen (action 2)"; }
-    else { st=`<span style="color:#a7adbb">● Kept in parked task · no expiry</span>`; hint="Click to reopen this page (action 2)"; }
+    if(p.status==="open"){ st=`<span style="color:var(--ok)">● Open tab${p.win!==S.win?` · window ${p.win}`:""}</span>`; hint="Click to jump to this tab"; }
+    else if(p.status==="closed"){ const h=hoursLeft(p); st=`<span style="color:var(--warn)">◌ Faded · closed ${Math.round(S.now-p.closedAt)} h ago, gone in ${Math.round(h)} h</span>`; hint="Click to reopen"; }
+    else { st=`<span style="color:#a7adbb">● Kept · no time limit</span>`; hint="Click to reopen this page"; }
     tt.innerHTML = `<div class="tt-t">${esc(p.title)}</div><div class="tt-u">${esc(p.url)}</div><div class="tt-s">${st}</div><div class="tt-h">${hint}</div>`;
   }
   tt.style.display="block"; moveTip(e);
@@ -938,20 +884,20 @@ function renderTabs(){
     ts.appendChild(b); return b;
   };
   mk("New Tab","#9d8fff",S.view==="newtab",()=>goNewTab());
-  for(const {p,c} of openTabs()){
+  for(const {p,c} of openTabs().filter(x=>x.p.win===S.win)){
     mk(p.title, c.parked?PARKED:c.color, S.view===p.id, ()=>jump(p.id), ()=>closeTab(p.id), p.id);
   }
   const plus=document.createElement("button"); plus.className="newtabbtn"; plus.textContent="+"; plus.title="New tab"; plus.onclick=()=>goNewTab(); ts.appendChild(plus);
 }
 
 function renderFooter(){
-  const n=openTabs().length, active=S.clusters.filter(c=>!c.parked).length, parked=S.clusters.length-active;
+  const n=openTabs().length, active=S.tasks.filter(c=>!c.parked).length, parked=S.tasks.length-active;
   $("footer").innerHTML =
-    (S.cloud ? `<span class="pill cloud"><span class="dot"></span>Cloud grouping on</span>` : `<span class="pill ok"><span class="dot"></span>On-device</span>`)+
-    `<span>${n} open tab${n===1?"":"s"}</span><span>${active} active, ${parked} parked</span>`+
-    (S.order||S.clusters.some(c=>c.at) ? `<button class="tidy" title="Put every task back in its usual place">Tidy up</button>` : "");
-  const tidy=$("footer").querySelector(".tidy"); if(tidy) tidy.onclick=tidyUp;
+    (S.cloud ? `<span class="pill cloud"><span class="dot"></span>Cloud mode on</span>` : `<span class="pill ok"><span class="dot"></span>On-device</span>`)+
+    `<span>${n} open tab${n===1?"":"s"}</span><span>${active} active, ${parked} parked</span>`;
   $("clock").textContent=clockLabel(S.now);
+  const wins=new Set([S.win,...openTabs().map(x=>x.p.win)]);
+  $("winLabel").textContent = wins.size>1 ? `Window ${S.win} of ${wins.size}` : "";
 }
 
 function renderChecklist(){
@@ -969,7 +915,7 @@ function toggleMenu(cid,e){
   renderMenu();
 }
 function renderMenu(){
-  const m=$("taskmenu"), c=S.selected && clusterOf(S.selected);
+  const m=$("taskmenu"), c=S.selected && taskOf(S.selected);
   m.classList.toggle("open",!!c); m.textContent="";
   if(!c) return;
   if(S.renaming){
@@ -984,18 +930,12 @@ function renderMenu(){
     i.onblur=()=>finish(true);
     m.appendChild(i); i.focus(); i.select();
   } else {
-    const pages=c.searches.flatMap(s=>s.pages), nOpen=pages.filter(p=>p.status==="open").length, nKept=pages.length-nOpen;
+    const pages=c.searches.flatMap(s=>s.pages), nOpen=pages.filter(p=>p.status==="open").length, nKept=pages.filter(p=>p.status==="kept").length;
     const item=(label,fn,cls)=>{ const b=document.createElement("button"); b.textContent=label; if(cls) b.className=cls; b.onclick=fn; m.appendChild(b); };
     const run=fn=>()=>{ closeMenu(); fn(c.id); };
-    if(nKept) item(`Resume task (${nKept} closed)`,run(resumeTask));
+    if(c.parked) item(`Resume task (${nKept} page${nKept===1?"":"s"})`,run(resumeTask));
     if(nOpen) item("Close task",run(closeTask));
     item("Rename",()=>{ S.renaming=true; renderMenu(); });
-    if(!c.parked){
-      const row=document.createElement("div"); row.className="swatches"; row.setAttribute("role","group"); row.setAttribute("aria-label","Task color");
-      for(const col of PALETTE){ const b=document.createElement("button"); b.className="swatch"+(c.color===col?" sel":""); b.style.background=col; b.title="Use this color"; b.setAttribute("aria-label","Task color "+col);
-        b.onclick=()=>{ c.color=col; closeMenu(); renderAll(); }; row.append(b); }
-      m.append(row);
-    }
     item("Delete task",run(deleteTask),"danger");
   }
   const r=$("ntp").getBoundingClientRect();
@@ -1013,29 +953,33 @@ function renderAll(opts={}){
   $("page").classList.toggle("open",onPage);
   $("ntp").classList.toggle("overlay",!!S.overlay);
   $("kbdhint").classList.toggle("show",onPage && !S.overlay);
-  if(onPage){ const x=findPage(S.view); if(x){ $("pSite").textContent=x.p.url.split("/")[0]; $("pTitle").textContent=x.p.title; $("urlbar").textContent="https://"+x.p.url; } }
+  if(onPage){ const x=findPage(S.view); if(x){ $("pSite").textContent=blocked(x.p)?x.p.url:x.p.url.split("/")[0]; $("pTitle").textContent=x.p.title; $("urlbar").textContent=(blocked(x.p)?"":"https://")+x.p.url; } }
   else $("urlbar").textContent="chrome-extension://metacog/newtab.html";
   if(opts.fit) fit(opts.animate!==false);
 }
 
 /* =====================================================================
-   Actions (§6)
+   Actions (spec 4.4 and 4.5)
    ===================================================================== */
 function onPageClick(id){
   const x=findPage(id); if(!x) return;
   if(x.p.status==="open") jump(id); else reopen(id);
 }
 
-// 1 · Jump to tab
+// Jump to a tab, in whichever window it is
 function jump(id){
-  hideTip(); S.view=id; S.overlay=false; S.selected=null; tick("jump"); renderAll();
+  const win=findPage(id).p.win, moved=win!==S.win;
+  hideTip(); S.view=id; S.win=win; S.overlay=false; S.selected=null; tick("jump"); renderAll();
+  if(moved) toast(`Switched to window ${win}.`);
   const t=document.querySelector(`.tab[data-id="${id}"]`); if(t){ t.classList.add("flash"); t.scrollIntoView({inline:"nearest"}); }
 }
 function goNewTab(){ S.view="newtab"; renderAll(); }
 
-// Quick switch: Ctrl+G on a regular tab shows the whole homepage over the page (not in spec v1: see §9).
+const blocked = p => p.url.startsWith("chrome:"); // pages where Chrome allows no overlay
+// Ctrl+G opens the graph over the current page, or in a new tab where Chrome blocks that.
 function toggleOverlay(force){
   if(S.view==="newtab" || !S.started) return;
+  if(blocked(findPage(S.view).p)){ tick("blocked"); goNewTab(); fit(false); toast("Chrome doesn’t allow the overlay on this page, so the graph opened in a new tab."); return; }
   S.overlay = force ?? !S.overlay;
   hideTip(); if(!S.overlay){ S.selected=null; $("settings").classList.remove("open"); }
   if(S.overlay) tick("overlay");
@@ -1043,11 +987,12 @@ function toggleOverlay(force){
   if(S.overlay){ fit(false); $("filter").focus(); }
 }
 
-// 2 · Reopen history
+// Reopen a faded or kept page. The task's other kept pages stay kept.
+function openPage(p){ p.status="open"; p.closedAt=null; p.opened=++seq; p.win=S.win; }
 function reopen(id){
   const x=findPage(id); if(!x) return;
   const wasParked=x.c.parked;
-  x.p.status="open"; x.p.closedAt=null; x.p.opened=++seq;
+  openPage(x.p);
   if(wasParked){ x.c.parked=false; }
   tick("reopen");
   toast(`Reopened “${esc(x.p.title)}”${wasParked?` · “${esc(x.c.name)}” is active again`:""}`);
@@ -1055,124 +1000,131 @@ function reopen(id){
   if(wasParked) fit(false);
 }
 
-// Closing one tab from the tab strip: the page fades for 24 h (§5.3)
+// Closing one tab from the tab strip: the page fades for 24 h
 function closeTab(id){
   const x=findPage(id); if(!x) return;
   x.p.status="closed"; x.p.closedAt=S.now;
   if(S.view===id) S.view="newtab";
-  S.closedOne=true;
-  const stillOpen = x.c.searches.some(s=>s.pages.some(p=>p.status==="open"));
-  if(!stillOpen) toast(`Closed the last tab of “${esc(x.c.name)}”. The task stays active and its pages fade after 24 h.`, {q:"Open Q3: should this park the task instead?", ms:6500});
-  else toast(`Closed “${esc(x.p.title)}”. It stays in the graph, faded, for 24 h.`);
+  S.closedOne=true; tick("closetab");
+  toast(`Closed “${esc(x.p.title)}”. It stays on the graph, faded, for 24 h.`);
   renderAll();
 }
 
 // A search dot opens its results page, which is then an ordinary page of that search.
 function openResults(sid){
-  for(const c of S.clusters) for(const s of c.searches) if(s.id===sid){
+  for(const c of S.tasks) for(const s of c.searches) if(s.id===sid){
     let p=s.pages.find(p=>p.results);
     if(!p){ p=page(`${s.q} — search results`,`search.example/?q=${encodeURIComponent(s.q)}`); p.results=true; s.pages.push(p); }
-    else if(p.status!=="open"){ p.status="open"; p.closedAt=null; p.opened=++seq; }
-    c.parked=false;
+    else if(p.status!=="open")openPage(p);
+    c.parked=false; tick("results");
     jump(p.id); fit(false);
     return;
   }
 }
 
-// 3 · Close task
-function closeTask(cid){
-  const c=clusterOf(cid); if(!c) return;
+// Close task
+function park(c){
   let n=0;
   for(const s of c.searches) for(const p of s.pages) if(p.status==="open"){ p.status="kept"; n++; }
-  c.parked=true;
+  if(n) c.parked=true;
+  return n;
+}
+function closeTask(cid){
+  const c=taskOf(cid); if(!c) return;
+  const n=park(c);
   if(S.view!=="newtab" && findPage(S.view)?.p.status!=="open") S.view="newtab";
   tick("close");
-  const fading=c.searches.some(s=>s.pages.some(p=>p.status==="closed"));
-  toast(`Closed ${n} tab${n===1?"":"s"}. “${esc(c.name)}” is parked and kept until you delete it.`,
-    fading?{q:"Open Q4: pages closed earlier still fade after 24 h", ms:6500}:{});
+  toast(`Closed ${n} tab${n===1?"":"s"}. “${esc(c.name)}” is parked, and its pages are kept until you delete it.`);
+  renderAll({fit:true});
+}
+// Quitting the browser keeps the open tabs, like Close task
+function quitBrowser(){
+  if(!S.started) return;
+  const n=S.tasks.reduce((a,c)=>a+park(c),0);
+  S.view="newtab"; S.win=1; S.overlay=false; tick("quit");
+  toast(`Browser quit and reopened. ${n} open tab${n===1?" was":"s were"} kept, and ${n===1?"its task is":"their tasks are"} parked.`);
   renderAll({fit:true});
 }
 
-// 4 · Resume task
+// Resume task: kept pages only, until open question 2 is decided
 function resumeTask(cid){
-  const c=clusterOf(cid); if(!c) return;
-  let n=0;
-  for(const s of c.searches) for(const p of s.pages) if(p.status!=="open"){ p.status="open"; p.closedAt=null; p.opened=++seq; n++; }
+  const c=taskOf(cid); if(!c) return;
+  const pages=c.searches.flatMap(s=>s.pages), kept=pages.filter(p=>p.status==="kept"), n=kept.length, faded=pages.filter(p=>p.status==="closed").length;
+  kept.forEach(openPage);
   c.parked=false; tick("resume");
-  toast(`Resumed “${esc(c.name)}”: reopened ${n} tab${n===1?"":"s"} in one click.`);
+  toast(`Resumed “${esc(c.name)}”: reopened ${n} tab${n===1?"":"s"}.`, faded?{q:`Open question 2: ${faded} faded page${faded===1?"":"s"} not reopened`, ms:6500}:{});
   renderAll({fit:true});
 }
 
-// 8 · Delete task
+// Delete task: asks first only when tabs are open
 function deleteTask(cid){
-  const c=clusterOf(cid); if(!c) return;
+  const c=taskOf(cid); if(!c) return;
   const pages=c.searches.flatMap(s=>s.pages), nOpen=pages.filter(p=>p.status==="open").length;
+  const remove=()=>{
+    const idx=S.tasks.indexOf(c), snapshot=JSON.parse(JSON.stringify(c));
+    S.tasks.splice(idx,1); S.selected=null;
+    if(S.view!=="newtab" && !findPage(S.view)) S.view="newtab";
+    tick("delete");
+    toast(`Deleted “${esc(c.name)}”.`,{undo:()=>{ S.tasks.splice(idx,0,snapshot); renderAll({fit:true}); }, ms:10000});
+    renderAll({fit:true});
+  };
+  if(!nOpen) return remove();
   confirmDialog({
     title:`Delete “${c.name}”?`,
-    body:`This removes the task and all its kept history from your graph${nOpen?`, and closes its ${nOpen} open tab${nOpen===1?"":"s"}`:""}.`,
-    note:`<span class="tag open-q">Open Q5</span> Whether delete asks for confirmation and can be undone is not decided. This mock shows one option: confirm first, then offer Undo.`,
-    ok:"Delete task", danger:true,
-    onOk:()=>{
-      const idx=S.clusters.indexOf(c); const snapshot=JSON.parse(JSON.stringify(c));
-      S.clusters.splice(idx,1); S.selected=null;
-      if(S.view!=="newtab" && !findPage(S.view)) S.view="newtab";
-      tick("delete");
-      toast(`Deleted “${esc(c.name)}”.`,{undo:()=>{ S.clusters.splice(idx,0,snapshot); renderAll({fit:true}); }, ms:6000});
-      renderAll({fit:true});
-    }
+    body:`This closes its ${nOpen} open tab${nOpen===1?"":"s"} and removes the task from your graph. You can undo for 10 seconds, but unsaved typing in those tabs is lost.`,
+    note:"Chrome’s own history isn’t changed.",
+    ok:"Delete task", danger:true, onOk:remove
   });
 }
 
-// 5 · Search from homepage, with a stand-in for semantic clustering
+// Search, with a stand-in for the on-device model
 function doSearch(q){
   q=q.trim(); if(!q) return;
-  const where = S.cloud ? "in the cloud (Claude)" : "on this device";
-  setStatus(`<span class="spinner"></span> Clustering “${esc(q)}” ${where}…`);
+  const down=S.cloud && S.cloudDown, where = S.cloud && !down ? "with Claude" : "on this device";
+  setStatus(`<span class="spinner"></span> Grouping “${esc(q)}” ${where}…`);
   const t0=performance.now();
   $("search").disabled=true;
   setTimeout(()=>{
     $("search").disabled=false; $("search").value="";
     const qt=tokens(q);
     let best=null, bestScore=0;
-    for(const c of S.clusters){
+    for(const c of S.tasks){
       const vocab=new Set([...tokens(c.vocab||""),...tokens(c.name),...c.searches.flatMap(s=>tokens(s.q)),...c.searches.flatMap(s=>s.pages.filter(p=>!p.results).flatMap(p=>tokens(p.title)))]);
       let sc=0; for(const w of qt){ if(vocab.has(w)) sc+=1; else if([...vocab].some(v=>v.length>4 && (v.startsWith(w)||w.startsWith(v)))) sc+=0.6; }
       if(sc>bestScore){bestScore=sc;best=c;}
     }
-    const res = [
-      page(`${titleCase(q)} — top result`, `results.example/${qt.slice(0,3).join("-")||"result"}`),
-      page(`${titleCase(qt.slice(0,2).join(" ")||q)}: a practical guide`, `guide.example/${qt[0]||"page"}`),
-    ];
-    const s = search(q,res);
+    const res=[page(`${q} — search results`,`search.example/?q=${encodeURIComponent(q)}`)]; res[0].results=true;
+    const s=search(q,res);
     S.bornIds.add(s.id); res.forEach(p=>S.bornIds.add(p.id));
     let msg;
     if(best && bestScore>=1){
-      best.searches.push(s);
+      best.searches.push(s); best.searches.sort((a,b)=>!!a.direct-!!b.direct); // tabs without a search stay last
       best.parked=false; // a new open search makes a parked task active again
-      msg=`Filed under <b>${esc(best.name)}</b>`;
+      msg=`Opened in a new tab, in <b>${esc(best.name)}</b>`;
       S.pulseId=best.id;
     } else {
-      const name = titleCase(qt.slice(0,3).join(" ")||q);
+      const name = q[0].toUpperCase()+q.slice(1);
       const c={id:uid("c"),name,parked:false,vocab:q,searches:[s]}; assignColor(c);
-      S.clusters.push(c); S.bornIds.add(c.id); S.pulseId=c.id;
-      msg=`Nothing related, so it starts a new task: <b>${esc(name)}</b>`;
+      S.tasks.push(c); S.bornIds.add(c.id); S.pulseId=c.id;
+      msg=`Opened in a new tab, as a new task: <b>${esc(name)}</b>`;
     }
     const ms = Math.round(performance.now()-t0);
-    setStatus(`${msg} · clustered ${where} in ${(ms/1000).toFixed(1)} s <span class="tag">target ≤ 2 s · D3</span>`);
+    setStatus(`${msg} · grouped ${where} in ${(ms/1000).toFixed(1)} s`);
+    if(down) toast("Claude couldn’t be reached, so this was grouped on this device.");
     tick("search");
     renderAll({fit:true});
     setTimeout(()=>{S.pulseId=null;},3000);
   }, S.cloud?650:850);
 }
 
-/* Retention: closed pages disappear 24 h after closing (§5.3) */
+/* Retention: closed pages disappear 24 h after closing */
 function expire(){
-  for(const c of S.clusters) for(const s of c.searches)
+  for(const c of S.tasks) for(const s of c.searches)
     s.pages=s.pages.filter(p=>!(p.status==="closed" && S.now-p.closedAt>=24));
-  // Drop searches with no pages left, and clusters left empty.
-  for(const c of S.clusters) c.searches=c.searches.filter(s=>s.pages.length);
-  S.clusters=S.clusters.filter(c=>c.searches.length);
-  if(S.selected && !clusterOf(S.selected)) S.selected=null;
+  // Drop searches with no pages left, and tasks left empty.
+  for(const c of S.tasks) c.searches=c.searches.filter(s=>s.pages.length);
+  S.tasks=S.tasks.filter(c=>c.searches.length);
+  if(S.selected && !taskOf(S.selected)) S.selected=null;
 }
 function advance(h){
   const before=allPages().filter(x=>x.p.status==="closed").length;
@@ -1180,7 +1132,7 @@ function advance(h){
   const after=allPages().filter(x=>x.p.status==="closed").length;
   const gone=before-after;
   if(gone>0 && S.closedOne) tick("retention");
-  toast(`Clock: ${clockLabel(S.now)}.${gone?` ${gone} closed page${gone===1?"":"s"} passed 24 h and left the graph.`:" No closed page has passed 24 h yet."} Parked tasks stay.`);
+  toast(`Clock: ${clockLabel(S.now)}.${gone?` ${gone} faded page${gone===1?"":"s"} reached 24 h and left the graph.`:" No faded page has reached 24 h."} Kept pages stay.`);
   renderAll({fit:gone>0});
 }
 
@@ -1196,29 +1148,36 @@ function confirmDialog({title,body,note,ok,danger,onOk}){
 }
 
 function openSettings(){
-  tick("privacy");
+  S.pickCloud=false;
   $("settings").classList.add("open");
   syncSettings();
 }
 function syncSettings(){
-  document.querySelectorAll(".opt").forEach(o=>{ const on=(o.dataset.mode==="cloud")===S.cloud; o.classList.toggle("sel",on); o.querySelector("input").checked=on; });
+  const cloud=S.cloud||S.pickCloud;
+  document.querySelectorAll(".opt").forEach(o=>{ const on=(o.dataset.mode==="cloud")===cloud; o.classList.toggle("sel",on); o.querySelector("input").checked=on; });
+  $("keyNew").classList.toggle("open",cloud && !S.key);
+  $("keySaved").classList.toggle("open",!!S.key);
+  $("cloudDown").checked=S.cloudDown;
+  renderFooter();
 }
+function cloudOn(){ S.cloud=true; S.pickCloud=false; tick("privacy"); syncSettings(); toast("Cloud mode is on. Only titles, addresses and search text are sent."); }
 document.querySelectorAll(".opt").forEach(o=>o.onclick=()=>{
-  if(o.dataset.mode==="cloud" && !S.cloud){
-    confirmDialog({
-      title:"Turn on cloud grouping?",
-      body:"Your browsing will be sent to Claude to group your tasks more accurately. Grouping stays on-device until you turn this on, and you can turn it off at any time.",
-      note:`<span class="tag open-q">Open Q6</span> Exactly what is sent (search queries only, or page text too) and how consent is shown are not decided yet. With cloud off, D4 requires zero browsing data sent.`,
-      ok:"Turn on", onOk:()=>{ S.cloud=true; syncSettings(); renderFooter(); toast("Cloud grouping is on."); }
-    });
-  } else if(o.dataset.mode==="local" && S.cloud){
-    S.cloud=false; syncSettings(); renderFooter(); toast("Back to on-device only. No browsing data leaves this device.");
+  if(o.dataset.mode==="cloud"){
+    if(S.cloud) return;
+    if(S.key) return cloudOn();
+    S.pickCloud=true; syncSettings(); $("keyInput").focus();
+  } else {
+    const was=S.cloud; S.cloud=S.pickCloud=false; syncSettings(); if(was) toast("Cloud mode is off. Grouping runs on this device.");
   }
 });
+$("keySave").onclick=()=>{ const v=$("keyInput").value.trim(); if(!v){ $("keyInput").focus(); return; } S.key=v; $("keyInput").value=""; cloudOn(); };
+$("keyInput").onkeydown=e=>{ if(e.key==="Enter") $("keySave").click(); };
+$("keyRemove").onclick=()=>{ S.key=""; S.cloud=S.pickCloud=S.cloudDown=false; syncSettings(); toast("Key erased from this device. Cloud mode is off."); };
+$("cloudDown").onchange=e=>{ S.cloudDown=e.target.checked; };
 $("settingsClose").onclick=()=>$("settings").classList.remove("open");
 
 /* =====================================================================
-   First run (§5.4)
+   First run (spec 4.6)
    ===================================================================== */
 function drawHero(){
   const h=$("heroArt"); h.textContent="";
@@ -1233,21 +1192,30 @@ function startFirstRun(){
   seq=0; S=freshState();
   $("firstRun").classList.add("open"); drawHero();
   $("settings").classList.remove("open");
-  setStatus(""); $("toasts").textContent=""; $("filter").value="";
+  setStatus(""); $("toasts").textContent=""; $("filter").value=""; $("keyInput").value="";
   renderAll();
 }
+// Tabs already open, with the laptop task's tabs in a second window.
+function seedOpen(){
+  const list=openTasks();
+  for(const s of list[2].searches) for(const p of s.pages) p.win=2;
+  return list;
+}
 $("frYes").onclick=()=>{
-  S.started=true; S.clusters=[...openClusters(),...historyClusters()];
-  S.clusters.forEach(assignColor);
+  S.started=true; S.tasks=[...seedOpen(),...importedTasks()];
+  S.tasks.forEach(assignColor);
   $("firstRun").classList.remove("open"); tick("firstrun");
-  const parkedN=S.clusters.filter(c=>c.parked).length;
-  toast(`Grouped 7 days of history on this device: ${parkedN} parked tasks. Your open tabs joined ${S.clusters.length-parkedN} active tasks.`);
+  const parkedN=S.tasks.filter(c=>c.parked).length;
+  toast(`Your last 7 days became ${parkedN} parked tasks. Your open tabs are in ${S.tasks.length-parkedN} active tasks.`);
   renderAll({fit:true,animate:false});
 };
 $("frFresh").onclick=()=>{
-  S.started=true; S.clusters=[];
+  S.started=true;
+  // No history is read, so the searches behind these tabs aren't known: each task is named after a page.
+  S.tasks=seedOpen().map(c=>{ const pages=c.searches.flatMap(s=>s.pages); return {...c,name:pages[0].title,searches:[direct(pages)]}; });
+  S.tasks.forEach(assignColor);
   $("firstRun").classList.remove("open"); tick("firstrun");
-  toast("Starting fresh. Your graph learns from your next search.");
+  toast("No history was read. Your graph starts with the tabs you have open.");
   renderAll({fit:true,animate:false});
   $("search").focus();
 };
@@ -1262,35 +1230,14 @@ for(const [btn,box,btn2,box2] of [["flowsBtn","checklist","legendBtn","legend"],
   $(btn).onclick=()=>{ $(box2).classList.add("hidden"); $(btn2).classList.remove("on"); const hidden=$(box).classList.toggle("hidden"); $(btn).classList.toggle("on",!hidden); fit(); };
 $("clockBtn").onclick=()=>advance(6);
 $("clock24Btn").onclick=()=>advance(24);
-// Background: black unless the person picks something else. Remembered between visits where storage is allowed.
-const BACKGROUNDS=[["Black","#0c0f17"],["True black","#000000"],["Navy","#0e1a38"],["Plum","#23132e"],["Forest","#0c231e"],["Slate","#222935"],["Landscape","landscape"]];
-function darkEnough(hex){ // keep the chosen hue, but dark enough for the names to stay readable
-  const rgb=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)), lum=0.2126*rgb[0]+0.7152*rgb[1]+0.0722*rgb[2], f=Math.min(1,38/Math.max(1,lum),80/Math.max(1,...rgb));
-  return "#"+rgb.map(v=>Math.round(v*f).toString(16).padStart(2,"0")).join("");
-}
-function setBackground(v){
-  const scene=v==="landscape"; $("ntp").classList.toggle("glass",scene);
-  if(!scene) $("ntp").style.setProperty("--page",v);
-  for(const b of $("bgSwatches").children) b.classList.toggle("sel",b.dataset.v===v);
-  try{ localStorage.setItem("metacog-background",v); }catch{}
-}
-for(const [name,v] of BACKGROUNDS){
-  const b=document.createElement("button"); b.className="swatch"; b.title=name; b.setAttribute("aria-label",name); b.dataset.v=v;
-  b.style.background = v==="landscape" ? "linear-gradient(#4465b8,#b58fb8 50%,#3c6593 52%)" : v;
-  b.onclick=()=>setBackground(v); $("bgSwatches").append(b);
-}
-$("bgCustom").oninput=e=>setBackground(darkEnough(e.target.value));
-let savedBg=null; try{ savedBg=localStorage.getItem("metacog-background"); }catch{}
-setBackground(savedBg && (savedBg==="landscape"||/^#[0-9a-f]{6}$/.test(savedBg)) ? savedBg : "#0c0f17");
-$("looksBtn").onclick=()=>{ $("settings").classList.remove("open"); $("looks").classList.toggle("open"); };
-document.addEventListener("pointerdown",e=>{ if(!e.target.closest("#looks,#looksBtn")) $("looks").classList.remove("open"); });
+$("quitBtn").onclick=quitBrowser;
 $("settingsBtn").onclick=()=>{ $("settings").classList.contains("open") ? $("settings").classList.remove("open") : openSettings(); };
 $("resetBtn").onclick=()=>startFirstRun();
 document.addEventListener("keydown",e=>{
   if(e.key==="/" && document.activeElement.tagName!=="INPUT"){ e.preventDefault(); $("search").focus(); }
   if(e.ctrlKey && !e.altKey && !e.shiftKey && !e.metaKey && e.code==="KeyG"){ e.preventDefault(); toggleOverlay(); return; }
   if(e.key==="Escape" && S.selected){ closeMenu(); return; }
-  const dialog=["confirm","settings","looks"].find(id=>$(id).classList.contains("open"));
+  const dialog=["confirm","settings"].find(id=>$(id).classList.contains("open"));
   if(e.key==="Escape" && dialog){ $(dialog).classList.remove("open"); return; }
   if(e.key==="Escape" && S.overlay){ toggleOverlay(false); return; }
   if(e.key==="Escape" && expanded.size) fit();
@@ -1303,33 +1250,27 @@ document.addEventListener("pointerdown",e=>{
 let drag=null;
 svg.addEventListener("pointerdown",e=>{
   if(e.button) return;
-  // In the overview, a task can be dragged by its dot, its name or any of its searches.
-  const own=e.target.closest(".node,.hull-label"), grip=own||e.target.closest(".task,.halo");
-  const c=!focusId && !S.filter.trim() && grip && clusterOf(grip.dataset.owner||grip.closest("[data-task]")?.dataset.task);
-  if(own && !c) return;
-  drag={x:e.clientX,y:e.clientY,vx:view.x,vy:view.y,moved:false,menu:!!S.selected,own,c,task:e.target.closest(".hull")?.dataset.task};
-  if(!own){ svg.classList.add("dragging"); svg.setPointerCapture(e.pointerId); } // dots and names keep their own click until a drag starts
+  const own=e.target.closest(".node,.hull-label"); if(own) return; // dots and names have their own click
+  drag={x:e.clientX,y:e.clientY,vx:view.x,vy:view.y,moved:false,menu:!!S.selected,task:e.target.closest(".hull")?.dataset.task};
+  svg.classList.add("dragging"); svg.setPointerCapture(e.pointerId);
 });
 svg.addEventListener("pointermove",e=>{
   if(!drag || !e.buttons) return;
   const dx=e.clientX-drag.x, dy=e.clientY-drag.y;
   if(!drag.moved){
     if(Math.abs(dx)+Math.abs(dy)<=4) return;
-    drag.moved=true; moving++; svg.setPointerCapture(e.pointerId);
-    if(drag.c){ closeMenu(); hideTip(); spotlight(drag.c); svg.classList.add("moving"); drag.parts=partsOf(drag.c); for(const p of drag.parts) p.parentNode.append(p); }
+    drag.moved=true; moving++;
   }
-  if(drag.c){ for(const p of drag.parts) p.style.translate=`${dx/view.k}px ${dy/view.k}px`; return; }
   view.x=drag.vx+dx; view.y=drag.vy+dy; applyView();
 });
-svg.addEventListener("pointercancel",()=>{ if(drag?.parts) for(const p of drag.parts) p.style.translate=""; spotlight(); drag=null; svg.classList.remove("dragging","moving"); });
+svg.addEventListener("pointercancel",()=>{ drag=null; svg.classList.remove("dragging"); });
 svg.addEventListener("pointerup",e=>{
-  if(drag?.parts) dropTask(drag.c,drag.c.x+(e.clientX-drag.x)/view.k,drag.c.y+(e.clientY-drag.y)/view.k);
   // A plain click opens a task; clicking empty space goes back to the overview.
-  if(drag && !drag.moved && !drag.menu && !drag.own){
-    const c=drag.task && clusterOf(drag.task);
+  if(drag && !drag.moved && !drag.menu){
+    const c=drag.task && taskOf(drag.task);
     if(c && !expanded.has(c.id)) zoomTo(c); else if(expanded.size) fit();
   }
-  drag=null; svg.classList.remove("dragging","moving"); });
+  drag=null; svg.classList.remove("dragging"); });
 // Scrolling in opens the task under the pointer; scrolling back out returns to the overview.
 let wheelLock=0;
 svg.addEventListener("wheel",e=>{
