@@ -23,7 +23,7 @@ test("a new tab shows the placeholder", async ({ page }) => {
 
   await expect(page).toHaveTitle("MetaCog");
   await expect(page.getByRole("heading")).toHaveText(
-    "Your task graph will appear here",
+    "Deliberately wrong text",
   );
 });
 
