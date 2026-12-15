@@ -19,11 +19,13 @@ The spec wins over every other file. If anything contradicts it, say so and ask.
 2. **List the acceptance criteria** before editing. If an open question in the spec blocks one, ask.
 3. **Branch** from an up-to-date `main`. One slice or fix per branch, in the spec's order.
 4. **Build** the smallest complete change. For rules and bug fixes, write the failing test first.
-5. **Check.** Run targeted tests while working, then every command below marked "before done" on the final code.
+5. **Check.** Run targeted tests while working, then follow [Check before done](#check-before-done) on the final code.
 6. **Review** the full diff against the spec and the coding standard. Confirm each finding is real before fixing it, then repeat step 5.
 7. **Hand over.** List each criterion as met or not met, with the command and its result. Say what you didn't check.
 
 **Ask first** before adding a dependency or permission, changing the spec or a check, committing, pushing, merging, releasing, or deleting work.
+
+**Exception:** once the owner approves a slice's plan, commit, push its branch, and open its pull request without asking. Still ask before merging.
 
 **Glossary terms:** only the owner approves them. If a new one is needed, propose it and wait. Don't use it in code until it's approved and in [GLOSSARY.md](GLOSSARY.md).
 
@@ -33,18 +35,27 @@ Changes reach `main` through a pull request with all checks green. GitHub can't 
 
 After each review, follow [Learning from reviews](docs/coding_standard.md#learning-from-reviews) in the coding standard.
 
-## Commands
+## How to
 
-Each command arrives with the slice in its tag, such as *(S0)*.
+A command tagged with a slice, such as *(S1)*, arrives with that slice.
 
-| Command | Does | Before done |
-|---|---|---|
-| `pnpm install` *(S0)* | Set up the project | |
-| `pnpm run check` *(S0)* | Formatting, lint, types, and unit tests | Yes |
-| `pnpm run build` *(S0)* | Build the extension into `dist/` | Yes |
-| `pnpm run test:e2e` *(S0)* | Browser tests. Build first | Yes |
-| `pnpm exec vitest run <file>` *(S0)* | One unit test file | |
-| `pnpm run bench` *(S1)* | 300-tab speed test | If drawing, grouping, or tab loading changed |
+### Set up a clone
+
+1. Install the Node version in [.node-version](.node-version) and the pnpm version in [package.json](package.json).
+2. Run `pnpm install`.
+3. Run `pnpm exec playwright install --no-shell chromium` to download the test browser. Run it again when the Playwright version changes.
+
+### Test while working
+
+- **One unit test file:** run `pnpm exec vitest run <file>`.
+- **Browser tests:** run `pnpm run build`, then `pnpm run test:e2e`. They test what's in `dist/`, so an old build gives old results.
+
+### Check before done
+
+1. Run `pnpm run check` for formatting, lint, types, and unit tests.
+2. Run `pnpm run build` to build the extension into `dist/`.
+3. Run `pnpm run test:e2e` for the browser tests.
+4. If drawing, grouping, or tab loading changed, run `pnpm run bench` *(S1)* for the 300-tab speed test.
 
 ## Never break
 
