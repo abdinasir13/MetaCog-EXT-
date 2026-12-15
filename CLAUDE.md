@@ -53,7 +53,7 @@ After S2, stop if accuracy is below 80%.
 Changes reach `main` through a pull request with all checks green. GitHub can't block a failing merge on this repo's plan, so confirm it yourself.
 
 1. Put the handover in the description, with the reason for any surprising choice. For a slice, show the criteria in a table with evidence, record any result the spec asks for, and add `Closes #<issue>`.
-2. Run `gh pr checks <number>`. Every line must say `pass`.
+2. Run `gh pr checks <number>`. Every line must say `pass`. On Dependabot's pull requests, `claude-review` says `skipping`, which is fine.
 3. Run `gh run list --branch main --workflow CI --limit 1`. If `main` is failing, fix that first in its own pull request.
 4. Ask before merging.
 
