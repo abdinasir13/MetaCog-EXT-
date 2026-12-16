@@ -34,19 +34,25 @@ The reasons and the remaining rules are in [Structure](docs/coding_standard.md#s
 
 1. **Read** the slice in spec 4.9, the sections it touches, and its GitHub issue if it has one.
 2. **List the acceptance criteria** before editing. If an open question in the spec blocks one, ask.
-3. **Branch** from an up-to-date `main`. One slice or fix per branch, in the spec's order.
+3. **Branch** from an up-to-date `main`. One slice or fix per branch, in the spec's order. Name it `s1-live-graph` for a slice, or `fix/<topic>` or `docs/<topic>`.
 4. **Build** the smallest complete change. For rules and bug fixes, write the failing test first.
 5. **Check.** Run targeted tests while working, then follow [Check before done](#check-before-done) on the final code.
 6. **Review** the full diff against the spec and the coding standard. Confirm each finding is real before fixing it, then repeat step 5.
 7. **Hand over.** List each criterion as met or not met, with the command and its result. Say what you didn't check, and whether CLAUDE.md, the spec, glossary, coding standard, or README needs a change and why.
 
-**Ask first** before adding a dependency or permission, changing the spec or a check, committing, pushing, merging, releasing, or deleting work.
+**Ask first** before adding a dependency or permission, changing the spec or a check, committing, pushing, releasing, or deleting work. For merging, follow [Pull requests](#pull-requests).
 
-**Exception:** once the owner approves the plan for a slice, fix, or docs change, commit, push its branch, and open its pull request without asking. Still ask before merging.
+**Exception:** the owner's approval of a plan for a slice, fix, or docs change is also approval to commit, push its branch, and open its pull request.
 
 **Glossary terms:** only the owner approves them. If a new one is needed, propose it and wait. Don't use it in code until it's approved and in [GLOSSARY.md](GLOSSARY.md).
 
 After S2, stop if accuracy is below 80%.
+
+## Commits
+
+- Start the subject with a verb and a capital letter, with no prefix or full stop: `Skip major Node types updates in Dependabot`.
+- Add a body when the reason isn't obvious. Say why, not what.
+- Commit only files that belong to the change, and never directly to `main`.
 
 ## Pull requests
 
@@ -54,8 +60,18 @@ Changes reach `main` through a pull request with all checks green. GitHub can't 
 
 1. Put the handover in the description, with the reason for any surprising choice. For a slice, show the criteria in a table with evidence, record any result the spec asks for, and add `Closes #<issue>`.
 2. Run `gh pr checks <number>`. Every line must say `pass`. On Dependabot's pull requests, `claude-review` says `skipping`, which is fine.
-3. Run `gh run list --branch main --workflow CI --limit 1`. If `main` is failing, fix that first in its own pull request.
-4. Ask before merging.
+3. Read the comments from `claude-review`. `pass` means the review ran, not that it found nothing. If the pull request changes `claude-code-review.yml`, no review runs even though it says `pass`.
+4. Run `gh run list --branch main --workflow CI --limit 1`. If `main` is failing, fix that first in its own pull request.
+5. Merge without asking only when all of these are true:
+   - The owner approved the plan, and the change stays within it.
+   - Every acceptance criterion is met, with evidence in the description.
+   - Every check passes on the latest commit, and `main` is green.
+   - `claude-review` reviewed the latest commit, and every real problem it found is fixed.
+   - The branch is up to date with `main`.
+
+   Run `gh pr merge <number> --merge --match-head-commit <sha>`, then confirm CI passes on `main`. If it fails, tell the owner.
+
+   Otherwise, ask. Always ask for Dependabot's pull requests, and for changes to workflows, checks, or CLAUDE.md.
 
 ## Dependency updates
 
