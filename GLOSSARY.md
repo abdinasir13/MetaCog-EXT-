@@ -45,5 +45,5 @@ Use these words in code, tests, the interface, and pull requests. If this file a
 | **Made-up session** | Invented browsing with labels, kept in the repo and tested on every change |
 | **Real session** | A tester's own labeled browsing. Never leaves their computer. Only the score is shared |
 | **Accuracy** | The share of pages in the correct task. The target is 80% (D1) |
-| **Reference computer** | The one machine used for speed and memory targets. Not chosen yet |
+| **Reference computer** | The one machine used for speed and memory targets: the owner's ThinkPad X260, described in spec section 5 |
 | **Slice** | One delivery step in the spec, S0 to S8 |

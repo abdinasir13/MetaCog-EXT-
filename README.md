@@ -22,9 +22,16 @@ A Chromium extension that shows open tabs as a graph, grouped into tasks by mean
 
 4. In Chrome, open `chrome://extensions` and turn on **Developer mode**.
 5. Select **Load unpacked** and choose the `dist` folder inside `metacog`.
-6. Open a new tab. It says "Your task graph will appear here". If Chrome asks whether to keep the change, choose **Keep it**.
+6. Open a new tab. It shows a node for each open tab. With no other tabs open, the graph is empty. If Chrome asks whether to keep the change, choose **Keep it**.
 
-After changing the code, run `pnpm run build` again and select the reload button on the extension's card.
+## Use the graph
+
+- **Mouse:** point at a node to see its full title, and click it to go to that tab.
+- **Keyboard:** from the address bar, press F6 until the page has focus, then Tab to enter the graph. That took three presses of F6 in Chromium on Windows. Move with the arrow keys, and press Enter or Space to go to the tab.
+
+## After changing the code
+
+Run `pnpm run build` again and select the reload button on the extension's card.
 
 ## Run the checks
 
@@ -43,5 +50,7 @@ pnpm run test:e2e
 ```
 
 `check` runs formatting, lint, types, and unit tests. `test:e2e` tests the built extension in Chromium.
+
+`pnpm run bench` times the graph with 300 open tabs. It tests the built extension too, so build first. Results count only on the reference computer (spec section 5). Close other apps first, because it leaves little memory free.
 
 When a browser test fails, its trace is saved in `test-results/`. In CI, download it from the failed run's page within 7 days.
