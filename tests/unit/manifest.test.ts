@@ -9,12 +9,16 @@ test("the extension replaces the new-tab page", () => {
   expect(manifest.chrome_url_overrides).toEqual({ newtab: "newtab.html" });
 });
 
-test("the extension requests no permissions or site access", () => {
-  expect(manifest.permissions).toEqual([]);
+test("the extension requests only the tabs permission and no site access", () => {
+  expect(manifest.permissions).toEqual(["tabs"]);
   expect(manifest).not.toHaveProperty("optional_permissions");
   expect(manifest).not.toHaveProperty("host_permissions");
   expect(manifest).not.toHaveProperty("optional_host_permissions");
   expect(manifest).not.toHaveProperty("content_scripts");
+});
+
+test("the extension can't run in private windows", () => {
+  expect(manifest.incognito).toBe("not_allowed");
 });
 
 test("extension pages can only load from and connect to the extension", () => {

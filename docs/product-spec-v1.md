@@ -115,10 +115,11 @@ v1 tests the idea. A full Electron browser follows only if v1 meets every target
 - **E1:** With 5 tabs across 2 windows, the graph shows exactly 5 correctly titled nodes.
 - **E2:** Selecting a node activates that tab and focuses its window.
 - **E3:** Opening or closing a tab updates the graph within 500 ms, without a reload.
-- **E4:** With 300 tabs, the graph is usable within 1 second on the reference computer (median of 5 runs), recorded before merging.
+- **E4:** With 300 tabs, the graph is usable within 1 second on the reference computer (median of 5 runs), recorded before merging. Usable means that all 300 nodes are drawn and have stopped moving, and clicking one opens the right tab. Timing starts when the new tab opens.
 - **E5:** The extension makes zero network requests during the browser tests.
 - **E6:** Unit tests cover no tabs, one tab, and missing titles.
 - **E7:** It merges with all checks passing and no tests skipped or weakened.
+- **E8:** Every node can be reached and selected with the keyboard alone, and the focused node is clearly marked.
 
 **S2. Group tabs into tasks.** Also covers the overview, opening a task, search nodes, names, and renaming.
 
@@ -188,6 +189,19 @@ v1 tests the idea. A full Electron browser follows only if v1 meets every target
 - D1 is the average across real sessions with cloud mode off. Testers share only their scores.
 - The model's memory counts toward D3.
 
+**[Decision]** Speed and memory targets are measured on the reference computer:
+
+| Part | Value |
+|---|---|
+| Model | Lenovo ThinkPad X260 (20F5000JAD) |
+| Processor | Intel Core i7-6600U, 2 cores, 4 threads |
+| Memory | 16 GB, 2133 MHz |
+| Graphics | Intel HD Graphics 520 |
+| Storage | 512 GB SATA SSD (SanDisk SD7SB7S512G1001) |
+| Screen | 1366 × 768, 60 Hz |
+| System | Windows 10 Pro 22H2, build 19045 |
+| Test conditions | Plugged in, Balanced power plan, Playwright's Chromium in a visible window |
+
 ## 6. Out of Scope
 
 **[Decision]** Not in v1:
@@ -224,6 +238,7 @@ A Chrome Web Store listing and the owner's own daily use aren't required for v1.
 - **Open question 8 from the previous version:** partly resolved. The type of model is decided, but not the specific one.
 - **O1–O12:** all resolved, as listed in 4.8 and section 5. The default branch is `main`.
 - **Merge protection (was open question 8 in this version):** GitHub can't enforce checks on this private repo without a paid plan, so they're confirmed by hand before each merge.
+- **Reference computer (was open question 4 in this version):** the owner's ThinkPad X260, described in section 5.
 
 **Accepted tradeoffs:**
 
@@ -237,10 +252,9 @@ A Chrome Web Store listing and the owner's own daily use aren't required for v1.
 1. **Large resumes.** Should resuming a task with dozens of pages ask first? A week of imported history could make some tasks very large.
 2. **Resume and faded pages.** Does "Resume task" also reopen pages that are still fading?
 3. **On-device model.** Which one, chosen by measuring accuracy, memory, and download size in S2.
-4. **Reference computer.** Which machine is used for the speed and memory targets. S1 can't merge without it (E4).
-5. **Overlay shortcut.** Ctrl+G is already "find next" in Chrome.
-6. **Tester installs.** How testers get the extension and its updates without a Web Store listing.
-7. **Arc.** It may not let extensions replace its new-tab page, so this needs checking.
+4. **Overlay shortcut.** Ctrl+G is already "find next" in Chrome.
+5. **Tester installs.** How testers get the extension and its updates without a Web Store listing.
+6. **Arc.** It may not let extensions replace its new-tab page, so this needs checking.
 
 ### Contradictions
 

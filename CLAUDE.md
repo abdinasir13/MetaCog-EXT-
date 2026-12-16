@@ -107,7 +107,7 @@ A command tagged with a slice, such as *(S1)*, arrives with that slice.
 1. Run `pnpm run check` for formatting, lint, types, and unit tests.
 2. Run `pnpm run build` to build the extension into `dist/`.
 3. Run `pnpm run test:e2e` for the browser tests.
-4. If drawing, grouping, or tab loading changed, run `pnpm run bench` *(S1)* for the 300-tab speed test.
+4. If drawing, grouping, or tab loading changed, run `pnpm run bench` for the 300-tab speed test.
 
 ### When a check fails
 
