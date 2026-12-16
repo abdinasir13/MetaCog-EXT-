@@ -4,7 +4,7 @@ import tseslint from "typescript-eslint";
 import { noComments } from "./lint/no-comments.ts";
 
 export default defineConfig(
-  globalIgnores(["dist/", "docs/", "test-results/"]),
+  globalIgnores([".claude/worktrees/", "dist/", "docs/", "test-results/"]),
   js.configs.recommended,
   tseslint.configs.strictTypeChecked,
   {
