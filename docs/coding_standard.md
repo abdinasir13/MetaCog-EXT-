@@ -94,4 +94,4 @@ Lessons about how we work, not about code, go in [CLAUDE.md](../CLAUDE.md).
 
 Format: **What to do.** What went wrong without it. (Pull request or review)
 
-None yet.
+- **Start a speed test's clock at the event the extension responds to.** The E3 test failed on Chrome's loading time. (Pull request 16)

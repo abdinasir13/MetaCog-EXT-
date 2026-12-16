@@ -21,6 +21,7 @@ The spec wins over every other file. If anything contradicts it, say so and ask.
 | `public/manifest.json` | Permissions and security policy. Copied into `dist/` unchanged |
 | `tests/unit/` | Vitest tests. Only `*.test.ts` files in here run |
 | `tests/browser/` | Playwright tests of the built extension |
+| `tests/bench/` | The 300-tab speed test. `pnpm run bench` runs it |
 | `lint/` | This repo's own ESLint rules |
 
 - **Rules** for closing, keeping, fading, scoring, and building the graph never call `chrome.*` or read the clock. `chrome.*` calls go in one thin layer, and network calls only in the cloud mode code.
@@ -85,7 +86,10 @@ Dependabot opens weekly pull requests for npm packages and GitHub Actions. Green
 
 ## Learning from reviews
 
-After each review, follow [Learning from reviews](docs/coding_standard.md#learning-from-reviews) in the coding standard. Lessons about code go there. Lessons about how we work go here, once the owner approves them. None yet.
+After each review, follow [Learning from reviews](docs/coding_standard.md#learning-from-reviews) in the coding standard. Lessons about code go there. Lessons about how we work go here, once the owner approves them.
+
+- **Say in the handover which files you reviewed in the full diff.** S1 was merged after a partial review that wasn't mentioned. (Pull request 16)
+- **When listing criteria, ask what the screen shows when it's empty.** S1 shipped a blank page that the spec doesn't cover. (Pull request 16)
 
 ## How to
 
