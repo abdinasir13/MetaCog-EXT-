@@ -61,7 +61,7 @@ Changes reach `main` through a pull request with all checks green. GitHub can't 
 
 1. Put the handover in the description, with the reason for any surprising choice. For a slice, show the criteria in a table with evidence, record any result the spec asks for, and add `Closes #<issue>`.
 2. Run `gh pr checks <number>`. Every line must say `pass`. On Dependabot's pull requests, `claude-review` says `skipping`, which is fine.
-3. Read the comments from `claude-review`. `pass` means the review ran, not that it found nothing. If the pull request changes `claude-code-review.yml`, no review runs even though it says `pass`.
+3. Read the comments from `claude-review`. `pass` means the review ran, not that it found nothing. No comment means no confirmed review. Check the log, and say so before merging. If the pull request changes `claude-code-review.yml`, no review runs even though it says `pass`.
 4. Run `gh run list --branch main --workflow CI --limit 1`. If `main` is failing, fix that first in its own pull request.
 5. Merge without asking only when all of these are true:
    - The owner approved the plan, and the change stays within it.
@@ -90,6 +90,7 @@ After each review, follow [Learning from reviews](docs/coding_standard.md#learni
 
 - **Say in the handover which files you reviewed in the full diff.** S1 was merged after a partial review that wasn't mentioned. (Pull request 16)
 - **When listing criteria, ask what the screen shows when it's empty.** S1 shipped a blank page that the spec doesn't cover. (Pull request 16)
+- **Before removing a worktree, check that it's merged and clean, and that every session using it is closed.** Removing S1's while two sessions were open left a locked folder and sessions without files. (S1 worktree cleanup)
 
 ## How to
 

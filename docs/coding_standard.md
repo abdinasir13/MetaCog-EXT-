@@ -95,4 +95,3 @@ Lessons about how we work, not about code, go in [CLAUDE.md](../CLAUDE.md).
 Format: **What to do.** What went wrong without it. (Pull request or review)
 
 - **Start a speed test's clock at the event the extension responds to.** The E3 test failed on Chrome's loading time. (Pull request 16)
-- **Before removing a worktree, check that it's merged and clean, and that every session using it is closed.** Removing S1's while two sessions were open left a locked folder and sessions without files. (S1 worktree cleanup)
