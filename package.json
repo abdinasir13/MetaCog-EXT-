@@ -12,7 +12,7 @@
     "check:format": "prettier --check .",
     "check:lint": "eslint . --max-warnings 0",
     "check:types": "tsc",
-    "check:unit": "vitest run",
+    "check:unit": "vitest run --coverage",
     "build": "vite build",
     "test:e2e": "playwright test",
     "bench": "playwright test --config playwright.bench.config.ts"
@@ -23,6 +23,7 @@
     "@types/chrome": "0.3.10",
     "@types/d3-force": "3.0.10",
     "@types/node": "24.19.5",
+    "@vitest/coverage-v8": "5.1.2",
     "eslint": "10.17.0",
     "fast-check": "4.11.0",
     "prettier": "3.10.3",
