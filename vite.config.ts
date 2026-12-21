@@ -12,7 +12,7 @@ export default defineConfig({
         "src/layout.ts",
       ],
       reporter: [["text", { skipFull: false }]],
-      thresholds: { statements: 99, branches: 95, functions: 97, lines: 99 },
+      thresholds: { statements: 99, branches: 97, functions: 97, lines: 99 },
     },
   },
 });

@@ -29,6 +29,12 @@ test("right at the end of a row moves to the next row", () => {
   expect(nextNode(grid, 2, "right", rowHeight)).toBe(3);
 });
 
+test("nodes at the same place are visited in tab order", () => {
+  const nodes = [2, 1, 3].map((tabId) => ({ tabId, x: 10, y: 10 }));
+
+  expect(nextNode(nodes, 1, "right", rowHeight)).toBe(2);
+});
+
 test("with one tab, every arrow stays on it", () => {
   for (const direction of directions) {
     expect(nextNode([grid[0]], 1, direction, rowHeight)).toBe(1);
