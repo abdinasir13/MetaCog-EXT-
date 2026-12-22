@@ -22,7 +22,7 @@ The spec wins over every other file. If anything contradicts it, say so and ask.
 | `tests/unit/` | Vitest tests. Only `*.test.ts` files in here run |
 | `tests/browser/` | Playwright tests of the built extension |
 | `tests/bench/` | The 300-tab speed test. `pnpm run bench` runs it |
-| `lint/` | This repo's own ESLint rules |
+| `lint/` | This repo's own ESLint rules, and the check that they still report. Files in `lint/canary/` break a rule on purpose |
 
 - **Rules** for closing, keeping, fading, scoring, and building the graph never call `chrome.*` or read the clock. `chrome.*` calls go in one thin layer, and network calls only in the cloud mode code.
 - **Background code** can be stopped by Chrome at any moment. Save state as it changes, and never use a 24-hour timer.
@@ -108,14 +108,14 @@ A command tagged with a slice, such as *(S1)*, arrives with that slice.
 
 ### Check before done
 
-1. Run `pnpm run check` for formatting, lint, types, and unit tests.
+1. Run `pnpm run check` for formatting, lint, the lint canary, types, and unit tests.
 2. Run `pnpm run build` to build the extension into `dist/`.
 3. Run `pnpm run test:e2e` for the browser tests.
 4. If drawing, grouping, or tab loading changed, run `pnpm run bench` for the 300-tab speed test.
 
 ### When a check fails
 
-- **`check`** stops at the first step that fails. Rerun that step alone with `pnpm run check:format`, `check:lint`, `check:types`, or `check:unit`. To fix formatting, run `pnpm exec prettier --write <file>`.
+- **`check`** stops at the first step that fails. Rerun that step alone with `pnpm run check:format`, `check:lint`, `check:canary`, `check:types`, or `check:unit`. To fix formatting, run `pnpm exec prettier --write <file>`.
 - **Browser test:** open its trace in `test-results/`. For a CI run, download `playwright-traces` from the run's page within 7 days.
 - **CI:** run `gh run view <run-id> --log-failed`. If it passes locally, compare `node --version` with `.node-version`, because pnpm only warns about a mismatch.
 - **Already failing on `main`:** say so, and fix it in its own pull request.
