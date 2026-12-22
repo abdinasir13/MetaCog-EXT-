@@ -3,7 +3,7 @@ import type { OpenTab } from "./graph.ts";
 export const graphPage = chrome.runtime.getURL("newtab.html");
 
 export async function listOpenTabs(): Promise<OpenTab[]> {
-  const tabs = await chrome.tabs.query({});
+  const tabs = await chrome.tabs.query({ currentWindow: true });
   return tabs.flatMap(({ id, title, url, pendingUrl }) =>
     id === undefined
       ? []
