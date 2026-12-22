@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, test } from "vitest";
 import {
   layOut,
@@ -32,8 +32,8 @@ test("one tab is placed inside the graph", () => {
   expect(node.y).toBeLessThan(screen.height);
 });
 
-test("every node is whole, inside the graph, and apart from the others", () => {
-  fc.assert(
+test("every node is whole, inside the graph, and apart from the others", async () => {
+  await fc.assert(
     fc.property(fc.integer({ min: 0, max: 60 }), sizes, (count, size) => {
       const layout = layOut(nodes(count), [], size);
 
