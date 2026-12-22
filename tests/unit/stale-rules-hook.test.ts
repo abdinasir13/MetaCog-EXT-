@@ -75,6 +75,23 @@ test("the stale rules hook warns when origin/main has newer rules that weren't f
   expectWarning(runHook(), differs);
 });
 
+test("the stale rules hook warns in a clone of a single other branch", () => {
+  git(author, "push", "--quiet", "origin", "HEAD:topic");
+  const single = join(root, "single");
+  git(
+    root,
+    "clone",
+    "--quiet",
+    "--single-branch",
+    "-b",
+    "topic",
+    "origin",
+    single,
+  );
+  publish("CLAUDE.md", "New rule\n");
+  expectWarning(runHook(single), differs);
+});
+
 test("the stale rules hook warns about an uncommitted change to CLAUDE.md", () => {
   writeFileSync(join(checkout, "CLAUDE.md"), "Local rule\n");
   expectWarning(runHook(), differs);
