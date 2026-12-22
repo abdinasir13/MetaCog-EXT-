@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, test } from "vitest";
 import { buildGraph } from "../../src/graph.ts";
 
@@ -39,14 +39,14 @@ test.each(ownPages)("the extension's own page %s gets no node", (address) => {
   expect(buildGraph(tabs, graphPage)).toEqual([]);
 });
 
-test("every tab except the extension's own pages gets exactly one titled node", () => {
+test("every tab except the extension's own pages gets exactly one titled node", async () => {
   const tab = fc.record({
     id: fc.nat(),
     title: fc.string(),
     address: fc.oneof(fc.webUrl(), fc.constantFrom("", ...ownPages)),
   });
 
-  fc.assert(
+  await fc.assert(
     fc.property(
       fc.uniqueArray(tab, { selector: ({ id }) => id, maxLength: 400 }),
       (tabs) => {

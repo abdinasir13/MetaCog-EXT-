@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, test } from "vitest";
 import { nearestNode, nextNode, type Direction } from "../../src/focus.ts";
 
@@ -50,13 +50,13 @@ test("the nearest node takes over from a closed one", () => {
   expect(nearestNode(grid, { x: 48, y: 12 })).toBe(2);
 });
 
-test("the arrow keys can reach every node from any node", () => {
+test("the arrow keys can reach every node from any node", async () => {
   const point = fc.record({
     x: fc.integer({ min: 0, max: 1400 }),
     y: fc.integer({ min: 0, max: 700 }),
   });
 
-  fc.assert(
+  await fc.assert(
     fc.property(
       fc.array(point, { minLength: 1, maxLength: 60 }),
       fc.nat(),
