@@ -22,7 +22,7 @@ The spec wins over every other file. If anything contradicts it, say so and ask.
 | `tests/unit/` | Vitest tests. Only `*.test.ts` files in here run |
 | `tests/browser/` | Playwright tests of the built extension |
 | `tests/bench/` | The 300-tab speed test. `pnpm run bench` runs it |
-| `lint/` | This repo's own ESLint rules |
+| `lint/` | This repo's own ESLint rules, and the check that they still report. Files in `lint/canary/` break a rule on purpose |
 
 - **Rules** for closing, keeping, fading, scoring, and building the graph never call `chrome.*` or read the clock. `chrome.*` calls go in one thin layer, and network calls only in the cloud mode code.
 - **Background code** can be stopped by Chrome at any moment. Save state as it changes, and never use a 24-hour timer.
