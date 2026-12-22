@@ -51,7 +51,7 @@ pnpm run test:e2e
 
 `pnpm install` also sets up a pre-commit hook. It checks formatting and lint on staged files, and types across the project when code is staged. If one fails, the commit is refused.
 
-`check` runs formatting, lint, types, and unit tests. `test:e2e` tests the built extension in Chromium.
+`check` runs formatting, lint, the lint canary, types, and unit tests. `test:e2e` tests the built extension in Chromium.
 
 `pnpm run bench` times the graph with 300 open tabs. It tests the built extension too, so build first. Results count only on the reference computer (spec section 5). Close other apps first, because it leaves little memory free.
 
