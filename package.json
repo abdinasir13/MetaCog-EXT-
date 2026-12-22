@@ -19,7 +19,7 @@
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
-    "@playwright/test": "1.66.0",
+    "@playwright/test": "1.66.1",
     "@types/chrome": "0.3.10",
     "@types/d3-force": "3.0.10",
     "@types/node": "24.19.5",
