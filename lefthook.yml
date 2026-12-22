@@ -1,0 +1,12 @@
+pre-commit:
+  parallel: true
+  jobs:
+    - name: format
+      run: node node_modules/prettier/bin/prettier.cjs --check --ignore-unknown {staged_files}
+    - name: lint
+      glob: "*.{js,ts}"
+      run: node node_modules/eslint/bin/eslint.js --max-warnings 0 --no-warn-ignored {staged_files}
+    - name: types
+      skip:
+        - run: git diff --cached --quiet -- "*.js" "*.ts" package.json pnpm-lock.yaml tsconfig.json
+      run: node node_modules/typescript/bin/tsc --incremental --tsBuildInfoFile node_modules/.cache/pre-commit.tsbuildinfo
