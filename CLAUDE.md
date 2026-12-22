@@ -44,7 +44,7 @@ The reasons and the remaining rules are in [Structure](docs/coding_standard.md#s
 
 **Ask first** before adding a dependency or permission, changing the spec or a check, committing, pushing, releasing, or deleting work. For merging, follow [Pull requests](#pull-requests).
 
-**Exception:** the owner's approval of a plan for a slice, fix, or docs change is also approval to commit, push its branch, and open its pull request.
+**Exception:** the owner's approval of a plan for a slice, fix, or docs change, or their direct request for one, is also approval to commit, push its branch, and open its pull request.
 
 **Glossary terms:** only the owner approves them. If a new one is needed, propose it and wait. Don't use it in code until it's approved and in [GLOSSARY.md](GLOSSARY.md).
 
@@ -62,18 +62,15 @@ Changes reach `main` through a pull request with all checks green. GitHub can't 
 
 1. Put the handover in the description, with the reason for any surprising choice. For a slice, show the criteria in a table with evidence, record any result the spec asks for, and add `Closes #<issue>`.
 2. Run `gh pr checks <number>`. Every line must say `pass`. On Dependabot's pull requests, `claude-review` says `skipping`, which is fine.
-3. Read the comment from `claude-review`. `pass` means the review ran on the latest commit and covered every changed file, not that it found nothing. If it fails, there's no complete review: read the log, and say so before merging. If the pull request changes `claude-code-review.yml`, no review runs, so it always fails.
+3. Read the comment from `claude-review`. `pass` means the review ran on the latest commit and covered every changed file, not that it found nothing. If it fails, there's no complete review: read the log, and say so in your report. If the pull request changes `claude-code-review.yml`, no review runs, so it always fails.
 4. Run `gh run list --branch main --workflow CI --limit 1`. If `main` is failing, fix that first in its own pull request.
-5. Merge without asking only when all of these are true:
-   - The owner approved the plan, and the change stays within it.
-   - Every acceptance criterion is met, with evidence in the description.
+5. Stop once the pull request is open and report its link, checks, and review. Never merge or ask to merge unless the owner tells you to.
+6. When the owner tells you to merge, first confirm that all of these are true:
    - Every check passes on the latest commit, and `main` is green.
    - `claude-review` reviewed the latest commit, and every real problem it found is fixed.
    - The branch is up to date with `main`.
 
-   Run `gh pr merge <number> --merge --match-head-commit <sha>`, then confirm CI passes on `main`. If it fails, tell the owner.
-
-   Otherwise, ask. Always ask for Dependabot's pull requests, and for changes to workflows, checks, or CLAUDE.md.
+   If any isn't, say which and ask before merging. Otherwise, run `gh pr merge <number> --merge --match-head-commit <sha>`, then confirm CI passes on `main`. If it fails, tell the owner.
 
 ## Dependency updates
 
