@@ -27,6 +27,7 @@ The spec wins over every other file. If anything contradicts it, say so and ask.
 - **Rules** for closing, keeping, fading, scoring, and building the graph never call `chrome.*` or read the clock. `chrome.*` calls go in one thin layer, and network calls only in the cloud mode code.
 - **Background code** can be stopped by Chrome at any moment. Save state as it changes, and never use a 24-hour timer.
 - **New page or background script:** add it to `input` in [vite.config.ts](vite.config.ts) as well as the manifest. Vite builds only what's listed there.
+- **New rules file:** add it to `coverage.include` in [vite.config.ts](vite.config.ts). Coverage measures only what's listed there.
 - **New permission:** give its spec reference. In the same change, update the manifest and the exact lists in `tests/unit/manifest.test.ts` and `tests/browser/newtab.spec.ts`.
 
 The reasons and the remaining rules are in [Structure](docs/coding_standard.md#structure) and [Extension background code](docs/coding_standard.md#extension-background-code).
