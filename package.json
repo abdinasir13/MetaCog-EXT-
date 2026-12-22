@@ -8,27 +8,31 @@
     "node": "24.24.0"
   },
   "scripts": {
-    "check": "pnpm run check:format && pnpm run check:lint && pnpm run check:types && pnpm run check:unit",
+    "prepare": "lefthook install",
+    "check": "pnpm run check:format && pnpm run check:lint && pnpm run check:canary && pnpm run check:types && pnpm run check:unit",
     "check:format": "prettier --check .",
     "check:lint": "eslint . --max-warnings 0",
+    "check:canary": "node lint/canaries.ts",
     "check:types": "tsc",
-    "check:unit": "vitest run",
+    "check:unit": "vitest run --coverage",
     "build": "vite build",
     "test:e2e": "playwright test",
     "bench": "playwright test --config playwright.bench.config.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
-    "@playwright/test": "1.66.0",
+    "@playwright/test": "1.66.1",
     "@types/chrome": "0.3.10",
     "@types/d3-force": "3.0.10",
     "@types/node": "24.19.5",
+    "@vitest/coverage-v8": "5.1.2",
     "eslint": "10.17.0",
     "fast-check": "4.11.0",
+    "lefthook": "2.3.3",
     "prettier": "3.10.3",
     "typescript": "6.0.3",
-    "typescript-eslint": "8.75.0",
-    "vite": "8.4.3",
+    "typescript-eslint": "8.76.0",
+    "vite": "8.4.4",
     "vitest": "5.1.2"
   },
   "dependencies": {
