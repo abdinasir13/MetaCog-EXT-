@@ -66,8 +66,9 @@ Changes reach `main` through a pull request with all checks green. GitHub can't 
 4. Run `gh run list --branch main --workflow CI --limit 1`. If `main` is failing, fix that first in its own pull request.
 5. Stop once the pull request is open and report its link, checks, and review. Never merge or ask to merge unless the owner tells you to.
 6. When the owner tells you to merge, first confirm that all of these are true:
-   - Every check passes on the latest commit, and `main` is green.
-   - `claude-review` reviewed the latest commit, and every real problem it found is fixed.
+   - Every acceptance criterion is met, with evidence in the description. Dependabot's pull requests follow [Dependency updates](#dependency-updates) instead.
+   - Every check passes on the latest commit, and `main` is green. On Dependabot's pull requests, `claude-review` may say `skipping`.
+   - `claude-review` reviewed the latest commit, and every real problem it found is fixed. A Dependabot pull request doesn't need this if every commit is Dependabot's or a merge from `main` that had no conflicts, and `claude-code-review.yml` is unchanged, but say there was no review when you report the merge.
    - The branch is up to date with `main`.
 
    If any isn't, say which and ask before merging. Otherwise, run `gh pr merge <number> --merge --match-head-commit <sha>`, then confirm CI passes on `main`. If it fails, tell the owner.
@@ -78,7 +79,7 @@ Dependabot opens weekly pull requests for npm packages and GitHub Actions. Green
 
 - **`@types/node`** stays on the pinned Node's major version. Newer types let `check` pass code that fails on that Node.
 - **`typescript`** major updates wait until `typescript-eslint` supports them.
-- **GitHub Actions** are pinned to commits in [ci.yml](.github/workflows/ci.yml). When a commit changes, update the version in its step name too.
+- **GitHub Actions** are pinned to commits in every file in [.github/workflows](.github/workflows). When a commit changes, update the version in its step name too.
 - **Node:** change `.node-version`, `engines` in `package.json`, `@types/node`, and the README together.
 - **pnpm:** change `packageManager` in `package.json` and the README together.
 
