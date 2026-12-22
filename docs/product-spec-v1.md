@@ -105,7 +105,7 @@ v1 tests the idea. A full Electron browser follows only if v1 meets every target
 - **F2:** A browser test loads the extension and finds the placeholder page, 3 runs in a row. A unit test confirms the new-tab override.
 - **F3:** One `check` command runs formatting, lint, type check, and unit tests, and fails if any of them fails.
 - **F4:** A failing test, type error, lint error, and formatting error are each shown to fail `check`, once, and recorded in the pull request.
-- **F5:** CI runs the same checks and browser tests on Linux for every pull request. A deliberately failing test turns it red.
+- **F5:** CI runs the same checks and browser tests on Linux for every pull request and every push to `main`. A deliberately failing test turns it red.
 - **F6:** CI takes 10 minutes or less with a warm cache, and 15 or less without.
 - **F7:** The extension requests no permissions. A test checks the exact list, and later slices update it.
 - **F8:** Following the README on a clean clone leads to a loaded extension, with no missing steps. Node's version is pinned and the lockfile is committed.
