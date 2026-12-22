@@ -9,6 +9,9 @@ vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 });
 
 const hook = settings.hooks.SessionStart[0].hooks[0];
 
+const differs = "CLAUDE.md differs from origin/main";
+const fetchFailed = "Couldn't fetch origin/main";
+
 let root: string;
 let author: string;
 let checkout: string;
@@ -33,10 +36,10 @@ function runHook(cwd = checkout): string {
   });
 }
 
-function expectWarning(stdout: string): void {
+function expectWarning(stdout: string, ...parts: string[]): void {
   const output: unknown = JSON.parse(stdout);
-  const warning: unknown = expect.stringContaining(
-    "CLAUDE.md differs from origin/main",
+  const warning: unknown = expect.stringMatching(
+    new RegExp(`^${parts.join(".*")}`),
   );
   expect(output).toHaveProperty("systemMessage", warning);
   expect(output).toHaveProperty(
@@ -69,19 +72,19 @@ test("the stale rules hook stays quiet when CLAUDE.md matches origin/main", () =
 
 test("the stale rules hook warns when origin/main has newer rules that weren't fetched", () => {
   publish("CLAUDE.md", "New rule\n");
-  expectWarning(runHook());
+  expectWarning(runHook(), differs);
 });
 
 test("the stale rules hook warns about an uncommitted change to CLAUDE.md", () => {
   writeFileSync(join(checkout, "CLAUDE.md"), "Local rule\n");
-  expectWarning(runHook());
+  expectWarning(runHook(), differs);
 });
 
 test("the stale rules hook warns when the session starts in a subfolder", () => {
   publish("CLAUDE.md", "New rule\n");
   const subfolder = join(checkout, "src");
   mkdirSync(subfolder);
-  expectWarning(runHook(subfolder));
+  expectWarning(runHook(subfolder), differs);
 });
 
 test("the stale rules hook stays quiet when only another file changed on origin/main", () => {
@@ -89,18 +92,18 @@ test("the stale rules hook stays quiet when only another file changed on origin/
   expect(runHook()).toBe("");
 });
 
-test("the stale rules hook stays quiet when the fetch fails and the last known rules match", () => {
+test("the stale rules hook warns when the fetch fails, even if the last known rules match", () => {
   git(checkout, "remote", "set-url", "origin", join(root, "missing"));
-  expect(runHook()).toBe("");
+  expectWarning(runHook(), fetchFailed);
 });
 
-test("the stale rules hook compares with the last known rules when the fetch fails", () => {
+test("the stale rules hook also compares with the last known rules when the fetch fails", () => {
   git(checkout, "remote", "set-url", "origin", join(root, "missing"));
   writeFileSync(join(checkout, "CLAUDE.md"), "Local rule\n");
-  expectWarning(runHook());
+  expectWarning(runHook(), fetchFailed, differs);
 });
 
-test("the stale rules hook stays quiet when there is no origin/main to compare with", () => {
+test("the stale rules hook warns when there is no origin/main to compare with", () => {
   git(checkout, "remote", "remove", "origin");
-  expect(runHook()).toBe("");
+  expectWarning(runHook(), fetchFailed);
 });

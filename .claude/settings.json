@@ -8,7 +8,7 @@
             "command": "node",
             "args": [
               "-e",
-              "const { spawnSync } = require('child_process'); const env = { ...process.env, GIT_TERMINAL_PROMPT: '0', GCM_INTERACTIVE: 'never' }; const git = (...args) => spawnSync('git', args, { env, stdio: 'ignore', timeout: 10000 }).status; git('fetch', '--quiet', 'origin', 'main'); if (git('diff', '--quiet', 'origin/main', '--', ':/CLAUDE.md') === 1) { const warning = 'CLAUDE.md differs from origin/main, so this session may be using out-of-date rules. To see how, run: git diff origin/main -- :/CLAUDE.md'; console.log(JSON.stringify({ systemMessage: warning, hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: warning } })); }"
+              "const { spawnSync } = require('child_process'); const env = { ...process.env, GIT_TERMINAL_PROMPT: '0', GCM_INTERACTIVE: 'never' }; const git = (...args) => spawnSync('git', args, { env, stdio: 'ignore', timeout: 10000 }).status; const warnings = []; if (git('fetch', '--quiet', 'origin', 'main') !== 0) warnings.push(\"Couldn't fetch origin/main, so this session may be using out-of-date rules. To see why, run: git fetch origin main\"); if (git('diff', '--quiet', 'origin/main', '--', ':/CLAUDE.md') === 1) warnings.push('CLAUDE.md differs from origin/main, so this session may be using out-of-date rules. To see how, run: git diff origin/main -- :/CLAUDE.md'); if (warnings.length > 0) { const warning = warnings.join('. '); console.log(JSON.stringify({ systemMessage: warning, hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: warning } })); }"
             ],
             "timeout": 30
           }
