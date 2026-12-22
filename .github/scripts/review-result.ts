@@ -161,7 +161,7 @@ export function writeReport({
   output: string;
   headCommit: string;
   changedFiles: string[];
-}): { comment: string; gaps: string[] } {
+}): { comment: string; gaps: string[]; problemCount: number } {
   const review = parseReview(output);
   if (!review) {
     return {
@@ -169,19 +169,29 @@ export function writeReport({
       gaps: [
         "Claude returned no usable review. Read this run's log, then rerun the job.",
       ],
+      problemCount: 0,
     };
   }
   const gaps = findGaps(review, headCommit, changedFiles);
-  return { comment: writeComment(review, gaps), gaps };
+  return {
+    comment: writeComment(review, gaps),
+    gaps,
+    problemCount: review.problems.length,
+  };
 }
 
 if (import.meta.main) {
-  const { comment, gaps } = writeReport({
+  const { comment, gaps, problemCount } = writeReport({
     output: process.env.REVIEW_OUTPUT ?? "",
     headCommit: process.env.HEAD_COMMIT ?? "",
     changedFiles: readFileSync(0, "utf8").split("\n").filter(Boolean),
   });
   process.stdout.write(comment);
   for (const gap of gaps) console.error(gap);
-  process.exitCode = gaps.length > 0 ? 1 : 0;
+  if (problemCount > 0) {
+    console.error(
+      `Problems reported: ${String(problemCount)}. Fix each one, or ask the owner about any that are wrong.`,
+    );
+  }
+  process.exitCode = gaps.length > 0 || problemCount > 0 ? 1 : 0;
 }

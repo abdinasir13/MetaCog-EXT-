@@ -95,11 +95,30 @@ function runScript(output: string) {
   });
 }
 
-test("the script prints the comment and passes for a complete review", () => {
-  const { status, stdout } = runScript(JSON.stringify(review));
+test("the script prints the comment and passes for a complete review with no problems", () => {
+  const { status, stdout } = runScript(
+    JSON.stringify({ ...review, problems: [] }),
+  );
   expect(status).toBe(0);
-  expect(stdout).toContain("POSSIBLE `src/graph.ts:42`");
+  expect(stdout).toContain("No real problems found.");
 });
+
+test.each(["CONFIRMED", "POSSIBLE"])(
+  "the script prints the comment and fails for a complete review with a %s problem",
+  (problemStatus) => {
+    const problems = review.problems.map((problem) => ({
+      ...problem,
+      status: problemStatus,
+    }));
+    const { status, stdout, stderr } = runScript(
+      JSON.stringify({ ...review, problems }),
+    );
+    expect(status).toBe(1);
+    expect(stdout).toContain(`${problemStatus} \`src/graph.ts:42\``);
+    expect(stdout).not.toContain("This review is incomplete.");
+    expect(stderr).toContain("Problems reported: 1.");
+  },
+);
 
 test("the script fails and prints no comment when there was no review", () => {
   const { status, stdout, stderr } = runScript("");
