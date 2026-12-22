@@ -68,7 +68,7 @@ Changes reach `main` through a pull request with all checks green. GitHub can't 
 6. When the owner tells you to merge, first confirm that all of these are true:
    - Every acceptance criterion is met, with evidence in the description. Dependabot's pull requests follow [Dependency updates](#dependency-updates) instead.
    - Every check passes on the latest commit, and `main` is green. On Dependabot's pull requests, `claude-review` may say `skipping`.
-   - `claude-review` reviewed the latest commit, and every real problem it found is fixed. A Dependabot pull request doesn't need this if every commit is Dependabot's or a merge from `main`, and `claude-code-review.yml` is unchanged, but say there was no review when you report the merge.
+   - `claude-review` reviewed the latest commit, and every real problem it found is fixed. A Dependabot pull request doesn't need this if every commit is Dependabot's or a merge from `main` that had no conflicts, and `claude-code-review.yml` is unchanged, but say there was no review when you report the merge.
    - The branch is up to date with `main`.
 
    If any isn't, say which and ask before merging. Otherwise, run `gh pr merge <number> --merge --match-head-commit <sha>`, then confirm CI passes on `main`. If it fails, tell the owner.
