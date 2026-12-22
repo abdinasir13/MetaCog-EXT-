@@ -8,9 +8,10 @@
     "node": "24.24.0"
   },
   "scripts": {
-    "check": "pnpm run check:format && pnpm run check:lint && pnpm run check:types && pnpm run check:unit",
+    "check": "pnpm run check:format && pnpm run check:lint && pnpm run check:canary && pnpm run check:types && pnpm run check:unit",
     "check:format": "prettier --check .",
     "check:lint": "eslint . --max-warnings 0",
+    "check:canary": "node lint/canaries.ts",
     "check:types": "tsc",
     "check:unit": "vitest run --coverage",
     "build": "vite build",

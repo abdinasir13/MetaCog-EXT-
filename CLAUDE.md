@@ -107,14 +107,14 @@ A command tagged with a slice, such as *(S1)*, arrives with that slice.
 
 ### Check before done
 
-1. Run `pnpm run check` for formatting, lint, types, and unit tests.
+1. Run `pnpm run check` for formatting, lint, the lint canary, types, and unit tests.
 2. Run `pnpm run build` to build the extension into `dist/`.
 3. Run `pnpm run test:e2e` for the browser tests.
 4. If drawing, grouping, or tab loading changed, run `pnpm run bench` for the 300-tab speed test.
 
 ### When a check fails
 
-- **`check`** stops at the first step that fails. Rerun that step alone with `pnpm run check:format`, `check:lint`, `check:types`, or `check:unit`. To fix formatting, run `pnpm exec prettier --write <file>`.
+- **`check`** stops at the first step that fails. Rerun that step alone with `pnpm run check:format`, `check:lint`, `check:canary`, `check:types`, or `check:unit`. To fix formatting, run `pnpm exec prettier --write <file>`.
 - **Browser test:** open its trace in `test-results/`. For a CI run, download `playwright-traces` from the run's page within 7 days.
 - **CI:** run `gh run view <run-id> --log-failed`. If it passes locally, compare `node --version` with `.node-version`, because pnpm only warns about a mismatch.
 - **Already failing on `main`:** say so, and fix it in its own pull request.
