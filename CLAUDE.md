@@ -58,16 +58,16 @@ After S2, stop if accuracy is below 80%.
 
 ## Pull requests
 
-Changes reach `main` through a pull request with all checks green. GitHub can't block a failing merge on this repo's plan, so confirm it yourself.
+Changes reach `main` through a pull request with all checks green, apart from the exception in step 3. GitHub can't block a failing merge on this repo's plan, so confirm it yourself.
 
 1. Put the handover in the description, with the reason for any surprising choice. For a slice, show the criteria in a table with evidence, record any result the spec asks for, and add `Closes #<issue>`.
-2. Run `gh pr checks <number>`. Every line must say `pass`. On Dependabot's pull requests, `claude-review` says `skipping`, which is fine.
+2. Run `gh pr checks <number>`. Every line must say `pass`, apart from the exception in step 3. On Dependabot's pull requests, `claude-review` says `skipping`, which is fine.
 3. Read the comment from `claude-review`. `pass` means the review ran on the latest commit, covered every changed file, and reported no problems. It fails if it reported any problem, CONFIRMED or POSSIBLE, or if there's no complete review. Read the log to see which, and say so in your report. Fix each real problem. If you think one is wrong, give the owner your evidence and let them decide. A problem the owner rules wrong leaves the check red. Only the owner can approve merging with it red, and only for that commit. If the pull request changes `claude-code-review.yml`, no review runs, so it always fails.
 4. Run `gh run list --branch main --workflow CI --limit 1`. If `main` is failing, fix that first in its own pull request.
 5. Stop once the pull request is open and report its link, checks, and review. Never merge or ask to merge unless the owner tells you to.
 6. When the owner tells you to merge, first confirm that all of these are true:
    - Every acceptance criterion is met, with evidence in the description. Dependabot's pull requests follow [Dependency updates](#dependency-updates) instead.
-   - Every check passes on the latest commit, and `main` is green. On Dependabot's pull requests, `claude-review` may say `skipping`.
+   - Every check passes on the latest commit, apart from the exception in step 3, and `main` is green. On Dependabot's pull requests, `claude-review` may say `skipping`.
    - `claude-review` reviewed the latest commit, and every real problem it found is fixed. A Dependabot pull request doesn't need this if every commit is Dependabot's or a merge from `main` that had no conflicts, and `claude-code-review.yml` is unchanged, but say there was no review when you report the merge.
    - The branch is up to date with `main`.
 
