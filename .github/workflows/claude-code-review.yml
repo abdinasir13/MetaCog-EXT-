@@ -4,6 +4,10 @@ on:
   pull_request:
     types: [opened, synchronize, ready_for_review, reopened]
 
+concurrency:
+  group: claude-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 jobs:
   claude-review:
     if: github.event.pull_request.user.login != 'dependabot[bot]'
@@ -39,7 +43,7 @@ jobs:
             --json-schema '{"type":"object","additionalProperties":false,"required":["commit","files_reviewed","problems","criteria","not_checked"],"properties":{"commit":{"type":"string","description":"The full hash of the pull request commit you reviewed, from git rev-parse FETCH_HEAD"},"files_reviewed":{"type":"array","items":{"type":"string"},"description":"The path of every changed file you read in full, or whose diff you read if it is generated or deleted. List only files you opened in this run"},"problems":{"type":"array","description":"Worst first. Empty if there are none","items":{"type":"object","additionalProperties":false,"required":["status","location","problem","failure","evidence","rule"],"properties":{"status":{"enum":["CONFIRMED","POSSIBLE"]},"location":{"type":"string","description":"path:line"},"problem":{"type":"string"},"failure":{"type":"string","description":"What triggers it and what goes wrong"},"evidence":{"type":"string"},"rule":{"type":"string","description":"The criterion, rule, or spec section it breaks, or empty"}}}},"criteria":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["criterion","proven","evidence"],"properties":{"criterion":{"type":"string"},"proven":{"type":"boolean"},"evidence":{"type":"string"}}}},"not_checked":{"type":"array","items":{"type":"string"}}}}'
 
       - name: Post the review and fail if it is missing or incomplete
-        if: always()
+        if: ${{ !cancelled() }}
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
