@@ -27,6 +27,13 @@ jobs:
           CONCLUSION: ${{ github.event.workflow_run.conclusion }}
           COMMIT: ${{ github.event.workflow_run.head_sha }}
         run: |
+          case "$CONCLUSION:$ATTEMPT" in
+            failure:1 | timed_out:1 | cancelled:1)
+              gh run rerun "$RUN_ID" --failed
+              exit 0
+              ;;
+          esac
+
           if [ "$CONCLUSION" = success ] && [ "$ATTEMPT" -gt 1 ]; then
             previous=$((ATTEMPT - 1))
             flaky=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/attempts/$previous/jobs" --jq '[.jobs[].steps[] | select(.conclusion == "failure") | .name | select(. == "Check" or . == "Browser tests")] | join(", ")')
@@ -50,9 +57,7 @@ jobs:
               done
               ;;
             failure | timed_out | cancelled)
-              if [ "$ATTEMPT" -eq 1 ]; then
-                gh run rerun "$RUN_ID" --failed
-              elif [ -z "$issues" ]; then
+              if [ -z "$issues" ]; then
                 gh issue create --title "main is red since ${COMMIT::7}" --body "CI failed on main at $COMMIT, and failed again when its failed jobs were rerun: $RUN_URL"
               else
                 echo "Already reported in issue $issues."
