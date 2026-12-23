@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - name: Rerun failed jobs once, then open or close the issue
+      - name: Rerun failed jobs once, then open or close issues
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -27,6 +27,14 @@ jobs:
           CONCLUSION: ${{ github.event.workflow_run.conclusion }}
           COMMIT: ${{ github.event.workflow_run.head_sha }}
         run: |
+          if [ "$CONCLUSION" = success ] && [ "$ATTEMPT" -gt 1 ]; then
+            previous=$((ATTEMPT - 1))
+            flaky=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/attempts/$previous/jobs" --jq '[.jobs[].steps[] | select(.conclusion == "failure") | .name | select(. == "Check" or . == "Browser tests")] | join(", ")')
+            if [ -n "$flaky" ]; then
+              gh issue create --title "Flaky test on main at ${COMMIT::7}: $flaky" --body "$flaky failed on main at $COMMIT, then passed when rerun on the same code. Read the failed log: $RUN_URL/attempts/$previous"
+            fi
+          fi
+
           newest=$(gh run list --workflow ci.yml --branch main --event push --limit 1 --json databaseId --jq '.[0].databaseId')
           if [ "$newest" != "$RUN_ID" ]; then
             echo "Run $RUN_ID is not the newest CI run on main, which is $newest. Nothing to do."

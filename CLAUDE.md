@@ -72,7 +72,7 @@ Changes reach `main` through a pull request with all checks green. GitHub can't 
    - `claude-review` reviewed the latest commit, and every real problem it found is fixed. A Dependabot pull request doesn't need this if every commit is Dependabot's or a merge from `main` that had no conflicts, and `claude-code-review.yml` is unchanged, but say there was no review when you report the merge.
    - The branch is up to date with `main`.
 
-   If any isn't, say which and ask before merging. Otherwise, run `gh pr merge <number> --merge --match-head-commit <sha>`, then confirm CI passes on `main`. `red-main.yml` reruns a first failure once, so wait for that result. If it fails again, tell the owner. If it passes, follow step 2 for the first failure: run `gh run view <run-id> --attempt 1 --log-failed` to read its log.
+   If any isn't, say which and ask before merging. Otherwise, run `gh pr merge <number> --merge --match-head-commit <sha>`, then confirm CI passes on `main`. `red-main.yml` reruns a first failure once, so wait for that result. If it fails again, tell the owner. If it passes after the browser tests or `check` failed, the workflow opens a flaky test issue: run `gh run view <run-id> --attempt 1 --log-failed`, and add the test's name and log to it.
 
 ## Dependency updates
 
