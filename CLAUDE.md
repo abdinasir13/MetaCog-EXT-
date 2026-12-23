@@ -62,6 +62,7 @@ Changes reach `main` through a pull request with all checks green. GitHub can't 
 
 1. Put the handover in the description, with the reason for any surprising choice. For a slice, show the criteria in a table with evidence, record any result the spec asks for, and add `Closes #<issue>`.
 2. Run `gh pr checks <number>`. Every line must say `pass`. On Dependabot's pull requests, `claude-review` says `skipping`, which is fine.
+   If a check fails, read its failed log before doing anything else. If the code caused it, fix the code. If the cause is outside the code, such as a network or runner fault, rerun the failed jobs once only. If a test fails and then passes on the same code, it's flaky: report it as an issue with the log, even if the rerun is green.
 3. Read the comment from `claude-review`. `pass` means the review ran on the latest commit and covered every changed file, not that it found nothing. If it fails, there's no complete review: read the log, and say so in your report. If the pull request changes `claude-code-review.yml`, no review runs, so it always fails.
 4. Run `gh run list --branch main --workflow CI --limit 1`. If `main` is failing, fix that first in its own pull request.
 5. Stop once the pull request is open and report its link, checks, and review. Never merge or ask to merge unless the owner tells you to.
@@ -71,7 +72,7 @@ Changes reach `main` through a pull request with all checks green. GitHub can't 
    - `claude-review` reviewed the latest commit, and every real problem it found is fixed. A Dependabot pull request doesn't need this if every commit is Dependabot's or a merge from `main` that had no conflicts, and `claude-code-review.yml` is unchanged, but say there was no review when you report the merge.
    - The branch is up to date with `main`.
 
-   If any isn't, say which and ask before merging. Otherwise, run `gh pr merge <number> --merge --match-head-commit <sha>`, then confirm CI passes on `main`. If it fails, tell the owner.
+   If any isn't, say which and ask before merging. Otherwise, run `gh pr merge <number> --merge --match-head-commit <sha>`, then confirm CI passes on `main`. `red-main.yml` reruns a first failure once, so wait for that result. If it fails again, tell the owner.
 
 ## Dependency updates
 

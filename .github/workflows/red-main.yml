@@ -1,0 +1,56 @@
+name: Red main
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  actions: write
+  issues: write
+
+jobs:
+  red-main:
+    if: github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Rerun failed jobs once, then open or close the issue
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          COMMIT: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          newest=$(gh run list --workflow ci.yml --branch main --event push --limit 1 --json databaseId --jq '.[0].databaseId')
+          if [ "$newest" != "$RUN_ID" ]; then
+            echo "Run $RUN_ID is not the newest CI run on main, which is $newest. Nothing to do."
+            exit 0
+          fi
+
+          issues=$(gh issue list --state open --limit 1000 --json number,title --jq '.[] | select(.title | startswith("main is red since ")) | .number')
+
+          case "$CONCLUSION" in
+            success)
+              for issue in $issues; do
+                gh issue close "$issue" --comment "CI passes on main again at $COMMIT: $RUN_URL"
+              done
+              ;;
+            failure | timed_out | cancelled)
+              if [ "$ATTEMPT" -eq 1 ]; then
+                gh run rerun "$RUN_ID" --failed
+              elif [ -z "$issues" ]; then
+                gh issue create --title "main is red since ${COMMIT::7}" --body "CI failed on main at $COMMIT, and failed again when its failed jobs were rerun: $RUN_URL"
+              else
+                echo "Already reported in issue $issues."
+              fi
+              ;;
+            *)
+              echo "CI ended as $CONCLUSION. Nothing to do."
+              ;;
+          esac
