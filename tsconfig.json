@@ -13,5 +13,5 @@
     "erasableSyntaxOnly": true,
     "isolatedModules": true
   },
-  "include": ["src", "tests", "lint", ".github/scripts", "*.ts", "*.js"]
+  "include": ["src", "tests", "lint", "*.ts", "*.js"]
 }
