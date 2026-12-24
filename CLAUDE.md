@@ -93,8 +93,6 @@ After each review, follow [Learning from reviews](docs/coding_standard.md#learni
 
 ## How to
 
-A command tagged with a slice, such as *(S1)*, arrives with that slice.
-
 ### Set up a clone
 
 1. Install the Node version in [.node-version](.node-version) and the pnpm version in [package.json](package.json).
