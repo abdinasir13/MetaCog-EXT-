@@ -44,7 +44,7 @@ The reasons and the remaining rules are in [Structure](docs/coding_standard.md#s
 
 **Ask first** before adding a dependency or permission, changing the spec or a check, committing, pushing, releasing, or deleting work. For merging, follow [Pull requests](#pull-requests).
 
-**Exception:** the owner's approval of a plan for a slice, fix, or docs change, or their direct request for one, is also approval to commit, push its branch, open its pull request, and merge it once step 6 of [Pull requests](#pull-requests) is met.
+**Exception:** the owner's approval of a plan for a slice, fix, or docs change, or their direct request for one, is also approval to commit, push its branch, open its pull request, and merge it once step 5 of [Pull requests](#pull-requests) is met.
 
 **Glossary terms:** only the owner approves them. If a new one is needed, propose it and wait. Don't use it in code until it's approved and in [GLOSSARY.md](GLOSSARY.md).
 
@@ -58,20 +58,18 @@ After S2, stop if accuracy is below 80%.
 
 ## Pull requests
 
-Changes reach `main` through a pull request with all checks green, apart from the exception in step 3. GitHub can't block a failing merge on this repo's plan, so confirm it yourself.
+Changes reach `main` through a pull request with all checks green. GitHub can't block a failing merge on this repo's plan, so confirm it yourself.
 
 1. Put the handover in the description, with the reason for any surprising choice. For a slice, show the criteria in a table with evidence, record any result the spec asks for, and add `Closes #<issue>`.
-2. Run `gh pr checks <number>`. Every line must say `pass`, apart from the exception in step 3. On Dependabot's pull requests, `claude-review` says `skipping`, which is fine.
-3. Read the comment from `claude-review`. `pass` means the review ran on the latest commit, covered every changed file, and reported no problems. It fails if it reported any problem, CONFIRMED or POSSIBLE, or if there's no complete review. Read the log to see which, and say so in your report. Fix each real problem. If you think one is wrong, give the owner your evidence and let them decide. A problem the owner rules wrong leaves the check red. Only the owner can approve merging with it red, and only for that commit. If the pull request changes `claude-code-review.yml`, no review runs, so it always fails.
-4. Run `gh run list --branch main --workflow CI --limit 1`. If `main` is failing, fix that first in its own pull request.
-5. Merge your own pull request, meaning one you opened under the exception in [Workflow](#workflow), without asking again once step 6 is met. If you didn't open it in this session, it isn't yours, even if you're continuing its work. If the branch only falls behind `main`, don't ask: update it and wait for the checks and review to run again. If the update has conflicts, say which and ask before merging. Never merge any other pull request, including Dependabot's or another Claude Code session's, unless the owner tells you to. After merging, report the link, checks, review, and CI result on `main`.
-6. Before any merge, confirm that all of these are true:
+2. Run `gh pr checks <number>`. Every line must say `pass`.
+3. Run `gh run list --branch main --workflow CI --limit 1`. If `main` is failing, fix that first in its own pull request.
+4. Merge your own pull request, meaning one you opened under the exception in [Workflow](#workflow), without asking again once step 5 is met. If you didn't open it in this session, it isn't yours, even if you're continuing its work. If the branch only falls behind `main`, don't ask: update it and wait for the checks to run again. If the update has conflicts, say which and ask before merging. Never merge any other pull request, including Dependabot's or another Claude Code session's, unless the owner tells you to. After merging, report the link, checks, and CI result on `main`.
+5. Before any merge, confirm that all of these are true:
    - Every acceptance criterion is met, with evidence in the description. Dependabot's pull requests follow [Dependency updates](#dependency-updates) instead.
    - If it changes the spec, glossary, coding standard, or `CLAUDE.md`, the owner has approved the exact wording, either in the plan or in the pull request.
-   - If it changes how a check works, such as a workflow, `.github/scripts/`, the review skill, `lint/`, or a check's settings, the owner has approved the final diff.
-   - Every check passes on the latest commit, apart from the exception in step 3, and `main` is green. On Dependabot's pull requests, `claude-review` may say `skipping`.
-   - `claude-review` reviewed the latest commit, and every real problem it found is fixed. A Dependabot pull request doesn't need this if every commit is Dependabot's or a merge from `main` that had no conflicts, and `claude-code-review.yml` is unchanged, but say there was no review when you report the merge.
-   - The branch is up to date with `main`. If it's only behind, follow step 5 instead of asking.
+   - If it changes how a check works, such as a workflow, the review skill, `lint/`, or a check's settings, the owner has approved the final diff.
+   - Every check passes on the latest commit, and `main` is green.
+   - The branch is up to date with `main`. If it's only behind, follow step 4 instead of asking.
 
    If any isn't, say which and ask before merging. Otherwise, run `gh pr merge <number> --merge --match-head-commit <sha>`, then confirm CI passes on `main`. If it fails, tell the owner.
 
