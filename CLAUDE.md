@@ -71,7 +71,7 @@ Changes reach `main` through a pull request with all checks green, apart from th
    - If it changes how a check works, such as a workflow, `.github/scripts/`, the review skill, `lint/`, or a check's settings, the owner has approved the final diff.
    - Every check passes on the latest commit, apart from the exception in step 3, and `main` is green. On Dependabot's pull requests, `claude-review` may say `skipping`.
    - `claude-review` reviewed the latest commit, and every real problem it found is fixed. A Dependabot pull request doesn't need this if every commit is Dependabot's or a merge from `main` that had no conflicts, and `claude-code-review.yml` is unchanged, but say there was no review when you report the merge.
-   - The branch is up to date with `main`.
+   - The branch is up to date with `main`. If it's only behind, follow step 5 instead of asking.
 
    If any isn't, say which and ask before merging. Otherwise, run `gh pr merge <number> --merge --match-head-commit <sha>`, then confirm CI passes on `main`. If it fails, tell the owner.
 
