@@ -7,21 +7,17 @@ import {
 import { draw } from "./drawing.ts";
 import { entryNode, nextNode, type Direction } from "./focus.ts";
 import { buildGraph, type TabNode } from "./graph.ts";
+import { listenForInput } from "./input.ts";
 import {
   layOut,
   nodeAt,
+  resizeLayout,
   updateLayout,
   type Layout,
   type Size,
 } from "./layout.ts";
 import { createNodeButtons } from "./node-buttons.ts";
-
-const arrowKeys = new Map<string, Direction>([
-  ["ArrowLeft", "left"],
-  ["ArrowRight", "right"],
-  ["ArrowUp", "up"],
-  ["ArrowDown", "down"],
-]);
+import { oneAtATime, oncePerFrame } from "./scheduling.ts";
 
 function startGraph(
   canvas: HTMLCanvasElement,
@@ -33,26 +29,23 @@ function startGraph(
   let graph: TabNode[] = [];
   let pointedTabId: number | undefined;
   let entryTabId: number | undefined;
-  let drawRequested = false;
-  let readsWanted = 0;
+
+  const requestDraw = oncePerFrame(() => {
+    draw(pen, {
+      layout,
+      size,
+      pixelRatio: devicePixelRatio,
+      pointedTabId,
+      focusedTabId: document.hasFocus() ? focusedTabId() : undefined,
+    });
+  }, requestAnimationFrame);
+
+  const readTabs = oneAtATime(async () => {
+    showGraph(buildGraph(await listOpenTabs(), graphPage));
+  });
 
   function focusedTabId(): number | undefined {
     return buttons.tabIdOf(document.activeElement);
-  }
-
-  function requestDraw(): void {
-    if (drawRequested) return;
-    drawRequested = true;
-    requestAnimationFrame(() => {
-      drawRequested = false;
-      draw(pen, {
-        layout,
-        size,
-        pixelRatio: devicePixelRatio,
-        pointedTabId,
-        focusedTabId: document.hasFocus() ? focusedTabId() : undefined,
-      });
-    });
   }
 
   function showGraph(nodes: TabNode[]): void {
@@ -70,33 +63,11 @@ function startGraph(
     requestDraw();
   }
 
-  async function readTabs(): Promise<void> {
-    readsWanted += 1;
-    if (readsWanted > 1) return;
-    try {
-      let readsDone = 0;
-      while (readsDone < readsWanted) {
-        readsDone = readsWanted;
-        showGraph(buildGraph(await listOpenTabs(), graphPage));
-      }
-    } finally {
-      readsWanted = 0;
-    }
-  }
-
   function resize(): void {
-    const width = Math.max(1, canvas.clientWidth);
-    const height = Math.max(1, canvas.clientHeight);
-    canvas.width = Math.round(width * devicePixelRatio);
-    canvas.height = Math.round(height * devicePixelRatio);
-    if (width !== size.width || height !== size.height) {
-      const scaled = layout.nodes.map(({ tabId, x, y }) => ({
-        tabId,
-        x: (x * width) / size.width,
-        y: (y * height) / size.height,
-      }));
-      size = { width, height };
-      layout = layOut(graph, scaled, size);
+    const newSize = fitCanvas(canvas);
+    if (newSize.width !== size.width || newSize.height !== size.height) {
+      layout = resizeLayout(layout, graph, size, newSize);
+      size = newSize;
     }
     requestDraw();
   }
@@ -108,42 +79,41 @@ function startGraph(
     requestDraw();
   }
 
-  canvas.addEventListener("pointermove", (event) => {
-    point(nodeAt(layout, { x: event.offsetX, y: event.offsetY })?.tabId);
-  });
-  canvas.addEventListener("pointerleave", () => {
-    point(undefined);
-  });
-  canvas.addEventListener("click", (event) => {
-    const tabId =
-      event.target === canvas
-        ? nodeAt(layout, { x: event.offsetX, y: event.offsetY })?.tabId
-        : buttons.tabIdOf(event.target);
-    if (tabId !== undefined) void selectTab(tabId);
-  });
-  canvas.addEventListener("focusin", (event) => {
-    entryTabId = buttons.tabIdOf(event.target);
+  function enter(tabId: number | undefined): void {
+    entryTabId = tabId;
     buttons.update(graph, entryTabId);
     requestDraw();
-  });
-  canvas.addEventListener("focusout", requestDraw);
-  canvas.addEventListener("keydown", (event) => {
-    const direction = arrowKeys.get(event.key);
-    if (direction === undefined || entryTabId === undefined) return;
-    event.preventDefault();
-    const tabId = nextNode(
-      layout.nodes,
-      entryTabId,
-      direction,
-      layout.rowHeight,
-    );
+  }
+
+  function moveFocus(direction: Direction): void {
+    if (entryTabId === undefined) return;
+    const { nodes, rowHeight } = layout;
+    const tabId = nextNode(nodes, entryTabId, direction, rowHeight);
     if (tabId !== undefined) buttons.focus(tabId);
+  }
+
+  listenForInput(canvas, {
+    tabAt: (at) => nodeAt(layout, at)?.tabId,
+    tabOf: buttons.tabIdOf,
+    onPoint: point,
+    onSelect: (tabId) => void selectTab(tabId),
+    onFocus: enter,
+    onBlur: requestDraw,
+    onArrow: moveFocus,
   });
   addEventListener("resize", resize);
 
   resize();
   onTabsChanged(() => void readTabs());
   void readTabs();
+}
+
+function fitCanvas(canvas: HTMLCanvasElement): Size {
+  const width = Math.max(1, canvas.clientWidth);
+  const height = Math.max(1, canvas.clientHeight);
+  canvas.width = Math.round(width * devicePixelRatio);
+  canvas.height = Math.round(height * devicePixelRatio);
+  return { width, height };
 }
 
 const canvas = document.querySelector("canvas");
