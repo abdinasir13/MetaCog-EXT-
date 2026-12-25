@@ -95,3 +95,5 @@ Lessons about how we work, not about code, go in [CLAUDE.md](../CLAUDE.md).
 Format: **What to do.** What went wrong without it. (Pull request or review)
 
 - **Start a speed test's clock at the event the extension responds to.** The E3 test failed on Chrome's loading time. (Pull request 16)
+- **Break new logic on purpose to check that its tests fail.** The first tests for four split functions missed 5 of 54 breaks. (Pull requests 46 and 47)
+- **Before moving code, test what it does now and run those tests on the old code.** Resizing, the pointer leaving, arrow-key directions, and the ring disappearing had no tests. (Pull request 47)

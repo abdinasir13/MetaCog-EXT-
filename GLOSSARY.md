@@ -8,6 +8,7 @@ Use these words in code, tests, the interface, and pull requests. If this file a
 |---|---|---|
 | **Task** | A group of related searches and tabs | cluster, group, project |
 | **Node** | The mark on the graph for one task, search, or page | dot, bubble |
+| **Entry node** | The one node the Tab key lands on. Arrow keys move from it | |
 | **Search** | A query on a web search engine. Has its own node. Searches inside other sites don't count | query node, hub |
 | **Tab** | An open browser tab. Has one node, showing the page it's on now | window |
 | **Page** | What a tab shows. After the tab closes, the graph may hold its page as faded or kept | link, site |
