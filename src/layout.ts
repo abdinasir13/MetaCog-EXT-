@@ -11,6 +11,13 @@ export type Layout = {
   rowHeight: number;
 };
 
+type Grid = {
+  cell: Size;
+  radius: number;
+  columns: number;
+  rows: number;
+};
+
 const largestCell = { width: 240, height: 40 };
 const filledShare = 0.7;
 const largestRadius = 7.7;
@@ -27,66 +34,23 @@ export function layOut(
   previous: readonly (Point & { tabId: number })[],
   size: Size,
 ): Layout {
-  const inner = {
-    width: Math.max(1, size.width - margin * 2),
-    height: Math.max(1, size.height - margin * 2),
-  };
-  const cell = cellSize(nodes.length, inner);
-  const radius = Math.max(
-    smallestRadius,
-    Math.min(largestRadius, cell.height * 0.3),
-  );
-  const toCenter = cell.width / 2 - radius - margin;
-  const columns = inner.width / cell.width;
-  const rows = inner.height / cell.height;
+  const grid = gridFor(nodes.length, size);
   const before = new Map(previous.map((point) => [point.tabId, point]));
   const kept = nodes.map(({ tabId }) => {
     const point = before.get(tabId);
-    return (
-      point && {
-        x: (point.x + toCenter) / cell.width,
-        y: (point.y - margin) / cell.height,
-      }
-    );
+    return point && toGrid(grid, point);
   });
-  const bodies = findPlaces(kept, columns, rows).map((place) => ({
-    ...place,
-    anchor: place,
-  }));
-
-  const simulation = forceSimulation(bodies)
-    .stop()
-    .force(
-      "x",
-      forceX<(typeof bodies)[number]>((body) => body.anchor.x),
-    )
-    .force(
-      "y",
-      forceY<(typeof bodies)[number]>((body) => body.anchor.y),
-    )
-    .force("apart", forceCollide(0.5).iterations(2));
-  for (let step = 0; step < simulationSteps; step += 1) {
-    simulation.tick();
-    for (const body of bodies) {
-      body.x = clamp(body.x, 0.5, columns - 0.5);
-      body.y = clamp(body.y, 0.5, rows - 0.5);
-    }
-  }
-
-  const points = bodies.map((body) => ({
-    x: body.x * cell.width - toCenter,
-    y: body.y * cell.height + margin,
-  }));
-  const titleOffset = radius + titleGap;
+  const places = findPlaces(kept, grid.columns, grid.rows);
+  const points = spreadOut(places, grid).map((place) => toScreen(grid, place));
   return {
     nodes: nodes.map((node, index) => ({
       ...node,
       ...points[index],
-      titleWidth: roomForTitle(points[index], points, radius, size.width),
+      titleWidth: roomForTitle(points[index], points, grid.radius, size.width),
     })),
-    radius,
-    titleOffset,
-    rowHeight: cell.height,
+    radius: grid.radius,
+    titleOffset: grid.radius + titleGap,
+    rowHeight: grid.cell.height,
   };
 }
 
@@ -109,6 +73,20 @@ export function updateLayout(
   };
 }
 
+export function resizeLayout(
+  layout: Layout,
+  nodes: readonly TabNode[],
+  from: Size,
+  to: Size,
+): Layout {
+  const scaled = layout.nodes.map(({ tabId, x, y }) => ({
+    tabId,
+    x: (x * to.width) / from.width,
+    y: (y * to.height) / from.height,
+  }));
+  return layOut(nodes, scaled, to);
+}
+
 export function nodeAt(
   { nodes, radius, titleOffset }: Layout,
   point: Point,
@@ -123,6 +101,64 @@ export function nodeAt(
     )
     .sort((a, b) => Math.abs(point.y - a.y) - Math.abs(point.y - b.y))
     .at(0);
+}
+
+export function gridFor(count: number, size: Size): Grid {
+  const inner = {
+    width: Math.max(1, size.width - margin * 2),
+    height: Math.max(1, size.height - margin * 2),
+  };
+  const cell = cellSize(count, inner);
+  return {
+    cell,
+    radius: clamp(cell.height * 0.3, smallestRadius, largestRadius),
+    columns: inner.width / cell.width,
+    rows: inner.height / cell.height,
+  };
+}
+
+export function toGrid(grid: Grid, point: Point): Point {
+  return {
+    x: (point.x + toCellCenter(grid)) / grid.cell.width,
+    y: (point.y - margin) / grid.cell.height,
+  };
+}
+
+export function toScreen(grid: Grid, place: Point): Point {
+  return {
+    x: place.x * grid.cell.width - toCellCenter(grid),
+    y: place.y * grid.cell.height + margin,
+  };
+}
+
+export function spreadOut(
+  places: readonly Point[],
+  { columns, rows }: Pick<Grid, "columns" | "rows">,
+): Point[] {
+  const bodies = places.map((place) => ({ ...place, anchor: place }));
+  const simulation = forceSimulation(bodies)
+    .stop()
+    .force(
+      "x",
+      forceX<(typeof bodies)[number]>((body) => body.anchor.x),
+    )
+    .force(
+      "y",
+      forceY<(typeof bodies)[number]>((body) => body.anchor.y),
+    )
+    .force("apart", forceCollide(0.5).iterations(2));
+  for (let step = 0; step < simulationSteps; step += 1) {
+    simulation.tick();
+    for (const body of bodies) {
+      body.x = clamp(body.x, 0.5, columns - 0.5);
+      body.y = clamp(body.y, 0.5, rows - 0.5);
+    }
+  }
+  return bodies.map(({ x, y }) => ({ x, y }));
+}
+
+function toCellCenter({ cell, radius }: Grid): number {
+  return cell.width / 2 - radius - margin;
 }
 
 function cellSize(count: number, size: Size): Size {

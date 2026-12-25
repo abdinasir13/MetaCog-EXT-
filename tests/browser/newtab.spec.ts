@@ -74,6 +74,49 @@ test("pointing at a shortened title shows all of it", async ({ metacog }) => {
   await expect.poll(() => drawnTitles(metacog)).toContain(longTitle);
 });
 
+test("the pointer leaving the graph removes the glow", async ({ metacog }) => {
+  await openFiveTabs(metacog);
+  await expect.poll(() => drawnTitles(metacog)).toEqual(allTitles);
+  const circle = await metacog.evaluate(
+    () => globalThis.latestDrawing?.circles[0],
+  );
+  if (!circle) throw new Error("The node wasn't drawn");
+
+  await metacog.mouse.move(circle.x, circle.y);
+  await expect.poll(() => drawnNodeCount(metacog)).toBe(6);
+  await metacog.mouse.move(-10, -10);
+
+  await expect.poll(() => drawnNodeCount(metacog)).toBe(5);
+});
+
+test("making the window smaller keeps every node inside the graph", async ({
+  metacog,
+}) => {
+  await openFiveTabs(metacog);
+  await expect.poll(() => drawnTitles(metacog)).toEqual(allTitles);
+  const smaller = { width: 420, height: 260 };
+
+  await metacog.setViewportSize(smaller);
+
+  await expect
+    .poll(() =>
+      metacog.evaluate(
+        ({ width, height }) =>
+          globalThis.latestDrawing?.circles.filter(
+            ({ x, y }) => x > 0 && x < width && y > 0 && y < height,
+          ).length,
+        smaller,
+      ),
+    )
+    .toBe(5);
+  expect(
+    await metacog.evaluate(() => {
+      const canvas = document.querySelector("canvas");
+      return canvas && canvas.width / devicePixelRatio;
+    }),
+  ).toBeCloseTo(smaller.width, 0);
+});
+
 test("opening and closing a tab redraws within 500 ms without a reload", async ({
   metacog,
 }) => {
@@ -146,6 +189,52 @@ test("the keyboard alone reaches every node and selects one in another window", 
   await metacog.keyboard.press("Enter");
 
   await expect.poll(() => tabInFront(metacog)).toBe("Soup recipes");
+});
+
+test("each arrow key moves focus in its own direction", async ({ metacog }) => {
+  await openFiveTabs(metacog);
+  await expect.poll(() => drawnTitles(metacog)).toEqual(allTitles);
+  await metacog.bringToFront();
+  const drawn = await metacog.evaluate(
+    () => globalThis.latestDrawing?.titles ?? [],
+  );
+  const row = ({ y }: { y: number }) => Math.floor(y / 40);
+  const ordered = drawn.sort((a, b) => row(a) - row(b) || a.x - b.x);
+  const focusAfter = async (from: number, key: string) => {
+    await metacog.locator("button", { hasText: ordered[from].text }).focus();
+    await metacog.keyboard.press(key);
+    const title = await focusedTitle(metacog);
+    return ordered.findIndex(({ text }) => text === title);
+  };
+
+  expect(await focusAfter(1, "ArrowRight")).toBe(2);
+  expect(await focusAfter(1, "ArrowLeft")).toBe(0);
+  const middle = ordered.findIndex(
+    (node) => row(node) > row(ordered[0]) && row(node) < row(ordered[4]),
+  );
+  expect(middle).toBeGreaterThan(0);
+  const below = await focusAfter(middle, "ArrowDown");
+  const above = await focusAfter(middle, "ArrowUp");
+  expect(row(ordered[below])).toBeGreaterThan(row(ordered[middle]));
+  expect(row(ordered[above])).toBeLessThan(row(ordered[middle]));
+});
+
+test("the ring disappears when focus leaves the graph", async ({ metacog }) => {
+  await openFiveTabs(metacog);
+  await expect.poll(() => drawnTitles(metacog)).toEqual(allTitles);
+  await metacog.bringToFront();
+  await metacog.keyboard.press("Tab");
+  await expect.poll(() => ringIsOnFocusedNode(metacog)).toBe(true);
+
+  await metacog.locator("button:focus").blur();
+
+  await expect
+    .poll(() =>
+      metacog.evaluate(() =>
+        globalThis.latestDrawing?.circles.every(({ filled }) => filled),
+      ),
+    )
+    .toBe(true);
 });
 
 test("the graph is one stop for the Tab key", async ({ metacog }) => {

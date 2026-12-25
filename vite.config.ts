@@ -10,6 +10,7 @@ export default defineConfig({
         "src/title.ts",
         "src/focus.ts",
         "src/layout.ts",
+        "src/scheduling.ts",
       ],
       reporter: [["text", { skipFull: false }]],
       thresholds: { statements: 99, branches: 97, functions: 97, lines: 99 },

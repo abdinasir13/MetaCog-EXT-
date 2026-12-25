@@ -1,8 +1,13 @@
 import * as fc from "fast-check";
 import { expect, test } from "vitest";
 import {
+  gridFor,
   layOut,
   nodeAt,
+  resizeLayout,
+  spreadOut,
+  toGrid,
+  toScreen,
   updateLayout,
   type PlacedNode,
 } from "../../src/layout.ts";
@@ -124,6 +129,102 @@ test("replacing a tab with another gives the new one a place", () => {
   );
 
   expect(after.nodes.map(({ tabId }) => tabId)).toEqual([0, 9]);
+});
+
+test("a few tabs get the largest cells and nodes", () => {
+  const { cell, radius } = gridFor(5, screen);
+
+  expect(cell.width).toBeCloseTo(240);
+  expect(cell.height).toBeCloseTo(40);
+  expect(radius).toBe(7.7);
+});
+
+test("300 tabs get smaller cells that leave 30% of the graph free", () => {
+  const { cell, radius, columns, rows } = gridFor(300, screen);
+
+  expect(300 / (columns * rows)).toBeCloseTo(0.7);
+  expect(cell.width / cell.height).toBeCloseTo(6);
+  expect(radius).toBeCloseTo(cell.height * 0.3);
+});
+
+test("nodes never get smaller than a radius of 3", () => {
+  expect(gridFor(3000, screen).radius).toBe(3);
+});
+
+test("a graph smaller than its margins still has a whole cell", () => {
+  const { cell, columns, rows } = gridFor(1, { width: 1, height: 1 });
+
+  expect(cell.width).toBeGreaterThan(0);
+  expect(cell.height).toBeGreaterThan(0);
+  expect(columns).toBeGreaterThanOrEqual(1);
+  expect(rows).toBeGreaterThanOrEqual(1);
+});
+
+test("the middle of the first cell puts its node against the margins", () => {
+  const grid = gridFor(300, screen);
+  const node = toScreen(grid, { x: 0.5, y: 0.5 });
+
+  expect(node.x).toBeCloseTo(12 + grid.radius);
+  expect(node.y).toBeCloseTo(12 + grid.cell.height / 2);
+});
+
+test("a point moved to the grid and back is unchanged", () => {
+  const grid = gridFor(300, screen);
+  const back = toScreen(grid, toGrid(grid, { x: 321, y: 123 }));
+
+  expect(back.x).toBeCloseTo(321);
+  expect(back.y).toBeCloseTo(123);
+});
+
+test("nodes in the same place are spread apart", () => {
+  const place = { x: 5, y: 5 };
+  const [a, b] = spreadOut([place, place], { columns: 10, rows: 10 });
+
+  expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(0.8);
+});
+
+test("nodes already apart stay where they are", () => {
+  const places = [
+    { x: 2, y: 2 },
+    { x: 7, y: 6 },
+  ];
+
+  expect(spreadOut(places, { columns: 10, rows: 10 })).toEqual(places);
+});
+
+test("a node outside the grid is brought to its nearest cell", () => {
+  const places = [
+    { x: -4, y: 30 },
+    { x: 30, y: -4 },
+  ];
+
+  expect(spreadOut(places, { columns: 10, rows: 8 })).toEqual([
+    { x: 0.5, y: 7.5 },
+    { x: 9.5, y: 0.5 },
+  ]);
+});
+
+test.each([
+  ["smaller", { width: 1000, height: 400 }],
+  ["larger", { width: 2600, height: 1300 }],
+])("a %s graph keeps each node in the same part of it", (_change, size) => {
+  const before = layOut(nodes(5), [], screen);
+  const after = resizeLayout(before, nodes(5), screen, size);
+
+  for (const [index, node] of after.nodes.entries()) {
+    const old = before.nodes[index];
+    expect(node.tabId).toBe(old.tabId);
+    expect(node.x / size.width).toBeCloseTo(old.x / screen.width, 1);
+    expect(node.y / size.height).toBeCloseTo(old.y / screen.height, 1);
+  }
+});
+
+test("the first size of an empty graph gives an empty layout", () => {
+  const empty = layOut([], [], { width: 1, height: 1 });
+
+  expect(
+    resizeLayout(empty, [], { width: 0, height: 0 }, screen).nodes,
+  ).toEqual([]);
 });
 
 test("a point on a node or its title finds that node", () => {
