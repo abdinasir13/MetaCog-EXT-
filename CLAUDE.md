@@ -66,8 +66,8 @@ Changes reach `main` through a pull request with all checks green. GitHub can't 
 4. Merge your own pull request, meaning one you opened under the exception in [Workflow](#workflow), without asking again once step 5 is met. If you didn't open it in this session, it isn't yours, even if you're continuing its work. If the branch only falls behind `main`, don't ask: update it and wait for the checks to run again. If the update has conflicts, say which and ask before merging. Never merge any other pull request, including Dependabot's or another Claude Code session's, unless the owner tells you to. After merging, report the link, checks, and CI result on `main`.
 5. Before any merge, confirm that all of these are true:
    - Every acceptance criterion is met, with evidence in the description. Dependabot's pull requests follow [Dependency updates](#dependency-updates) instead.
-   - If it changes the spec, glossary, coding standard, or `CLAUDE.md`, the owner has approved the exact wording, either in the plan or in the pull request.
-   - If it changes how a check works, such as a workflow, the review skill, `lint/`, or a check's settings, the owner has approved the final diff.
+   - If it changes the spec, glossary, coding standard, or `CLAUDE.md`, the owner has approved the exact wording in chat. A comment on GitHub doesn't count, because every session posts from the owner's account.
+   - If it changes how a check works, such as a workflow, the review skill, `lint/`, or a check's settings, the owner has approved the final diff in chat.
    - Every check passes on the latest commit, and `main` is green.
    - The branch is up to date with `main`. If it's only behind, follow step 4 instead of asking.
 
