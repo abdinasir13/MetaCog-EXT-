@@ -19,7 +19,7 @@ const arrowKeys = new Map<string, Direction>([
 ]);
 
 export function listenForInput(
-  canvas: HTMLCanvasElement,
+  canvas: Pick<HTMLCanvasElement, "addEventListener">,
   input: GraphInput,
 ): void {
   const tabUnder = (event: MouseEvent) =>
