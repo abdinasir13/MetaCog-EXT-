@@ -269,6 +269,8 @@ test("closing the focused node's tab moves focus to another node", async ({
 
   const left = allTitles.filter((title) => title !== closed);
   await expect.poll(() => drawnTitles(metacog)).toEqual(left);
+  const buttons = await metacog.locator("button").allTextContents();
+  expect(buttons.sort()).toEqual(left);
   expect(left).toContain(await focusedTitle(metacog));
   await expect.poll(() => ringIsOnFocusedNode(metacog)).toBe(true);
 });

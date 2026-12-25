@@ -27,7 +27,7 @@ The spec wins over every other file. If anything contradicts it, say so and ask.
 - **Rules** for closing, keeping, fading, scoring, and building the graph never call `chrome.*` or read the clock. `chrome.*` calls go in one thin layer, and network calls only in the cloud mode code.
 - **Background code** can be stopped by Chrome at any moment. Save state as it changes, and never use a 24-hour timer.
 - **New page or background script:** add it to `input` in [vite.config.ts](vite.config.ts) as well as the manifest. Vite builds only what's listed there.
-- **New rules file:** add it to `coverage.include` in [vite.config.ts](vite.config.ts). Coverage measures only what's listed there.
+- **New file in `src/`:** coverage measures it by default, so give it unit tests. Only browser code that the browser tests cover goes in `coverage.exclude` in [vite.config.ts](vite.config.ts), once the owner approves.
 - **New permission:** give its spec reference. In the same change, update the manifest and the exact lists in `tests/unit/manifest.test.ts` and `tests/browser/newtab.spec.ts`.
 
 The reasons and the remaining rules are in [Structure](docs/coding_standard.md#structure) and [Extension background code](docs/coding_standard.md#extension-background-code).
@@ -67,7 +67,7 @@ Changes reach `main` through a pull request with all checks green. GitHub can't 
 5. Before any merge, confirm that all of these are true:
    - Every acceptance criterion is met, with evidence in the description. Dependabot's pull requests follow [Dependency updates](#dependency-updates) instead.
    - If it changes the spec, glossary, coding standard, or `CLAUDE.md`, the owner has approved the exact wording in chat. A comment on GitHub doesn't count, because every session posts from the owner's account.
-   - If it changes how a check works, such as a workflow, the review skill, `lint/`, or a check's settings, the owner has approved the final diff in chat. Adding a new rules file to `coverage.include` doesn't need this approval. Removing a file or changing a threshold does.
+   - If it changes how a check works, such as a workflow, the review skill, `lint/`, or a check's settings, the owner has approved the final diff in chat. This includes adding a file to `coverage.exclude` or changing a threshold.
    - Every check passes on the latest commit, and `main` is green.
    - The branch is up to date with `main`. If it's only behind, follow step 4 instead of asking.
 
