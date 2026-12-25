@@ -2,6 +2,8 @@ import type { Layout, Point, Size } from "./layout.ts";
 
 const longestDrawnTitle = 500;
 export const edgeGap = 5;
+export const titlePanelHeight = 22;
+export const titlePanelBorder = 1;
 
 export function fitTitle(
   title: string,
@@ -31,10 +33,12 @@ export function placeFullTitle(
   const right = node.x + titleOffset;
   const end = size.width - edgeGap * 2;
   if (right + titleWidth <= end) return { x: right, y: node.y };
-  const roomBelow = node.y + radius + 26 <= size.height;
+  const distance = radius + edgeGap + titlePanelHeight / 2;
+  const below = node.y + distance;
+  const panelBottom = below + (titlePanelHeight + titlePanelBorder) / 2;
   return {
     x: Math.max(edgeGap * 2, end - titleWidth),
-    y: node.y + (roomBelow ? 1 : -1) * (radius + 16),
+    y: panelBottom <= size.height ? below : node.y - distance,
   };
 }
 

@@ -1,5 +1,11 @@
 import type { Layout, PlacedNode, Size } from "./layout.ts";
-import { edgeGap, fitTitle, placeFullTitle } from "./title.ts";
+import {
+  edgeGap,
+  fitTitle,
+  placeFullTitle,
+  titlePanelBorder,
+  titlePanelHeight,
+} from "./title.ts";
 
 const colors = {
   titlePanel: "#122030",
@@ -72,9 +78,15 @@ function drawFullTitle(
 
   pen.fillStyle = colors.titlePanel;
   pen.strokeStyle = colors.titlePanelEdge;
-  pen.lineWidth = 1;
+  pen.lineWidth = titlePanelBorder;
   pen.beginPath();
-  pen.roundRect(x - edgeGap, y - 11, width + edgeGap * 2, 22, 6);
+  pen.roundRect(
+    x - edgeGap,
+    y - titlePanelHeight / 2,
+    width + edgeGap * 2,
+    titlePanelHeight,
+    6,
+  );
   pen.fill();
   pen.stroke();
   drawTitle(pen, title, x, y);
