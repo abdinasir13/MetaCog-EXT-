@@ -5,7 +5,7 @@ import {
   selectTab,
 } from "./browser-tabs.ts";
 import { draw } from "./drawing.ts";
-import { nearestNode, nextNode, type Direction } from "./focus.ts";
+import { entryNode, nextNode, type Direction } from "./focus.ts";
 import { buildGraph, type TabNode } from "./graph.ts";
 import {
   layOut,
@@ -57,19 +57,14 @@ function startGraph(
 
   function showGraph(nodes: TabNode[]): void {
     if (JSON.stringify(nodes) === JSON.stringify(graph)) return;
-    const entry = layout.nodes.find(({ tabId }) => tabId === entryTabId);
+    const previousNodes = layout.nodes;
+    const previousEntry = entryTabId;
     const hadFocus = focusedTabId() !== undefined;
     graph = nodes;
     layout = updateLayout(layout, graph, size);
-    const isOpen = graph.some(({ tabId }) => tabId === entryTabId);
-    if (!isOpen) {
-      entryTabId = nearestNode(
-        layout.nodes,
-        entry ?? { x: size.width / 2, y: size.height / 2 },
-      );
-    }
+    entryTabId = entryNode(layout.nodes, previousNodes, previousEntry, size);
     buttons.update(graph, entryTabId);
-    if (!isOpen && hadFocus && entryTabId !== undefined) {
+    if (hadFocus && entryTabId !== undefined && entryTabId !== previousEntry) {
       buttons.focus(entryTabId);
     }
     requestDraw();

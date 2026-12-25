@@ -1,4 +1,4 @@
-import type { Point } from "./layout.ts";
+import type { Point, Size } from "./layout.ts";
 
 export type Direction = "left" | "right" | "up" | "down";
 type NodePoint = Point & { tabId: number };
@@ -39,6 +39,18 @@ export function nextNode(
         ) ?? preceding
       );
   }
+}
+
+export function entryNode(
+  nodes: readonly NodePoint[],
+  previous: readonly NodePoint[],
+  entryTabId: number | undefined,
+  size: Size,
+): number | undefined {
+  const isEntry = ({ tabId }: NodePoint) => tabId === entryTabId;
+  if (nodes.some(isEntry)) return entryTabId;
+  const center = { x: size.width / 2, y: size.height / 2 };
+  return nearestNode(nodes, previous.find(isEntry) ?? center);
 }
 
 export function nearestNode(
