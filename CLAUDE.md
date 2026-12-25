@@ -36,7 +36,7 @@ The reasons and the remaining rules are in [Structure](docs/coding_standard.md#s
 
 1. **Read** the slice in spec 4.9, the sections it touches, and its GitHub issue if it has one.
 2. **List the acceptance criteria** before editing. If an open question in the spec blocks one, ask.
-3. **Branch** from an up-to-date `main`. One slice or fix per branch, in the spec's order. Name it `s1-live-graph` for a slice, or `fix/<topic>` or `docs/<topic>`.
+3. **Branch** from an up-to-date `main`. One slice or fix per branch, in the spec's order. A refactor counts as a fix. Name it `s1-live-graph` for a slice, or `fix/<topic>` or `docs/<topic>`.
 4. **Build** the smallest complete change. For rules and bug fixes, write the failing test first.
 5. **Check.** Run targeted tests while working, then follow [Check before done](#check-before-done) on the final code.
 6. **Review** the full diff against the spec and the coding standard. Confirm each finding is real before fixing it, then repeat step 5.
@@ -67,7 +67,7 @@ Changes reach `main` through a pull request with all checks green. GitHub can't 
 5. Before any merge, confirm that all of these are true:
    - Every acceptance criterion is met, with evidence in the description. Dependabot's pull requests follow [Dependency updates](#dependency-updates) instead.
    - If it changes the spec, glossary, coding standard, or `CLAUDE.md`, the owner has approved the exact wording in chat. A comment on GitHub doesn't count, because every session posts from the owner's account.
-   - If it changes how a check works, such as a workflow, the review skill, `lint/`, or a check's settings, the owner has approved the final diff in chat.
+   - If it changes how a check works, such as a workflow, the review skill, `lint/`, or a check's settings, the owner has approved the final diff in chat. Adding a new rules file to `coverage.include` doesn't need this approval. Removing a file or changing a threshold does.
    - Every check passes on the latest commit, and `main` is green.
    - The branch is up to date with `main`. If it's only behind, follow step 4 instead of asking.
 
