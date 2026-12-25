@@ -1,6 +1,11 @@
 import * as fc from "fast-check";
 import { expect, test } from "vitest";
-import { nearestNode, nextNode, type Direction } from "../../src/focus.ts";
+import {
+  entryNode,
+  nearestNode,
+  nextNode,
+  type Direction,
+} from "../../src/focus.ts";
 
 const directions: Direction[] = ["left", "right", "up", "down"];
 const rowHeight = 20;
@@ -48,6 +53,29 @@ test("with no tabs there is nowhere to move", () => {
 
 test("the nearest node takes over from a closed one", () => {
   expect(nearestNode(grid, { x: 48, y: 12 })).toBe(2);
+});
+
+test("the entry node stays the same while its tab is open, even after moving away", () => {
+  const moved = grid.map((node) =>
+    node.tabId === 1 ? { ...node, x: 60, y: 60 } : node,
+  );
+
+  expect(entryNode(moved, grid, 1, { width: 100, height: 100 })).toBe(1);
+});
+
+test("when the entry node's tab closes, the node nearest its old place takes over", () => {
+  const left = grid.filter(({ tabId }) => tabId !== 1);
+  const moved = left.map((node) => ({ ...node, x: node.x + 5 }));
+
+  expect(entryNode(moved, grid, 1, { width: 100, height: 100 })).toBe(3);
+});
+
+test("the first entry node is the one nearest the center", () => {
+  expect(entryNode(grid, [], undefined, { width: 90, height: 50 })).toBe(2);
+});
+
+test("with no tabs there is no entry node", () => {
+  expect(entryNode([], grid, 1, { width: 100, height: 100 })).toBeUndefined();
 });
 
 test("the arrow keys can reach every node from any node", async () => {

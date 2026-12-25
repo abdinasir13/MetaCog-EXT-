@@ -1,5 +1,5 @@
 import type { Layout, PlacedNode, Size } from "./layout.ts";
-import { fitTitle } from "./title.ts";
+import { edgeGap, fitTitle, placeFullTitle } from "./title.ts";
 
 const colors = {
   titlePanel: "#122030",
@@ -14,7 +14,6 @@ const titleFont =
 const glowWidth = 5;
 const ringGap = 3;
 const ringWidth = 2;
-const edgeGap = 5;
 
 export type Scene = {
   layout: Layout;
@@ -62,20 +61,14 @@ function cutTitle(pen: CanvasRenderingContext2D, node: PlacedNode): string {
 function drawFullTitle(
   pen: CanvasRenderingContext2D,
   node: PlacedNode,
-  { radius, titleOffset }: Layout,
+  layout: Layout,
   size: Size,
 ): void {
   const title = fitTitle(node.title, size.width - edgeGap * 4, (text) =>
     textWidth(pen, text),
   );
   const width = textWidth(pen, title);
-  const right = node.x + titleOffset;
-  const fitsRight = right + width <= size.width - edgeGap * 2;
-  const x = fitsRight
-    ? right
-    : Math.max(edgeGap * 2, size.width - edgeGap * 2 - width);
-  const roomBelow = node.y + radius + 26 <= size.height;
-  const y = fitsRight ? node.y : node.y + (roomBelow ? 1 : -1) * (radius + 16);
+  const { x, y } = placeFullTitle(node, width, layout, size);
 
   pen.fillStyle = colors.titlePanel;
   pen.strokeStyle = colors.titlePanelEdge;
