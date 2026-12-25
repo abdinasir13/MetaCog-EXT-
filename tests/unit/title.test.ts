@@ -44,15 +44,17 @@ test("a full title goes above its node only when there is no room below", () => 
   const place = (y: number) =>
     placeFullTitle({ x: 100, y }, 280, layout, size).y;
 
-  expect(place(269)).toBe(290);
-  expect(place(270)).toBe(249);
+  expect(place(267)).toBe(288);
+  expect(place(268)).toBe(247);
 });
 
 test("a full title wider than the graph starts at the left edge", () => {
   expect(placeFullTitle({ x: 100, y: 100 }, 500, layout, size).x).toBe(10);
 });
 
-test("a full title that fits the graph never crosses its sides", async () => {
+test("a full title's panel never crosses an edge of the graph", async () => {
+  const halfPanelHeight = 11.5;
+
   await fc.assert(
     fc.property(
       fc.integer({ min: 12, max: 388 }),
@@ -62,7 +64,10 @@ test("a full title that fits the graph never crosses its sides", async () => {
         const place = placeFullTitle({ x, y }, width, layout, size);
         expect(place.x).toBeGreaterThanOrEqual(10);
         expect(place.x + width).toBeLessThanOrEqual(390);
+        expect(place.y - halfPanelHeight).toBeGreaterThanOrEqual(0);
+        expect(place.y + halfPanelHeight).toBeLessThanOrEqual(300);
       },
     ),
+    { examples: [[100, 269, 280]] },
   );
 });
