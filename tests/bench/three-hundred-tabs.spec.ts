@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import { drawnNodeCount, expect, pageTitled, test } from "../extension.ts";
 
 const tabCount = 300;
@@ -10,6 +11,7 @@ test("with 300 loaded tabs, the graph is usable within 1 second", async ({
   context,
   metacog,
 }) => {
+  await showNewTabPromptInAnotherWindow(metacog);
   const urls = Array.from({ length: tabCount }, (_, index) =>
     pageTitled(`Made-up page number ${String(index + 1)}`),
   );
@@ -34,6 +36,9 @@ test("with 300 loaded tabs, the graph is usable within 1 second", async ({
   for (let run = 0; run < runCount; run += 1) {
     const opening = context.waitForEvent("page");
     const openedAtMs = await metacog.evaluate(async () => {
+      await chrome.windows.update(chrome.windows.WINDOW_ID_CURRENT, {
+        state: "maximized",
+      });
       const startMs = performance.timeOrigin + performance.now();
       await chrome.tabs.create({});
       return startMs;
@@ -47,6 +52,10 @@ test("with 300 loaded tabs, the graph is usable within 1 second", async ({
     await page.waitForTimeout(500);
     const later = await page.evaluate(() => globalThis.latestDrawing);
     expect(later?.circles).toEqual(usable.circles);
+    expect(
+      await page.evaluate(() => innerWidth),
+      "The test window was minimized",
+    ).toBeGreaterThan(0);
 
     const button = page.locator("button").nth(run * 70);
     const title = await button.textContent();
@@ -68,3 +77,11 @@ test("with 300 loaded tabs, the graph is usable within 1 second", async ({
   console.log(`Runs: ${timesMs.join(", ")} ms. Median: ${String(medianMs)} ms`);
   expect(medianMs).toBeLessThanOrEqual(limitMs);
 });
+
+async function showNewTabPromptInAnotherWindow(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    const otherWindow = await chrome.windows.create({ state: "minimized" });
+    if (otherWindow?.id === undefined) throw new Error("The window has no id");
+    await chrome.windows.remove(otherWindow.id);
+  });
+}
