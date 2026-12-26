@@ -121,4 +121,5 @@ function recordDrawing(): void {
     drawing.titles.push({ x, y, text });
     original.fillText.call(this, text, x, y);
   };
+  dispatchEvent(new Event("resize"));
 }
