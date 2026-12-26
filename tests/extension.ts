@@ -60,6 +60,11 @@ export const test = base.extend<{
     const [page] = context.pages();
     await page.goto("chrome://newtab");
     await use(page);
+    const newTab = await context.newPage();
+    await newTab.goto("chrome://newtab");
+    expect(newTab.url(), "MetaCog was turned off during the test").toMatch(
+      ownAddress,
+    );
   },
 });
 
@@ -88,7 +93,7 @@ function recordOutsideRequests(context: BrowserContext): string[] {
   return addresses;
 }
 
-function recordDrawing(): void {
+export function recordDrawing(): void {
   const pen: PenMethods = CanvasRenderingContext2D.prototype;
   const original = {
     clearRect: pen.clearRect,
@@ -121,4 +126,5 @@ function recordDrawing(): void {
     drawing.titles.push({ x, y, text });
     original.fillText.call(this, text, x, y);
   };
+  dispatchEvent(new Event("resize"));
 }
