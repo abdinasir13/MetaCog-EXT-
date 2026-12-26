@@ -37,7 +37,7 @@ The reasons and the remaining rules are in [Structure](docs/coding_standard.md#s
 1. **Read** the slice in spec 4.9, the sections it touches, and its GitHub issue if it has one.
 2. **List the acceptance criteria** before editing. If an open question in the spec blocks one, ask.
 3. **Branch** from an up-to-date `main`. One slice or fix per branch, in the spec's order. A refactor counts as a fix. Name it `s1-live-graph` for a slice, or `fix/<topic>` or `docs/<topic>`.
-4. **Build** the smallest complete change. For rules and bug fixes, write the failing test first.
+4. **Build** the smallest complete change. For rules, write the failing test first. Start a bug fix with a test that fails because of the bug.
 5. **Check.** Run targeted tests while working, then follow [Check before done](#check-before-done) on the final code.
 6. **Review** the full diff against the spec and the coding standard. Confirm each finding is real before fixing it, then repeat step 5.
 7. **Hand over.** List each criterion as met or not met, with the command and its result. Say what you didn't check, and whether CLAUDE.md, the spec, glossary, coding standard, or README needs a change and why.
@@ -45,6 +45,8 @@ The reasons and the remaining rules are in [Structure](docs/coding_standard.md#s
 **Ask first** before adding a dependency or permission, changing the spec or a check, committing, pushing, releasing, or deleting work. For merging, follow [Pull requests](#pull-requests).
 
 **Exception:** the owner's approval of a plan for a slice, fix, or docs change, or their direct request for one, is also approval to commit, push its branch, open its pull request, and merge it once step 5 of [Pull requests](#pull-requests) is met.
+
+**Bugs:** record each bug as a GitHub issue the same day it's found, with the fields in the [bug report form](.github/ISSUE_TEMPLATE/bug.yml).
 
 **Glossary terms:** only the owner approves them. If a new one is needed, propose it and wait. Don't use it in code until it's approved and in [GLOSSARY.md](GLOSSARY.md).
 

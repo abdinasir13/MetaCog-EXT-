@@ -1,0 +1,74 @@
+name: Bug report
+description: Something in MetaCog doesn't work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Report one bug per issue, the same day you find it.
+
+        **Use made-up browsing only.** Don't include real titles, addresses, or searches, or an API key. This covers screenshots and error messages too.
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened
+      description: Describe what you saw. Add a screenshot if it helps.
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: What should have happened
+      description: Give the spec section if one covers it.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The fix starts with a test that fails because of the bug, so give the exact steps. Say how many tabs were open if it matters. If you can't make it happen again, say what you were doing.
+      placeholder: |
+        1. Open three tabs.
+        2. Open a new tab.
+        3. Close the second tab.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: frequency
+    attributes:
+      label: How often it happens
+      options:
+        - Every time
+        - Sometimes
+        - Seen once
+    validations:
+      required: true
+
+  - type: input
+    id: commit
+    attributes:
+      label: Commit
+      description: Run `git rev-parse --short HEAD` in the folder you built the extension from.
+      placeholder: 34e2b19
+    validations:
+      required: true
+
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and operating system
+      description: Copy the browser version and the OS from `chrome://version`.
+      placeholder: Chrome 143, Windows 10
+    validations:
+      required: true
+
+  - type: textarea
+    id: errors
+    attributes:
+      label: Error messages
+      description: In `chrome://extensions`, select **Errors** on MetaCog's card if it's there, and paste what it shows. Replace real titles and addresses with made-up ones.
+      render: text
