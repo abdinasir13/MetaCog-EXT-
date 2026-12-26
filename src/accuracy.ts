@@ -24,19 +24,26 @@ function countOverlaps(pages: readonly ScoredPage[]): number[][] {
 }
 
 function matchTasks(overlaps: readonly (readonly number[])[]): number[] {
-  const pageValue = overlaps.length + 1;
   const prices = overlaps.map(() => 0);
   const winners: number[] = [];
   const bidders = [...overlaps.keys()];
 
   for (const bidder of bidders) {
-    const gains = overlaps[bidder].map(
-      (overlap, task) => overlap * pageValue - prices[task],
-    );
-    const task = gains.indexOf(Math.max(...gains));
+    const task = bestTask(overlaps[bidder], prices);
     if (task in winners) bidders.push(winners[task]);
     winners[task] = bidder;
     prices[task] += 1;
   }
   return winners;
+}
+
+function bestTask(
+  overlaps: readonly number[],
+  prices: readonly number[],
+): number {
+  const pageValue = prices.length + 1;
+  const gains = overlaps.map(
+    (overlap, task) => overlap * pageValue - prices[task],
+  );
+  return gains.indexOf(Math.max(...gains));
 }
