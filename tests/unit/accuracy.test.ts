@@ -13,6 +13,7 @@ function sessionsUpTo(maxLength: number, taskCount: number) {
   return fc.array(fc.record({ realTask: name, task: name }), {
     minLength: 1,
     maxLength,
+    size: "max",
   });
 }
 
