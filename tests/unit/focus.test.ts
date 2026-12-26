@@ -86,7 +86,7 @@ test("the arrow keys can reach every node from any node", async () => {
 
   await fc.assert(
     fc.property(
-      fc.array(point, { minLength: 1, maxLength: 60 }),
+      fc.array(point, { minLength: 1, maxLength: 60, size: "max" }),
       fc.nat(),
       (points, start) => {
         const nodes = points.map((at, tabId) => ({ ...at, tabId }));
@@ -107,5 +107,6 @@ test("the arrow keys can reach every node from any node", async () => {
         expect(reached.size).toBe(nodes.length);
       },
     ),
+    { plugins: [fc.interruptAfterTimeLimit(5000, { failOnInterrupt: true })] },
   );
 });
