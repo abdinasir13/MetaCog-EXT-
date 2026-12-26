@@ -52,6 +52,10 @@ test("with 300 loaded tabs, the graph is usable within 1 second", async ({
     await page.waitForTimeout(500);
     const later = await page.evaluate(() => globalThis.latestDrawing);
     expect(later?.circles).toEqual(usable.circles);
+    expect(
+      await page.evaluate(() => innerWidth),
+      "The test window was minimized",
+    ).toBeGreaterThan(0);
 
     const button = page.locator("button").nth(run * 70);
     const title = await button.textContent();
