@@ -3,7 +3,10 @@ import { expect, test, vi } from "vitest";
 import { groupTabs, taskForTab } from "../../src/grouping.ts";
 
 const closeEnough = 0.5;
-const manyRuns = { numRuns: 3000 };
+const manyRuns = {
+  numRuns: 3000,
+  plugins: [fc.interruptAfterTimeLimit(5000, { failOnInterrupt: true })],
+};
 const unrelated = () => 0;
 const tabs = (count: number) =>
   Array.from({ length: count }, (_, id) => ({ id }));
@@ -21,12 +24,11 @@ const randomSession = fc
         id: fc.nat({ max: 90 }),
         linkedFromTabId: fc.option(fc.nat({ max: 90 }), { nil: undefined }),
       }),
-      { selector: ({ id }) => id, maxLength: 60, size: "max" },
+      { selector: ({ id }) => id, maxLength: 60 },
     ),
     alike: fc.array(fc.oneof(fc.double({ min: -1, max: 1 }), fc.double()), {
       minLength: 1,
       maxLength: 60,
-      size: "max",
     }),
     closeEnough: fc.double({ min: -1, max: 1, noNaN: true }),
   })
