@@ -34,9 +34,9 @@ The reasons and the remaining rules are in [Structure](docs/coding_standard.md#s
 
 ## Workflow
 
-1. **Read** the slice in spec 4.9, the sections it touches, and its GitHub issue if it has one.
+1. **Read** the slice in spec 4.9, the sections it touches, and the GitHub issue for the slice or ticket, if it has one.
 2. **List the acceptance criteria** before editing. If an open question in the spec blocks one, ask.
-3. **Branch** from an up-to-date `main`. One slice or fix per branch, in the spec's order. A refactor counts as a fix. Name it `s1-live-graph` for a slice, or `fix/<topic>` or `docs/<topic>`.
+3. **Branch** from an up-to-date `main`. One ticket or fix per branch, or one slice if it isn't split into tickets. Take slices in the spec's order, and start a ticket only once the tickets it needs have merged. A refactor counts as a fix. Name it `s2a-accuracy-score` for a ticket, `s1-live-graph` for a slice, or `fix/<topic>` or `docs/<topic>`.
 4. **Build** the smallest complete change. For rules, write the failing test first. Start a bug fix with a test that fails because of the bug.
 5. **Check.** Run targeted tests while working, then follow [Check before done](#check-before-done) on the final code.
 6. **Review** the full diff against the spec and the coding standard. Confirm each finding is real before fixing it, then repeat step 5.
@@ -44,7 +44,7 @@ The reasons and the remaining rules are in [Structure](docs/coding_standard.md#s
 
 **Ask first** before adding a dependency or permission, changing the spec or a check, committing, pushing, releasing, or deleting work. For merging, follow [Pull requests](#pull-requests).
 
-**Exception:** the owner's approval of a plan for a slice, fix, or docs change, or their direct request for one, is also approval to commit, push its branch, open its pull request, and merge it once step 5 of [Pull requests](#pull-requests) is met.
+**Exception:** the owner's approval of a plan for a slice, ticket, fix, or docs change, or their direct request for one, is also approval to commit, push its branch, open its pull request, and merge it once step 5 of [Pull requests](#pull-requests) is met. Approving a slice's list of tickets approves only creating their issues, not building them.
 
 **Bugs:** record each bug as a GitHub issue the same day it's found, with the fields in the [bug report form](.github/ISSUE_TEMPLATE/bug.yml).
 
@@ -62,7 +62,7 @@ After S2, stop if accuracy is below 80%.
 
 Changes reach `main` through a pull request with all checks green. GitHub can't block a failing merge on this repo's plan, so confirm it yourself.
 
-1. Put the handover in the description, with the reason for any surprising choice. For a slice, show the criteria in a table with evidence, record any result the spec asks for, and add `Closes #<issue>`.
+1. Put the handover in the description, with the reason for any surprising choice. For a slice or ticket, show the criteria in a table with evidence, record any result the spec asks for, and add `Closes #<issue>`.
 2. Run `gh pr checks <number>`. Every line must say `pass`.
 3. Run `gh run list --branch main --workflow CI --limit 1`. If `main` is failing, fix that first in its own pull request.
 4. Merge your own pull request, meaning one you opened under the exception in [Workflow](#workflow), without asking again once step 5 is met. If you didn't open it in this session, it isn't yours, even if you're continuing its work. If the branch only falls behind `main`, don't ask: update it and wait for the checks to run again. If the update has conflicts, say which and ask before merging. Never merge any other pull request, including Dependabot's or another Claude Code session's, unless the owner tells you to. After merging, report the link, checks, and CI result on `main`.
@@ -70,6 +70,7 @@ Changes reach `main` through a pull request with all checks green. GitHub can't 
    - Every acceptance criterion is met, with evidence in the description. Dependabot's pull requests follow [Dependency updates](#dependency-updates) instead.
    - If it changes the spec, glossary, coding standard, or `CLAUDE.md`, the owner has approved the exact wording in chat. A comment on GitHub doesn't count, because every session posts from the owner's account.
    - If it changes how a check works, such as a workflow, the review skill, `lint/`, or a check's settings, the owner has approved the final diff in chat. This includes adding a file to `coverage.exclude` or changing a threshold.
+   - If its issue says **Needs approval**, the owner has approved that choice in chat.
    - Every check passes on the latest commit, and `main` is green.
    - The branch is up to date with `main`. If it's only behind, follow step 4 instead of asking.
 

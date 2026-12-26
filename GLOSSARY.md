@@ -44,7 +44,9 @@ Use these words in code, tests, the interface, and pull requests. If this file a
 | **On-device model** | The small model that does the grouping on the user's computer. The default |
 | **Cloud mode** | Optional grouping by Claude, using the user's own API key |
 | **Made-up session** | Invented browsing with labels, kept in the repo and tested on every change |
+| **Held-out session** | A made-up session used only to score grouping, never to tune it |
 | **Real session** | A tester's own labeled browsing. Never leaves their computer. Only the score is shared |
 | **Accuracy** | The share of pages in the correct task. The target is 80% (D1) |
 | **Reference computer** | The one machine used for speed and memory targets: the owner's ThinkPad X260, described in spec section 5 |
 | **Slice** | One delivery step in the spec, S0 to S8 |
+| **Ticket** | One part of a slice, such as S2a, with its own GitHub issue, branch, and pull request |
