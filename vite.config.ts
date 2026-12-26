@@ -4,6 +4,7 @@ export default defineConfig({
   build: { rolldownOptions: { input: "newtab.html" } },
   test: {
     include: ["tests/unit/**/*.test.ts"],
+    setupFiles: ["tests/unit-setup.ts"],
     coverage: {
       include: ["src/**/*.ts"],
       exclude: [

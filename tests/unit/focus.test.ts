@@ -86,7 +86,7 @@ test("the arrow keys can reach every node from any node", async () => {
 
   await fc.assert(
     fc.property(
-      fc.array(point, { minLength: 1, maxLength: 60, size: "max" }),
+      fc.array(point, { minLength: 1, maxLength: 60 }),
       fc.nat(),
       (points, start) => {
         const nodes = points.map((at, tabId) => ({ ...at, tabId }));

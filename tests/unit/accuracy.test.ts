@@ -2,7 +2,10 @@ import * as fc from "fast-check";
 import { expect, test } from "vitest";
 import { accuracy, type ScoredPage } from "../../src/accuracy.ts";
 
-const thousandsOfSessions = { numRuns: 2000 };
+const thousandsOfSessions = {
+  numRuns: 2000,
+  plugins: [fc.interruptAfterTimeLimit(5000, { failOnInterrupt: true })],
+};
 const fiftyPages = Array.from({ length: 50 }, (_, index) => ({
   realTask: `Real task ${String(index % 5)}`,
   page: `Page ${String(index)}`,
@@ -13,7 +16,6 @@ function sessionsUpTo(maxLength: number, taskCount: number) {
   return fc.array(fc.record({ realTask: name, task: name }), {
     minLength: 1,
     maxLength,
-    size: "max",
   });
 }
 
