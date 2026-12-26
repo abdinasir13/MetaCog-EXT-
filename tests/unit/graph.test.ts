@@ -48,7 +48,11 @@ test("every tab except the extension's own pages gets exactly one titled node", 
 
   await fc.assert(
     fc.property(
-      fc.uniqueArray(tab, { selector: ({ id }) => id, maxLength: 400 }),
+      fc.uniqueArray(tab, {
+        selector: ({ id }) => id,
+        maxLength: 400,
+        size: "max",
+      }),
       (tabs) => {
         const nodes = buildGraph(tabs, graphPage);
 
@@ -60,5 +64,6 @@ test("every tab except the extension's own pages gets exactly one titled node", 
         expect(nodes.every(({ title }) => title.trim() !== "")).toBe(true);
       },
     ),
+    { plugins: [fc.interruptAfterTimeLimit(5000, { failOnInterrupt: true })] },
   );
 });
