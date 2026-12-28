@@ -48,6 +48,30 @@ test("a failed run is reported and doesn't block the next call", async () => {
   expect(runCount).toBe(2);
 });
 
+test("calls made during a failed run cause exactly one more run after it", async () => {
+  const runs: PromiseWithResolvers<undefined>[] = [];
+  const read = oneAtATime(() => {
+    const run = Promise.withResolvers<undefined>();
+    runs.push(run);
+    return run.promise;
+  });
+
+  const reading = read();
+  await Promise.all([read(), read()]);
+  expect(runs).toHaveLength(1);
+
+  runs[0].reject(new Error("No tabs"));
+  await expect(reading).rejects.toThrow("No tabs");
+  expect(runs).toHaveLength(2);
+
+  const during = read();
+  expect(runs).toHaveLength(2);
+  runs[1].resolve(undefined);
+  await during;
+  await expect.poll(() => runs.length).toBe(3);
+  runs[2].resolve(undefined);
+});
+
 test("many requests in one frame run once, when the frame comes", () => {
   const { frames, requestFrame } = heldFrames();
   let runCount = 0;
