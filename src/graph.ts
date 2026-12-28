@@ -1,7 +1,7 @@
 export type OpenTab = { id: number; title: string; address: string };
 export type TabNode = { tabId: number; title: string };
 
-const browserNewTabPage = /^[a-z]+:\/\/newtab\/$/;
+const browserNewTabPage = /^(?!https?:)[a-z]+:\/\/newtab\/$/;
 
 export function buildGraph(
   tabs: readonly OpenTab[],

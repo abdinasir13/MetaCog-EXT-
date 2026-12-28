@@ -39,6 +39,17 @@ test.each(ownPages)("the extension's own page %s gets no node", (address) => {
   expect(buildGraph(tabs, graphPage)).toEqual([]);
 });
 
+test.each(["http://newtab/", "https://newtab/"])(
+  "a website at %s gets a node",
+  (address) => {
+    const tabs = [{ id: 7, title: "Team links", address }];
+
+    expect(buildGraph(tabs, graphPage)).toEqual([
+      { tabId: 7, title: "Team links" },
+    ]);
+  },
+);
+
 test("every tab except the extension's own pages gets exactly one titled node", async () => {
   const tab = fc.record({
     id: fc.nat(),
