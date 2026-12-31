@@ -20,6 +20,47 @@ export default defineConfig(
     rules: { "metacog/no-comments": "error" },
   },
   {
+    files: ["src/domain/**", "lint/canary/outside-domain.ts"],
+    languageOptions: {
+      globals: { URL: "readonly" },
+      parserOptions: { lib: ["es2024"] },
+    },
+    rules: {
+      "no-undef": "error",
+      "no-restricted-globals": [
+        "error",
+        { name: "Date", message: "Take the time as an argument." },
+        { name: "globalThis", message: "Take what you need as an argument." },
+      ],
+      "no-restricted-properties": [
+        "error",
+        {
+          object: "Math",
+          property: "random",
+          message: "Take the random number as an argument.",
+        },
+      ],
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              regex: "^(?!\\./[^/]+\\.ts$|d3-force$)",
+              message: "Import only files in src/domain and d3-force.",
+            },
+          ],
+        },
+      ],
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "ImportExpression",
+          message: "Import at the top of the file.",
+        },
+      ],
+    },
+  },
+  {
     files: ["tests/**"],
     rules: {
       "no-restricted-syntax": [

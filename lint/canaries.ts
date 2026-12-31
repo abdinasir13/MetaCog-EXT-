@@ -2,6 +2,11 @@ import { ESLint } from "eslint";
 
 const canaries = [
   { file: "lint/canary/comment.ts", rule: "metacog/no-comments" },
+  { file: "lint/canary/outside-domain.ts", rule: "no-undef" },
+  { file: "lint/canary/outside-domain.ts", rule: "no-restricted-globals" },
+  { file: "lint/canary/outside-domain.ts", rule: "no-restricted-properties" },
+  { file: "lint/canary/outside-domain.ts", rule: "no-restricted-imports" },
+  { file: "lint/canary/outside-domain.ts", rule: "no-restricted-syntax" },
 ];
 
 const eslint = new ESLint({ ignore: false });
