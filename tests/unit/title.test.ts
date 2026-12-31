@@ -1,6 +1,11 @@
 import * as fc from "fast-check";
 import { expect, test } from "vitest";
-import { fitTitle, placeFullTitle } from "../../src/domain/title.ts";
+import {
+  fitTitle,
+  fullTitleRoom,
+  placeFullTitle,
+  titlePanel,
+} from "../../src/domain/title.ts";
 import { failAfterFiveSeconds } from "../time-limit.ts";
 
 test("a title that fits is unchanged", () => {
@@ -102,6 +107,31 @@ test("a full title's panel never crosses an edge of the graph", async () => {
     ),
     { examples: [[100, 269, 280]] },
   );
+});
+
+test("the widest full title has a panel exactly as wide as the graph allows", () => {
+  const node = { x: 100, y: 100 };
+  const layout = { radius: 5, titleOffset: 11 };
+  const graph = { width: 400, height: 300 };
+  const titleWidth = fullTitleRoom(graph);
+
+  const title = placeFullTitle(node, titleWidth, layout, graph);
+  const panel = titlePanel(title, titleWidth);
+
+  expect(panel.x).toBeGreaterThan(0);
+  expect(panel.x + panel.width).toBe(graph.width - panel.x);
+});
+
+test("a full title sits in the middle of its panel", () => {
+  const title = { x: 100, y: 50 };
+  const titleWidth = 80;
+
+  const panel = titlePanel(title, titleWidth);
+
+  expect(panel.x).toBeLessThan(title.x);
+  expect(panel.x + panel.width / 2).toBe(title.x + titleWidth / 2);
+  expect(panel.height).toBeGreaterThan(0);
+  expect(panel.y + panel.height / 2).toBe(title.y);
 });
 
 function tenPixelsPerCharacter(text: string): number {

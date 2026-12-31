@@ -1,10 +1,11 @@
+import { highlights } from "./domain/highlight.ts";
 import type { Layout, PlacedNode, Size } from "./domain/layout.ts";
 import {
-  edgeGap,
   fitTitle,
+  fullTitleRoom,
   placeFullTitle,
+  titlePanel,
   titlePanelBorder,
-  titlePanelHeight,
 } from "./domain/title.ts";
 
 const colors = {
@@ -27,26 +28,30 @@ export type Scene = {
   pixelRatio: number;
   pointedTabId: number | undefined;
   focusedTabId: number | undefined;
+  windowHasFocus: boolean;
 };
 
 export function draw(pen: CanvasRenderingContext2D, scene: Scene): void {
-  const { layout, size, pixelRatio, pointedTabId, focusedTabId } = scene;
+  const { layout, size, pixelRatio } = scene;
   pen.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
   pen.clearRect(0, 0, size.width, size.height);
   pen.font = titleFont;
   pen.textBaseline = "middle";
   pen.lineJoin = "round";
 
-  const highlighted = layout.nodes.filter(
-    ({ tabId }) => tabId === pointedTabId || tabId === focusedTabId,
+  const highlighted = highlights(
+    layout.nodes,
+    scene.pointedTabId,
+    scene.focusedTabId,
+    scene.windowHasFocus,
   );
   for (const node of layout.nodes) drawNode(pen, node, layout);
-  for (const node of highlighted) {
+  for (const { node, glow, ring } of highlighted) {
     if (cutTitle(pen, node) !== node.title) {
       drawFullTitle(pen, node, layout, size);
     }
-    if (node.tabId === pointedTabId) drawGlow(pen, node, layout.radius);
-    if (node.tabId === focusedTabId) drawRing(pen, node, layout.radius);
+    if (glow) drawGlow(pen, node, layout.radius);
+    if (ring) drawRing(pen, node, layout.radius);
   }
 }
 
@@ -70,26 +75,21 @@ function drawFullTitle(
   layout: Layout,
   size: Size,
 ): void {
-  const title = fitTitle(node.title, size.width - edgeGap * 4, (text) =>
+  const title = fitTitle(node.title, fullTitleRoom(size), (text) =>
     textWidth(pen, text),
   );
   const width = textWidth(pen, title);
-  const { x, y } = placeFullTitle(node, width, layout, size);
+  const place = placeFullTitle(node, width, layout, size);
+  const panel = titlePanel(place, width);
 
   pen.fillStyle = colors.titlePanel;
   pen.strokeStyle = colors.titlePanelEdge;
   pen.lineWidth = titlePanelBorder;
   pen.beginPath();
-  pen.roundRect(
-    x - edgeGap,
-    y - titlePanelHeight / 2,
-    width + edgeGap * 2,
-    titlePanelHeight,
-    6,
-  );
+  pen.roundRect(panel.x, panel.y, panel.width, panel.height, 6);
   pen.fill();
   pen.stroke();
-  drawTitle(pen, title, x, y);
+  drawTitle(pen, title, place.x, place.y);
 }
 
 function drawTitle(
