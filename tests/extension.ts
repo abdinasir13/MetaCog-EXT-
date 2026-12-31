@@ -13,6 +13,7 @@ type Drawing = { circles: Circle[]; titles: Title[]; drawnAtMs: number };
 
 type PenMethods = {
   clearRect: (x: number, y: number, width: number, height: number) => void;
+  beginPath: () => void;
   arc: (x: number, y: number, radius: number, from: number, to: number) => void;
   fill: () => void;
   fillText: (text: string, x: number, y: number) => void;
@@ -72,14 +73,29 @@ export function pageTitled(title: string): string {
   return `data:text/html,<title>${title}</title>`;
 }
 
-export async function drawnTitles(page: Page): Promise<string[]> {
-  const drawing = await page.evaluate(() => globalThis.latestDrawing);
-  return (drawing?.titles ?? []).map(({ text }) => text).sort();
-}
-
-export async function drawnNodeCount(page: Page): Promise<number> {
-  const drawing = await page.evaluate(() => globalThis.latestDrawing);
-  return (drawing?.circles ?? []).filter(({ filled }) => filled).length;
+export async function openTabs(
+  page: Page,
+  {
+    thisWindow = [],
+    otherWindow = [],
+  }: {
+    thisWindow?: string[];
+    otherWindow?: string[];
+  },
+): Promise<void> {
+  await page.evaluate(
+    async ({ here, elsewhere }) => {
+      const { id } = await chrome.windows.getCurrent();
+      for (const url of here) await chrome.tabs.create({ url, active: false });
+      if (elsewhere.length === 0) return;
+      await chrome.windows.create({ url: elsewhere, focused: false });
+      if (id !== undefined) await chrome.windows.update(id, { focused: true });
+    },
+    {
+      here: thisWindow.map(pageTitled),
+      elsewhere: otherWindow.map(pageTitled),
+    },
+  );
 }
 
 function recordOutsideRequests(context: BrowserContext): string[] {
@@ -96,11 +112,13 @@ export function recordDrawing(): void {
   const pen: PenMethods = CanvasRenderingContext2D.prototype;
   const original = {
     clearRect: pen.clearRect,
+    beginPath: pen.beginPath,
     arc: pen.arc,
     fill: pen.fill,
     fillText: pen.fillText,
   };
   let drawing: Drawing = { circles: [], titles: [], drawnAtMs: 0 };
+  let circleInPath: Circle | undefined;
 
   pen.clearRect = function (...area) {
     drawing = { circles: [], titles: [], drawnAtMs: 0 };
@@ -111,19 +129,25 @@ export function recordDrawing(): void {
       globalThis.latestDrawing = current;
     });
   };
+  pen.beginPath = function () {
+    circleInPath = undefined;
+    original.beginPath.call(this);
+  };
   pen.arc = function (...arc) {
     const [x, y, radius] = arc;
-    drawing.circles.push({ x, y, radius, filled: false });
+    circleInPath = { x, y, radius, filled: false };
+    drawing.circles.push(circleInPath);
     original.arc.apply(this, arc);
   };
   pen.fill = function () {
-    const circle = drawing.circles.at(-1);
-    if (circle) circle.filled = true;
+    if (circleInPath) circleInPath.filled = true;
     original.fill.call(this);
   };
   pen.fillText = function (text, x, y) {
     drawing.titles.push({ x, y, text });
     original.fillText.call(this, text, x, y);
   };
-  dispatchEvent(new Event("resize"));
+
+  const requestRedraw = () => dispatchEvent(new Event("resize"));
+  requestRedraw();
 }
