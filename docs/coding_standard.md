@@ -19,7 +19,7 @@ Prettier decides formatting and ESLint decides lint questions, so neither is rep
 
 ## Structure
 
-- **Keep rules separate from the browser.** Closing, keeping, fading, scoring, and building the graph are plain functions. They take data in, return data, and never call `chrome.*`.
+- **Keep rules separate from the browser.** Rules live in `src/domain/`. They take data in, return data, and never use Chrome, the page, the clock, storage, or the network. Lint enforces this.
 - **Pass the time in.** Rules take the current time as an argument and never read the clock, so tests can simulate 24 hours.
 - **Keep `chrome.*` calls in one thin layer.** This makes the rules testable and the later Electron version easier.
 - **Keep all network calls in the cloud mode code.** Nothing else in the extension makes requests.
