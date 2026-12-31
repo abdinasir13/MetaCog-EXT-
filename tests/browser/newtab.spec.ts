@@ -537,7 +537,7 @@ test("each arrow key moves focus in its own direction", async ({ metacog }) => {
   await metacog.keyboard.press("ArrowLeft");
   expect((await focusedTitle()).x).toBeLessThan(nearLeft.x);
 
-  await metacog.setViewportSize({ width: 260, height: 600 });
+  await metacog.setViewportSize({ width: 170, height: 600 });
   await expect
     .poll(async () => new Set((await drawnTitles()).map(({ x }) => x)).size)
     .toBe(1);
