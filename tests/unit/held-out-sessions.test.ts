@@ -5,6 +5,7 @@ import { parseSession } from "../../src/session.ts";
 
 const folder = new URL("../held-out-sessions/", import.meta.url);
 const sessionFiles = readdirSync(folder);
+const tuningFolder = new URL("../sessions/tuning/", import.meta.url);
 const publicSites = [
   "calendar.google.com",
   "docs.google.com",
@@ -70,6 +71,23 @@ test.each(sessionFiles)("%s uses only English letters", (file) => {
   expect(otherLetters).toEqual([]);
 });
 
+test("no page address or real task is in both the held-out and tuning sessions", () => {
+  const tuningPages = readdirSync(tuningFolder).flatMap((file) =>
+    pagesIn(file, tuningFolder),
+  );
+  const tuningAddresses = new Set(tuningPages.map(({ address }) => address));
+  const tuningTasks = new Set(tuningPages.map(({ realTask }) => realTask));
+  const inBothSets = sessionFiles
+    .flatMap((file) => pagesIn(file))
+    .filter(
+      ({ address, realTask }) =>
+        tuningAddresses.has(address) || tuningTasks.has(realTask),
+    );
+
+  expect(tuningPages).not.toEqual([]);
+  expect(inBothSets).toEqual([]);
+});
+
 test("only this test names the held-out sessions folder, which keeps it out of tuning", () => {
   const files = execFileSync(
     "git",
@@ -92,6 +110,6 @@ test("only this test names the held-out sessions folder, which keeps it out of t
   ]);
 });
 
-function pagesIn(file: string) {
-  return parseSession(readFileSync(new URL(file, folder), "utf8"));
+function pagesIn(file: string, from = folder) {
+  return parseSession(readFileSync(new URL(file, from), "utf8"));
 }
