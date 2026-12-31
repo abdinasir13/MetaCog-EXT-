@@ -19,6 +19,7 @@ The spec wins over every other file. If anything contradicts it, say so and ask.
 | Path | Holds |
 |---|---|
 | `src/` | The extension's code |
+| `src/domain/` | The rules. Lint keeps them from using Chrome, the page, the clock, storage, or the network |
 | `public/manifest.json` | Permissions and security policy. Copied into `dist/` unchanged |
 | `tests/unit/` | Vitest tests. Only `*.test.ts` files in here run |
 | `tests/browser/` | Playwright tests of the built extension |
