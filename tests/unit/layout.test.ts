@@ -1,34 +1,21 @@
 import * as fc from "fast-check";
 import { expect, test } from "vitest";
 import {
-  gridFor,
   layOut,
   nodeAt,
   resizeLayout,
-  spreadOut,
-  toGrid,
-  toScreen,
   updateLayout,
-  type PlacedNode,
 } from "../../src/layout.ts";
 
-const screen = { width: 1366, height: 650 };
-const rounding = 1e-6;
-const nodes = (count: number) =>
-  Array.from({ length: count }, (_, tabId) => ({
-    tabId,
-    title: `Page ${String(tabId)}`,
-  }));
-const sizes = fc.record({
-  width: fc.integer({ min: 300, max: 2600 }),
-  height: fc.integer({ min: 200, max: 1400 }),
-});
-
 test("no tabs give an empty layout", () => {
+  const screen = { width: 1366, height: 650 };
+
   expect(layOut([], [], screen).nodes).toEqual([]);
 });
 
 test("one tab is placed inside the graph", () => {
+  const screen = { width: 1366, height: 650 };
+
   const [node] = layOut(nodes(1), [], screen).nodes;
 
   expect(node.x).toBeGreaterThan(0);
@@ -38,34 +25,50 @@ test("one tab is placed inside the graph", () => {
 });
 
 test("every node is whole, inside the graph, and apart from the others", async () => {
-  await fc.assert(
-    fc.property(fc.integer({ min: 0, max: 60 }), sizes, (count, size) => {
-      const layout = layOut(nodes(count), [], size);
+  const rounding = 1e-6;
+  const anySize = fc.record({
+    width: fc.integer({ min: 300, max: 2600 }),
+    height: fc.integer({ min: 200, max: 1400 }),
+  });
 
-      expect(layout.nodes).toHaveLength(count);
-      for (const node of layout.nodes) {
-        expect(node.x).toBeGreaterThanOrEqual(layout.radius - rounding);
-        expect(node.x).toBeLessThanOrEqual(
-          size.width - layout.radius + rounding,
-        );
-        expect(node.y).toBeGreaterThanOrEqual(layout.radius - rounding);
-        expect(node.y).toBeLessThanOrEqual(
-          size.height - layout.radius + rounding,
-        );
+  await fc.assert(
+    fc.property(fc.integer({ min: 0, max: 60 }), anySize, (count, size) => {
+      const { nodes: placed, radius } = layOut(nodes(count), [], size);
+
+      expect(placed).toHaveLength(count);
+      for (const { x, y } of placed) {
+        expect(x).toBeGreaterThanOrEqual(radius - rounding);
+        expect(x).toBeLessThanOrEqual(size.width - radius + rounding);
+        expect(y).toBeGreaterThanOrEqual(radius - rounding);
+        expect(y).toBeLessThanOrEqual(size.height - radius + rounding);
       }
-      expect(overlappingPairs(layout.nodes, layout.radius)).toEqual([]);
+      const overlapping = placed.filter((node, index) =>
+        placed
+          .slice(index + 1)
+          .some(({ x, y }) => Math.hypot(node.x - x, node.y - y) < radius * 2),
+      );
+      expect(overlapping).toEqual([]);
     }),
     { numRuns: 50 },
   );
 });
 
 test("300 nodes don't overlap on the reference computer's screen", () => {
-  const layout = layOut(nodes(300), [], screen);
+  const screen = { width: 1366, height: 650 };
 
-  expect(overlappingPairs(layout.nodes, layout.radius)).toEqual([]);
+  const { nodes: placed, radius } = layOut(nodes(300), [], screen);
+
+  const overlapping = placed.filter((node, index) =>
+    placed
+      .slice(index + 1)
+      .some(({ x, y }) => Math.hypot(node.x - x, node.y - y) < radius * 2),
+  );
+  expect(overlapping).toEqual([]);
 });
 
 test("a title never runs into another node or past the edge", () => {
+  const screen = { width: 1366, height: 650 };
+
   const layout = layOut(nodes(300), [], screen);
 
   for (const node of layout.nodes) {
@@ -83,9 +86,11 @@ test("a title never runs into another node or past the edge", () => {
 });
 
 test("the edge leaves room for the ring around a node", () => {
-  const layout = layOut(nodes(300), [], screen);
-  const ringRadius = layout.radius + 4;
+  const screen = { width: 1366, height: 650 };
 
+  const layout = layOut(nodes(300), [], screen);
+
+  const ringRadius = layout.radius + 4;
   for (const { x, y } of layout.nodes) {
     expect(x).toBeGreaterThan(ringRadius);
     expect(y).toBeGreaterThan(ringRadius);
@@ -95,14 +100,18 @@ test("the edge leaves room for the ring around a node", () => {
 });
 
 test("the same tabs always get the same layout", () => {
+  const screen = { width: 1366, height: 650 };
+
   expect(layOut(nodes(40), [], screen)).toEqual(layOut(nodes(40), [], screen));
 });
 
 test("opening or closing one tab barely moves the others", () => {
+  const screen = { width: 1366, height: 650 };
   const before = layOut(nodes(20), [], screen).nodes;
 
   for (const count of [19, 21]) {
     const after = layOut(nodes(count), before, screen).nodes;
+
     for (const node of after.filter(({ tabId }) => tabId < 19)) {
       const old = before[node.tabId];
       expect(Math.hypot(node.x - old.x, node.y - old.y)).toBeLessThan(40);
@@ -111,6 +120,7 @@ test("opening or closing one tab barely moves the others", () => {
 });
 
 test("a new title changes no positions", () => {
+  const screen = { width: 1366, height: 650 };
   const before = layOut(nodes(20), [], screen);
   const renamed = nodes(20).map((node) => ({ ...node, title: "Renamed" }));
 
@@ -121,94 +131,114 @@ test("a new title changes no positions", () => {
 });
 
 test("replacing a tab with another gives the new one a place", () => {
-  const before = layOut(nodes(2), [], screen);
-  const after = updateLayout(
-    before,
-    [nodes(2)[0], { tabId: 9, title: "New" }],
-    screen,
-  );
+  const screen = { width: 1366, height: 650 };
+  const kept = { tabId: 0, title: "Kept" };
+  const closed = { tabId: 1, title: "Closed" };
+  const opened = { tabId: 9, title: "Opened" };
+  const before = layOut([kept, closed], [], screen);
+
+  const after = updateLayout(before, [kept, opened], screen);
 
   expect(after.nodes.map(({ tabId }) => tabId)).toEqual([0, 9]);
 });
 
-test("a few tabs get the largest cells and nodes", () => {
-  const { cell, radius } = gridFor(5, screen);
+test("a few tabs get larger nodes than 300 tabs", () => {
+  const screen = { width: 1366, height: 650 };
 
-  expect(cell.width).toBeCloseTo(240);
-  expect(cell.height).toBeCloseTo(40);
-  expect(radius).toBe(7.7);
+  const few = layOut(nodes(5), [], screen);
+  const many = layOut(nodes(300), [], screen);
+
+  expect(few.radius).toBeGreaterThan(many.radius);
 });
 
-test("300 tabs get smaller cells that leave 30% of the graph free", () => {
-  const { cell, radius, columns, rows } = gridFor(300, screen);
+test("a few tabs stay near the center, and 300 tabs use the whole graph", () => {
+  const screen = { width: 1366, height: 650 };
 
-  expect(300 / (columns * rows)).toBeCloseTo(0.7);
-  expect(cell.width / cell.height).toBeCloseTo(6);
-  expect(radius).toBeCloseTo(cell.height * 0.3);
+  const few = layOut(nodes(5), [], screen).nodes;
+  const many = layOut(nodes(300), [], screen).nodes;
+
+  for (const { x, y } of few) {
+    expect(Math.abs(x - screen.width / 2)).toBeLessThan(screen.width / 4);
+    expect(Math.abs(y - screen.height / 2)).toBeLessThan(screen.height / 4);
+  }
+  for (const [at, length] of [
+    [many.map(({ x }) => x), screen.width],
+    [many.map(({ y }) => y), screen.height],
+  ] as const) {
+    expect(Math.min(...at)).toBeLessThan(length / 10);
+    expect(Math.max(...at)).toBeGreaterThan(length * 0.8);
+  }
 });
 
-test("nodes never get smaller than a radius of 3", () => {
-  expect(gridFor(3000, screen).radius).toBe(3);
+test("300 tabs in a small window still get nodes at least 6 pixels wide", () => {
+  const { radius } = layOut(nodes(300), [], { width: 400, height: 200 });
+
+  expect(radius * 2).toBeGreaterThanOrEqual(6);
 });
 
-test("a graph smaller than its margins still has a whole cell", () => {
-  const { cell, columns, rows } = gridFor(1, { width: 1, height: 1 });
+test("a graph too small to show anything still gives its node a place", () => {
+  const [node] = layOut(nodes(1), [], { width: 1, height: 1 }).nodes;
 
-  expect(cell.width).toBeGreaterThan(0);
-  expect(cell.height).toBeGreaterThan(0);
-  expect(columns).toBeGreaterThanOrEqual(1);
-  expect(rows).toBeGreaterThanOrEqual(1);
-});
-
-test("the middle of the first cell puts its node against the margins", () => {
-  const grid = gridFor(300, screen);
-  const node = toScreen(grid, { x: 0.5, y: 0.5 });
-
-  expect(node.x).toBeCloseTo(12 + grid.radius);
-  expect(node.y).toBeCloseTo(12 + grid.cell.height / 2);
-});
-
-test("a point moved to the grid and back is unchanged", () => {
-  const grid = gridFor(300, screen);
-  const back = toScreen(grid, toGrid(grid, { x: 321, y: 123 }));
-
-  expect(back.x).toBeCloseTo(321);
-  expect(back.y).toBeCloseTo(123);
+  expect(node.x).not.toBeNaN();
+  expect(node.y).not.toBeNaN();
 });
 
 test("nodes in the same place are spread apart", () => {
-  const place = { x: 5, y: 5 };
-  const [a, b] = spreadOut([place, place], { columns: 10, rows: 10 });
+  const before = [
+    { tabId: 0, x: 600, y: 300 },
+    { tabId: 1, x: 600, y: 300 },
+  ];
 
-  expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(0.8);
+  const layout = layOut(nodes(2), before, { width: 1366, height: 650 });
+
+  const [a, b] = layout.nodes;
+  expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(layout.radius * 2);
 });
 
 test("nodes already apart stay where they are", () => {
-  const places = [
-    { x: 2, y: 2 },
-    { x: 7, y: 6 },
+  const before = [
+    { tabId: 0, x: 300, y: 200 },
+    { tabId: 1, x: 900, y: 450 },
   ];
 
-  expect(spreadOut(places, { columns: 10, rows: 10 })).toEqual(places);
+  const { nodes: after } = layOut(nodes(2), before, {
+    width: 1366,
+    height: 650,
+  });
+
+  expect(after[0].x).toBeCloseTo(300);
+  expect(after[0].y).toBeCloseTo(200);
+  expect(after[1].x).toBeCloseTo(900);
+  expect(after[1].y).toBeCloseTo(450);
 });
 
-test("a node outside the grid is brought to its nearest cell", () => {
-  const places = [
-    { x: -4, y: 30 },
-    { x: 30, y: -4 },
+test("a node outside the graph is brought just inside its nearest edges", () => {
+  const screen = { width: 1366, height: 650 };
+  const before = [
+    { tabId: 0, x: -500, y: 5000 },
+    { tabId: 1, x: 5000, y: -500 },
   ];
 
-  expect(spreadOut(places, { columns: 10, rows: 8 })).toEqual([
-    { x: 0.5, y: 7.5 },
-    { x: 9.5, y: 0.5 },
-  ]);
+  const { nodes: after, radius } = layOut(nodes(2), before, screen);
+
+  const [bottomLeft, topRight] = after;
+  expect(bottomLeft.x).toBeGreaterThan(radius);
+  expect(bottomLeft.x).toBeLessThan(50);
+  expect(bottomLeft.y).toBeGreaterThan(screen.height - 50);
+  expect(bottomLeft.y).toBeLessThan(screen.height - radius);
+  expect(topRight.x).toBeGreaterThan(screen.width / 2);
+  expect(topRight.x).toBeLessThan(screen.width - radius);
+  expect(topRight.y).toBeGreaterThan(radius);
+  expect(topRight.y).toBeLessThan(50);
 });
 
 test.each([
   ["smaller", { width: 1000, height: 400 }],
   ["larger", { width: 2600, height: 1300 }],
 ])("a %s graph keeps each node in the same part of it", (_change, size) => {
+  const screen = { width: 1366, height: 650 };
   const before = layOut(nodes(5), [], screen);
+
   const after = resizeLayout(before, nodes(5), screen, size);
 
   for (const [index, node] of after.nodes.entries()) {
@@ -221,42 +251,36 @@ test.each([
 
 test("the first size of an empty graph gives an empty layout", () => {
   const empty = layOut([], [], { width: 1, height: 1 });
+  const noSize = { width: 0, height: 0 };
+  const screen = { width: 1366, height: 650 };
 
-  expect(
-    resizeLayout(empty, [], { width: 0, height: 0 }, screen).nodes,
-  ).toEqual([]);
+  expect(resizeLayout(empty, [], noSize, screen).nodes).toEqual([]);
 });
 
 test("a point on a node or its title finds that node", () => {
-  const layout = layOut(nodes(30), [], screen);
+  const layout = layOut(nodes(30), [], { width: 1366, height: 650 });
 
   for (const node of layout.nodes) {
+    const onTitle = { x: node.x + layout.titleOffset + 5, y: node.y };
+
     expect(nodeAt(layout, { x: node.x, y: node.y })).toBe(node);
-    expect(
-      nodeAt(layout, { x: node.x + layout.titleOffset + 5, y: node.y }),
-    ).toBe(node);
+    expect(nodeAt(layout, onTitle)).toBe(node);
   }
 });
 
 test("a point away from every node finds nothing", () => {
-  expect(nodeAt(layOut(nodes(1), [], screen), { x: 0, y: 0 })).toBeUndefined();
-});
+  const layout = layOut(nodes(1), [], { width: 1366, height: 650 });
 
-const placed = (tabId: number, y: number) => ({
-  tabId,
-  title: `Page ${String(tabId)}`,
-  x: 100,
-  y,
-  titleWidth: 50,
+  expect(nodeAt(layout, { x: 0, y: 0 })).toBeUndefined();
 });
 
 test.each([
-  ["small", 5, 92, 161, 92, 108],
-  ["large", 10, 90, 166, 90, 110],
+  { size: "small", radius: 5, left: 92, right: 161, top: 92, bottom: 108 },
+  { size: "large", radius: 10, left: 90, right: 166, top: 90, bottom: 110 },
 ])(
-  "a %s node is found up to the edges of its circle and title, and no further",
-  (_size, radius, left, right, top, bottom) => {
-    const node = placed(1, 100);
+  "a $size node is found up to the edges of its circle and title, and no further",
+  ({ radius, left, right, top, bottom }) => {
+    const node = { tabId: 1, title: "Trains", x: 100, y: 100, titleWidth: 50 };
     const layout = {
       nodes: [node],
       radius,
@@ -280,8 +304,8 @@ test.each([
 );
 
 test("where two nodes overlap, the one closest in height is found", () => {
-  const upper = placed(1, 100);
-  const lower = placed(2, 110);
+  const upper = { tabId: 1, title: "Upper", x: 100, y: 100, titleWidth: 50 };
+  const lower = { tabId: 2, title: "Lower", x: 100, y: 110, titleWidth: 50 };
 
   for (const nodes of [
     [upper, lower],
@@ -293,13 +317,9 @@ test("where two nodes overlap, the one closest in height is found", () => {
   }
 });
 
-function overlappingPairs(placed: readonly PlacedNode[], radius: number) {
-  return placed.flatMap((node, index) =>
-    placed
-      .slice(index + 1)
-      .filter(
-        (other) => Math.hypot(node.x - other.x, node.y - other.y) < radius * 2,
-      )
-      .map((other) => [node, other]),
-  );
+function nodes(count: number) {
+  return Array.from({ length: count }, (_, tabId) => ({
+    tabId,
+    title: `Page ${String(tabId)}`,
+  }));
 }

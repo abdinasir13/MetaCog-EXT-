@@ -1,36 +1,21 @@
 import { expect, test } from "vitest";
 import { parseSession } from "../../src/session.ts";
 
-const typed = {
-  title: "Vienna guide",
-  address: "https://guide.example/vienna",
-  realTask: "Vienna trip",
-  opened: "typed",
-};
-const searched = {
-  title: "night train - Search",
-  address: "https://search.example/?q=night+train",
-  realTask: "Vienna trip",
-  opened: "searched",
-};
-const linked = {
-  title: "Night trains",
-  address: "https://rail.example/night",
-  realTask: "Vienna trip",
-  opened: "link",
-  fromPage: 2,
-};
-
 test("a session gives its pages in order, with how each was opened", () => {
-  const pages = [typed, searched, linked, { ...linked, fromPage: 1 }];
+  const pages = [
+    page({ title: "Vienna guide", opened: "typed" }),
+    page({ title: "night train - Search", opened: "searched" }),
+    page({ title: "Night trains", opened: "link", fromPage: 2 }),
+    page({ title: "Vienna hotels", opened: "link", fromPage: 1 }),
+  ];
 
   expect(parseSession(sessionText(pages))).toEqual(pages);
 });
 
 test("a page may have an empty title", () => {
-  const page = { ...typed, title: "" };
+  const untitled = page({ title: "" });
 
-  expect(parseSession(sessionText([page]))).toEqual([page]);
+  expect(parseSession(sessionText([untitled]))).toEqual([untitled]);
 });
 
 test.each([
@@ -56,18 +41,19 @@ test.each([
     'can only have "title", "address", "realTask", "opened", and "fromPage"',
   ],
 ])("a page whose %s is %j is rejected", (field, value, problem) => {
-  const pages = [typed, searched, { ...linked, [field]: value }, typed];
+  const thirdPage = page({ opened: "link", fromPage: 2, [field]: value });
+  const text = sessionText([page({}), page({}), thirdPage, page({})]);
 
-  expect(errorFrom(sessionText(pages))).toBe(`Page 3: ${problem}`);
+  expect(() => parseSession(text)).toThrow(new Error(`Page 3: ${problem}`));
 });
 
-test.each([typed, searched])(
+test.each([{ opened: "typed" }, { opened: "searched" }])(
   "a $opened page that names a page it came from is rejected",
-  (page) => {
-    const pages = [typed, { ...page, fromPage: 1 }];
+  ({ opened }) => {
+    const text = sessionText([page({}), page({ opened, fromPage: 1 })]);
 
-    expect(errorFrom(sessionText(pages))).toBe(
-      'Page 2: only a page opened by a link can have "fromPage"',
+    expect(() => parseSession(text)).toThrow(
+      new Error('Page 2: only a page opened by a link can have "fromPage"'),
     );
   },
 );
@@ -75,26 +61,30 @@ test.each([typed, searched])(
 test.each(["Night trains", "7", "null", "[]", ""])(
   "a line that is %j instead of a page is rejected without repeating it",
   (line) => {
-    const text = [JSON.stringify(typed), line, JSON.stringify(typed)].join(
-      "\n",
-    );
+    const text = `${sessionText([page({})])}${line}\n${sessionText([page({})])}`;
 
-    expect(errorFrom(text)).toBe("Page 2: must be one JSON object on one line");
+    expect(() => parseSession(text)).toThrow(
+      new Error("Page 2: must be one JSON object on one line"),
+    );
   },
 );
 
 test.each(["", "\n"])("a session that is only %j is rejected", (text) => {
-  expect(errorFrom(text)).toBe("The session has no pages");
+  expect(() => parseSession(text)).toThrow(
+    new Error("The session has no pages"),
+  );
 });
+
+function page(fields: object): object {
+  return {
+    title: "Night trains",
+    address: "https://rail.example/night",
+    realTask: "Vienna trip",
+    opened: "typed",
+    ...fields,
+  };
+}
 
 function sessionText(pages: readonly object[]): string {
   return pages.map((page) => `${JSON.stringify(page)}\n`).join("");
-}
-
-function errorFrom(text: string): unknown {
-  try {
-    return parseSession(text);
-  } catch (error) {
-    return error instanceof Error ? error.message : error;
-  }
 }

@@ -63,6 +63,11 @@ Chrome can stop the background code at any moment.
 | Speed and memory | On-demand tests on the reference computer |
 
 - Name a test after the behavior: "a tab closed by the user is gone at 24 hours".
+- Test behavior, not implementation. Don't call a function that's exported only for tests, and don't copy numbers that are hidden in the code.
+- Act and assert in the test itself. A helper never calls the code being tested and never checks a result.
+- Make each test a complete specification. Everything needed to understand the rule is inside it, including the values that matter.
+- Use helper functions only to build test objects faster. The test passes in the values that matter, and the helper fills in the rest.
+- The one exception is the automatic check after every browser test that MetaCog contacted no other site and wasn't turned off.
 - Start a bug fix with a test that fails.
 - Test boundaries: just before and exactly at 24 hours, no tabs, one tab, 300 tabs.
 - Use a simulated clock. Never wait for real time to pass.
