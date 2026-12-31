@@ -1,5 +1,11 @@
+import { setImmediate as settle } from "node:timers/promises";
 import { expect, test } from "vitest";
 import { oneAtATime, oncePerFrame } from "../../src/scheduling.ts";
+
+const events = ["request", "finish", "fail", "pause"] as const;
+type Event = (typeof events)[number];
+const failedRun = new Error("No tabs");
+const everySequence = sequencesUpTo(6);
 
 test("calls made during a run cause exactly one more run after it", async () => {
   const runs: PromiseWithResolvers<undefined>[] = [];
@@ -72,6 +78,36 @@ test("calls made during a failed run cause exactly one more run after it", async
   runs[2].resolve(undefined);
 });
 
+test("in every sequence of up to 6 events, two runs are never in progress at once", async () => {
+  const overlapping: string[] = [];
+
+  const unexpected = await errorsBesidesFailedRuns(async () => {
+    for (const sequence of everySequence) {
+      const { mostAtOnce } = await play(sequence);
+      if (mostAtOnce > 1) overlapping.push(sequence.join(", "));
+    }
+  });
+
+  expect(everySequence).toHaveLength(5460);
+  expect(overlapping).toEqual([]);
+  expect(unexpected).toEqual([]);
+});
+
+test("in every sequence of up to 6 events, a run starts after every request", async () => {
+  const lost: string[] = [];
+
+  const unexpected = await errorsBesidesFailedRuns(async () => {
+    for (const sequence of everySequence) {
+      const { everyRequestRan } = await play(sequence);
+      if (!everyRequestRan) lost.push(sequence.join(", "));
+    }
+  });
+
+  expect(everySequence).toHaveLength(5460);
+  expect(lost).toEqual([]);
+  expect(unexpected).toEqual([]);
+});
+
 test("many requests in one frame run once, when the frame comes", () => {
   const { frames, requestFrame } = heldFrames();
   let runCount = 0;
@@ -122,4 +158,71 @@ function heldFrames() {
     frames.push(callback);
   };
   return { frames, requestFrame };
+}
+
+function sequencesUpTo(length: number): Event[][] {
+  if (length === 0) return [];
+  const shorter = sequencesUpTo(length - 1);
+  return [
+    ...events.map((event) => [event]),
+    ...shorter.flatMap((sequence) =>
+      events.map((event) => [...sequence, event]),
+    ),
+  ];
+}
+
+async function play(sequence: readonly Event[]) {
+  const unfinished: PromiseWithResolvers<undefined>[] = [];
+  const runsBeforeRequest: number[] = [];
+  let runCount = 0;
+  let mostAtOnce = 0;
+  const request = oneAtATime(() => {
+    const run = Promise.withResolvers<undefined>();
+    unfinished.push(run);
+    runCount += 1;
+    mostAtOnce = Math.max(mostAtOnce, unfinished.length);
+    return run.promise;
+  });
+
+  for (const event of sequence) {
+    switch (event) {
+      case "request":
+        runsBeforeRequest.push(runCount);
+        void request();
+        break;
+      case "finish":
+        unfinished.shift()?.resolve(undefined);
+        break;
+      case "fail":
+        unfinished.shift()?.reject(failedRun);
+        break;
+      case "pause":
+        await settle();
+    }
+  }
+
+  await settle();
+  while (unfinished.length > 0) {
+    unfinished.shift()?.resolve(undefined);
+    await settle();
+  }
+  const everyRequestRan = runsBeforeRequest.every((count) => runCount > count);
+  return { mostAtOnce, everyRequestRan };
+}
+
+async function errorsBesidesFailedRuns(action: () => Promise<void>) {
+  const errors: unknown[] = [];
+  const collect = (error: unknown) => {
+    if (error !== failedRun) errors.push(error);
+  };
+  const usual = process.listeners("unhandledRejection");
+  process.removeAllListeners("unhandledRejection");
+  process.on("unhandledRejection", collect);
+  try {
+    await action();
+  } finally {
+    process.off("unhandledRejection", collect);
+    for (const listener of usual) process.on("unhandledRejection", listener);
+  }
+  return errors;
 }

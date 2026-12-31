@@ -26,8 +26,8 @@ Each row is a claim that is either true or false. Measures, such as the accuracy
 
 - **Why it matters:** two reads of the open tabs at once could show an old list over a new one.
 - **Assumes:** nothing extra.
-- **Tests today:** two examples, with requests during a run and during a failed one. Nothing random.
-- **Tried:** all 5,460 sequences of up to 6 events (a request, a run finishing, a run failing, or a pause), plus a run that requests itself.
+- **Tests today:** all 5,460 sequences of up to 6 events (a request, a run finishing, a run failing, or a pause), and two examples, with requests during a run and during a failed one.
+- **Tried:** the same sequences, plus a run that requests itself.
 
 ### 2. No missing tabs
 
@@ -47,7 +47,7 @@ Each row is a claim that is either true or false. Measures, such as the accuracy
 
 - **Why it matters:** a title that's too wide would cover other nodes.
 - **Assumes:** the width isn't negative, empty text has no width, and the same text always measures the same.
-- **Tests today:** five examples. Nothing random.
+- **Tests today:** 1,000 random titles of up to 600 characters, with random spaces and text widths that don't grow with the text, and five examples.
 - **Tried:** 40,000 cases, half of them with random widths that didn't grow with the text.
 - **Not claimed:** that the result is the *longest* title that fits. That also needs longer text to never be narrower.
 - **Also seen:** a title over 500 characters is cut there without an ellipsis, which can split an emoji. It only shows if 500 characters fit in the space.
@@ -83,7 +83,7 @@ These also held in every case tried, but no proof is planned. `accuracy.ts`, `gr
 
 - **Why it matters:** a lost request leaves the graph out of date until the next tab change.
 - **Assumes:** every run finishes or fails. If one never ends, every later request waits forever.
-- **Tests today:** three examples, with requests during a run, during a failed run, and after one. Nothing random.
+- **Tests today:** the same sequences as "No overlap", and three examples, with requests during a run, during a failed run, and after one.
 - **Tried:** the same sequences as "No overlap". Before pull request 82, 826 of them lost a request.
 
 ### Nodes stay in the grid
