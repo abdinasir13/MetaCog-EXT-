@@ -8,47 +8,54 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
+  changes:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      docs-only: ${{ steps.compare.outputs.docs-only }}
+    steps:
+      - name: Check out (actions/checkout v7.0.1)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 2
+
+      - name: Find out if only docs changed
+        id: compare
+        run: |
+          if git diff --quiet HEAD^1 HEAD -- . ':!*.md' ':!docs/'; then
+            echo "docs-only=true" >> "$GITHUB_OUTPUT"
+          fi
+
   checks:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 5
     steps:
       - name: Check out (actions/checkout v7.0.1)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
-      - name: Install pnpm (pnpm/action-setup v6.1.1)
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
-
-      - name: Install Node (actions/setup-node v7.2.0)
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
-        with:
-          node-version-file: .node-version
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+      - name: Set up pnpm, Node and dependencies
+        uses: ./.github/actions/setup
 
       - name: Check
         run: pnpm run check
 
   browser:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.docs-only != 'true' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 5
     steps:
       - name: Check out (actions/checkout v7.0.1)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
-      - name: Install pnpm (pnpm/action-setup v6.1.1)
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
-
-      - name: Install Node (actions/setup-node v7.2.0)
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
-        with:
-          node-version-file: .node-version
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+      - name: Set up pnpm, Node and dependencies
+        uses: ./.github/actions/setup
 
       - name: Cache Chromium (actions/cache v6.1.0)
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
@@ -57,7 +64,7 @@ jobs:
           key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
 
       - name: Install Chromium
-        run: pnpm exec playwright install --with-deps --no-shell chromium
+        run: pnpm exec playwright install --no-shell chromium
 
       - name: Build
         run: pnpm run build

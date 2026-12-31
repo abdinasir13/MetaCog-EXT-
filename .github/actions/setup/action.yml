@@ -1,0 +1,18 @@
+name: Set up
+description: Install pnpm, Node and the locked dependencies
+
+runs:
+  using: composite
+  steps:
+    - name: Install pnpm (pnpm/action-setup v6.1.1)
+      uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+
+    - name: Install Node (actions/setup-node v7.2.0)
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+      with:
+        node-version-file: .node-version
+        cache: pnpm
+
+    - name: Install dependencies
+      shell: bash
+      run: pnpm install --frozen-lockfile
