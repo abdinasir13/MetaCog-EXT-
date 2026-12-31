@@ -1,14 +1,9 @@
-import type { OpenTab } from "./domain/graph.ts";
+import { toOpenTabs, type OpenTab } from "./domain/graph.ts";
 
 export const graphPage = chrome.runtime.getURL("newtab.html");
 
 export async function listOpenTabs(): Promise<OpenTab[]> {
-  const tabs = await chrome.tabs.query({});
-  return tabs.flatMap(({ id, title, url, pendingUrl }) =>
-    id === undefined
-      ? []
-      : [{ id, title: title ?? "", address: url || (pendingUrl ?? "") }],
-  );
+  return toOpenTabs(await chrome.tabs.query({}));
 }
 
 export function onTabsChanged(listener: () => void): void {

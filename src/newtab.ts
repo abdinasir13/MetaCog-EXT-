@@ -5,17 +5,11 @@ import {
   selectTab,
 } from "./browser-tabs.ts";
 import { draw } from "./drawing.ts";
-import { entryNode, nextNode, type Direction } from "./domain/focus.ts";
+import { nextNode, type Direction } from "./domain/focus.ts";
+import { updateGraph, type GraphState } from "./domain/graph-state.ts";
 import { buildGraph, type TabNode } from "./domain/graph.ts";
 import { listenForInput } from "./input.ts";
-import {
-  layOut,
-  nodeAt,
-  resizeLayout,
-  updateLayout,
-  type Layout,
-  type Size,
-} from "./domain/layout.ts";
+import { layOut, nodeAt, resizeLayout, type Size } from "./domain/layout.ts";
 import { createNodeButtons } from "./node-buttons.ts";
 import { oneAtATime, oncePerFrame } from "./scheduling.ts";
 
@@ -25,14 +19,16 @@ function startGraph(
 ): void {
   const buttons = createNodeButtons(canvas);
   let size: Size = { width: 0, height: 0 };
-  let layout: Layout = layOut([], [], { width: 1, height: 1 });
-  let graph: TabNode[] = [];
+  let state: GraphState = {
+    graph: [],
+    layout: layOut([], [], { width: 1, height: 1 }),
+    entryTabId: undefined,
+  };
   let pointedTabId: number | undefined;
-  let entryTabId: number | undefined;
 
   const requestDraw = oncePerFrame(() => {
     draw(pen, {
-      layout,
+      layout: state.layout,
       size,
       pixelRatio: devicePixelRatio,
       pointedTabId,
@@ -49,24 +45,20 @@ function startGraph(
   }
 
   function showGraph(nodes: TabNode[]): void {
-    if (JSON.stringify(nodes) === JSON.stringify(graph)) return;
-    const previousNodes = layout.nodes;
-    const previousEntry = entryTabId;
     const hadFocus = focusedTabId() !== undefined;
-    graph = nodes;
-    layout = updateLayout(layout, graph, size);
-    entryTabId = entryNode(layout.nodes, previousNodes, previousEntry, size);
-    buttons.update(graph, entryTabId);
-    if (hadFocus && entryTabId !== undefined && entryTabId !== previousEntry) {
-      buttons.focus(entryTabId);
-    }
+    const update = updateGraph(state, nodes, size, hadFocus);
+    if (!update) return;
+    state = update.state;
+    buttons.update(state.graph, state.entryTabId);
+    if (update.tabIdToFocus !== undefined) buttons.focus(update.tabIdToFocus);
     requestDraw();
   }
 
   function resize(): void {
     const newSize = fitCanvas(canvas);
     if (newSize.width !== size.width || newSize.height !== size.height) {
-      layout = resizeLayout(layout, graph, size, newSize);
+      const { layout, graph } = state;
+      state = { ...state, layout: resizeLayout(layout, graph, size, newSize) };
       size = newSize;
     }
     requestDraw();
@@ -80,12 +72,13 @@ function startGraph(
   }
 
   function enter(tabId: number | undefined): void {
-    entryTabId = tabId;
-    buttons.update(graph, entryTabId);
+    state = { ...state, entryTabId: tabId };
+    buttons.update(state.graph, tabId);
     requestDraw();
   }
 
   function moveFocus(direction: Direction): void {
+    const { entryTabId, layout } = state;
     if (entryTabId === undefined) return;
     const { nodes, rowHeight } = layout;
     const tabId = nextNode(nodes, entryTabId, direction, rowHeight);
@@ -93,7 +86,7 @@ function startGraph(
   }
 
   listenForInput(canvas, {
-    tabAt: (at) => nodeAt(layout, at)?.tabId,
+    tabAt: (at) => nodeAt(state.layout, at)?.tabId,
     tabOf: buttons.tabIdOf,
     onPoint: point,
     onSelect: (tabId) => void selectTab(tabId),

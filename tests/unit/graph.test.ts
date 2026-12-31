@@ -1,6 +1,6 @@
 import * as fc from "fast-check";
 import { expect, test } from "vitest";
-import { buildGraph } from "../../src/domain/graph.ts";
+import { buildGraph, toOpenTabs } from "../../src/domain/graph.ts";
 import { failAfterFiveSeconds } from "../time-limit.ts";
 
 test("no tabs give an empty graph", () => {
@@ -58,6 +58,50 @@ test.each(["http://newtab/", "https://newtab/"])(
     ]);
   },
 );
+
+test("a loaded tab keeps its title and address", () => {
+  const tabs = [{ id: 7, title: "Night trains", url: "https://a.test/" }];
+
+  expect(toOpenTabs(tabs)).toEqual([
+    { id: 7, title: "Night trains", address: "https://a.test/" },
+  ]);
+});
+
+test("a tab going to another page keeps the address it still shows", () => {
+  const tabs = [
+    { id: 7, url: "https://a.test/", pendingUrl: "https://b.test/" },
+  ];
+
+  expect(toOpenTabs(tabs)).toEqual([
+    { id: 7, title: "", address: "https://a.test/" },
+  ]);
+});
+
+test.each([{ url: "" }, {}])(
+  "a new tab with %j has the address it is going to",
+  (shown) => {
+    const tabs = [{ id: 7, ...shown, pendingUrl: "https://b.test/" }];
+
+    expect(toOpenTabs(tabs)).toEqual([
+      { id: 7, title: "", address: "https://b.test/" },
+    ]);
+  },
+);
+
+test("a tab with no title or address is still an open tab", () => {
+  expect(toOpenTabs([{ id: 7 }])).toEqual([{ id: 7, title: "", address: "" }]);
+});
+
+test("a tab without an ID is left out, because nothing could select it", () => {
+  const tabs = [
+    { title: "No ID", url: "https://a.test/" },
+    { id: 0, title: "Night trains", url: "https://b.test/" },
+  ];
+
+  expect(toOpenTabs(tabs)).toEqual([
+    { id: 0, title: "Night trains", address: "https://b.test/" },
+  ]);
+});
 
 test("every tab except the extension's own pages gets exactly one titled node", async () => {
   const graphPage = "chrome-extension://metacog/newtab.html";
