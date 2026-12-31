@@ -1,8 +1,8 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vitest";
-import { searchText } from "../../src/search.ts";
-import { parseSession, type SessionPage } from "../../src/session.ts";
+import { searchText } from "../../src/domain/search.ts";
+import { parseSession, type SessionPage } from "../../src/domain/session.ts";
 
 const folder = join(import.meta.dirname, "../sessions/tuning");
 const names = [

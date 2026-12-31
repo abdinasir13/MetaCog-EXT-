@@ -1,6 +1,6 @@
 import * as fc from "fast-check";
 import { expect, test } from "vitest";
-import { accuracy, type ScoredPage } from "../../src/accuracy.ts";
+import { accuracy, type ScoredPage } from "../../src/domain/accuracy.ts";
 import { failAfterFiveSeconds } from "../time-limit.ts";
 
 test("perfect tasks score 100%, whatever they're called", () => {

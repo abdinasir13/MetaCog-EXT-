@@ -1,11 +1,11 @@
-import type { Layout, PlacedNode, Size } from "./layout.ts";
+import type { Layout, PlacedNode, Size } from "./domain/layout.ts";
 import {
   edgeGap,
   fitTitle,
   placeFullTitle,
   titlePanelBorder,
   titlePanelHeight,
-} from "./title.ts";
+} from "./domain/title.ts";
 
 const colors = {
   titlePanel: "#122030",

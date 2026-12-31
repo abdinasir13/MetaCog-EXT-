@@ -5,7 +5,7 @@ import {
   nodeAt,
   resizeLayout,
   updateLayout,
-} from "../../src/layout.ts";
+} from "../../src/domain/layout.ts";
 
 test("no tabs give an empty layout", () => {
   const screen = { width: 1366, height: 650 };

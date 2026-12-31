@@ -1,6 +1,6 @@
 import * as fc from "fast-check";
 import { expect, test } from "vitest";
-import { searchText } from "../../src/search.ts";
+import { searchText } from "../../src/domain/search.ts";
 
 const nightTrains = [
   ["Google", "https://www.google.com/search?q=night+trains&sourceid=chrome"],

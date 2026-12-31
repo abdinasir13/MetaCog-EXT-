@@ -5,8 +5,8 @@ import {
   selectTab,
 } from "./browser-tabs.ts";
 import { draw } from "./drawing.ts";
-import { entryNode, nextNode, type Direction } from "./focus.ts";
-import { buildGraph, type TabNode } from "./graph.ts";
+import { entryNode, nextNode, type Direction } from "./domain/focus.ts";
+import { buildGraph, type TabNode } from "./domain/graph.ts";
 import { listenForInput } from "./input.ts";
 import {
   layOut,
@@ -15,7 +15,7 @@ import {
   updateLayout,
   type Layout,
   type Size,
-} from "./layout.ts";
+} from "./domain/layout.ts";
 import { createNodeButtons } from "./node-buttons.ts";
 import { oneAtATime, oncePerFrame } from "./scheduling.ts";
 

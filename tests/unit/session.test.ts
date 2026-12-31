@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { parseSession } from "../../src/session.ts";
+import { parseSession } from "../../src/domain/session.ts";
 
 test("a session gives its pages in order, with how each was opened", () => {
   const pages = [

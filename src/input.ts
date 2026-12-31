@@ -1,5 +1,5 @@
-import type { Direction } from "./focus.ts";
-import type { Point } from "./layout.ts";
+import type { Direction } from "./domain/focus.ts";
+import type { Point } from "./domain/layout.ts";
 
 export type GraphInput = {
   tabAt: (point: Point) => number | undefined;

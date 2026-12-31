@@ -1,6 +1,6 @@
 import * as fc from "fast-check";
 import { expect, test, vi } from "vitest";
-import { groupTabs, taskForTab } from "../../src/grouping.ts";
+import { groupTabs, taskForTab } from "../../src/domain/grouping.ts";
 import { failAfterFiveSeconds } from "../time-limit.ts";
 
 const randomSession = fc

@@ -1,6 +1,6 @@
 import * as fc from "fast-check";
 import { expect, test } from "vitest";
-import { entryNode, nextNode } from "../../src/focus.ts";
+import { entryNode, nextNode } from "../../src/domain/focus.ts";
 import { failAfterFiveSeconds } from "../time-limit.ts";
 
 test.each([

@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { expect, test } from "vitest";
-import { parseSession } from "../../src/session.ts";
+import { parseSession } from "../../src/domain/session.ts";
 
 const folder = new URL("../held-out-sessions/", import.meta.url);
 const sessionFiles = readdirSync(folder);
