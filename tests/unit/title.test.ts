@@ -26,6 +26,33 @@ test("an emoji is never split in half", () => {
   expect(fitTitle("🚂🚃🚃🚃", 30, measure)).toBe("🚂🚃…");
 });
 
+test("a random title is never wider than its space", async () => {
+  const character = fc.oneof(
+    fc.constant(" "),
+    fc.string({ unit: "grapheme", minLength: 1, maxLength: 1 }),
+  );
+
+  await fc.assert(
+    fc.property(
+      fc.string({ unit: character, maxLength: 600 }),
+      fc.nat({ max: 1000 }),
+      fc.func(fc.nat({ max: 1000 })),
+      (title, space, randomWidth) => {
+        const measureRandomly = (text: string) =>
+          text === "" ? 0 : randomWidth(text);
+
+        expect(
+          measureRandomly(fitTitle(title, space, measureRandomly)),
+        ).toBeLessThanOrEqual(space);
+      },
+    ),
+    {
+      numRuns: 1000,
+      plugins: [fc.interruptAfterTimeLimit(5000, { failOnInterrupt: true })],
+    },
+  );
+});
+
 test("a full title that exactly fits stays to the right of its node", () => {
   expect(placeFullTitle({ x: 100, y: 100 }, 279, layout, size)).toEqual({
     x: 111,
