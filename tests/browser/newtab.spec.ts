@@ -368,6 +368,26 @@ test("a tab Chrome reports with no title or address still gets a node", async ({
     .toEqual(["Untitled tab"]);
 });
 
+test("a tab that is still loading shows the address it is going to", async ({
+  metacog,
+}) => {
+  await metacog.evaluate(async () => {
+    const [tab] = await chrome.tabs.query({});
+    const loading = { ...tab, title: "", url: "" };
+    chrome.tabs.query = () =>
+      Promise.resolve([{ ...loading, pendingUrl: "https://a.test/" }]);
+    await chrome.tabs.create({ active: false });
+  });
+
+  await expect
+    .poll(() =>
+      metacog.evaluate(() =>
+        globalThis.latestDrawing?.titles.map(({ text }) => text),
+      ),
+    )
+    .toEqual(["https://a.test/"]);
+});
+
 test("opening and closing a tab redraws within 500 ms without a reload", async ({
   metacog,
 }) => {
@@ -695,4 +715,39 @@ test("closing the focused node's tab moves focus to another node", async ({
       }),
     )
     .toEqual([focusedTitle]);
+});
+
+test("closing a tab leaves focus alone when no node has it", async ({
+  metacog,
+}) => {
+  const opened = ["Bike repair", "Night trains"];
+  await openTabs(metacog, { thisWindow: opened });
+  await expect
+    .poll(() =>
+      metacog.evaluate(() =>
+        globalThis.latestDrawing?.titles.map(({ text }) => text).sort(),
+      ),
+    )
+    .toEqual(opened);
+  await metacog.bringToFront();
+  const focusedButton = metacog.locator("button:focus");
+  await metacog.keyboard.press("Tab");
+  const closed = await focusedButton.textContent();
+  await metacog.keyboard.press("Tab");
+  await expect(focusedButton).toHaveCount(0);
+
+  await metacog.evaluate(async (title) => {
+    const tabs = await chrome.tabs.query({});
+    const closing = tabs.find((tab) => tab.title === title);
+    if (closing?.id !== undefined) await chrome.tabs.remove(closing.id);
+  }, closed);
+
+  await expect
+    .poll(() =>
+      metacog.evaluate(() =>
+        globalThis.latestDrawing?.titles.map(({ text }) => text),
+      ),
+    )
+    .toEqual(opened.filter((title) => title !== closed));
+  await expect(focusedButton).toHaveCount(0);
 });

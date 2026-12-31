@@ -32,7 +32,7 @@ Each row is a claim that is either true or false. Measures, such as the accuracy
 ### 2. No missing tabs
 
 - **Why it matters:** "every open tab is on the graph" is a rule in [CLAUDE.md](CLAUDE.md#never-break).
-- **Assumes:** the list from Chrome is complete. `listOpenTabs` leaves out tabs without an ID, and the manifest keeps private windows out. Neither is part of this claim.
+- **Assumes:** the list from Chrome is complete. `toOpenTabs` leaves out tabs without an ID, and the manifest keeps private windows out. Neither is part of this claim.
 - **Tests today:** random lists of up to 400 tabs. A proof would add little.
 - **Tried:** 20,000 cases, including repeated IDs and websites named `newtab`. Those got no node before pull request 83.
 

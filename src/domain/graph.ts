@@ -17,3 +17,18 @@ export function buildGraph(
       title: title.trim() || address || "Untitled tab",
     }));
 }
+
+type BrowserTab = {
+  id?: number;
+  title?: string;
+  url?: string;
+  pendingUrl?: string;
+};
+
+export function toOpenTabs(tabs: readonly BrowserTab[]): OpenTab[] {
+  return tabs.flatMap(({ id, title, url, pendingUrl }) =>
+    id === undefined
+      ? []
+      : [{ id, title: title ?? "", address: url || (pendingUrl ?? "") }],
+  );
+}
