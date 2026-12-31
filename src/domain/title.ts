@@ -1,8 +1,8 @@
 import type { Layout, Point, Size } from "./layout.ts";
 
 const longestDrawnTitle = 500;
-export const edgeGap = 5;
-export const titlePanelHeight = 22;
+const edgeGap = 5;
+const titlePanelHeight = 22;
 export const titlePanelBorder = 1;
 
 export function fitTitle(
@@ -39,6 +39,19 @@ export function placeFullTitle(
   return {
     x: Math.max(edgeGap * 2, end - titleWidth),
     y: panelBottom <= size.height ? below : node.y - distance,
+  };
+}
+
+export function fullTitleRoom(graph: Size): number {
+  return graph.width - edgeGap * 4;
+}
+
+export function titlePanel(title: Point, titleWidth: number): Point & Size {
+  return {
+    x: title.x - edgeGap,
+    y: title.y - titlePanelHeight / 2,
+    width: titleWidth + edgeGap * 2,
+    height: titlePanelHeight,
   };
 }
 

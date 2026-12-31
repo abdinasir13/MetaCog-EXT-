@@ -32,7 +32,8 @@ function startGraph(
       size,
       pixelRatio: devicePixelRatio,
       pointedTabId,
-      focusedTabId: document.hasFocus() ? focusedTabId() : undefined,
+      focusedTabId: focusedTabId(),
+      windowHasFocus: document.hasFocus(),
     });
   }, requestAnimationFrame);
 
