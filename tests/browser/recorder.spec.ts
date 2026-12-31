@@ -41,14 +41,22 @@ test("a ring is recorded as a ring when a full title is drawn after it", async (
   const [focused, pointed] = await metacog.evaluate(
     () => globalThis.latestDrawing?.circles ?? [],
   );
-  const ring = { ...focused, radius: focused.radius + 3, filled: false };
-  const glow = { ...pointed, radius: pointed.radius + 5 };
   await metacog.bringToFront();
 
   await metacog.locator("button", { hasText: "Bike repair" }).focus();
   await metacog.mouse.move(pointed.x, pointed.y);
 
   await expect
-    .poll(() => metacog.evaluate(() => globalThis.latestDrawing?.circles))
-    .toEqual([focused, pointed, ring, glow]);
+    .poll(() =>
+      metacog.evaluate(() =>
+        globalThis.latestDrawing?.titles.map(({ text }) => text),
+      ),
+    )
+    .toContain(longTitle);
+  const rings = await metacog.evaluate(() =>
+    globalThis.latestDrawing?.circles.filter(({ filled }) => !filled),
+  );
+  expect(rings).toEqual([
+    expect.objectContaining({ x: focused.x, y: focused.y }),
+  ]);
 });

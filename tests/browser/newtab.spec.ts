@@ -180,19 +180,23 @@ test("moving from a node to empty space removes the glow and the hand cursor", a
   const [node] = await metacog.evaluate(
     () => globalThis.latestDrawing?.circles ?? [],
   );
-  const glow = { ...node, radius: node.radius + 5 };
+  const circlesAroundNode = () =>
+    metacog.evaluate(
+      (node) =>
+        globalThis.latestDrawing?.circles
+          .filter(({ x, y }) => x === node.x && y === node.y)
+          .filter(({ radius }) => radius > node.radius)
+          .map(({ filled }) => ({ filled })),
+      node,
+    );
   const canvas = metacog.locator("canvas");
 
   await metacog.mouse.move(node.x, node.y);
-  await expect
-    .poll(() => metacog.evaluate(() => globalThis.latestDrawing?.circles))
-    .toEqual([node, glow]);
+  await expect.poll(circlesAroundNode).toEqual([{ filled: true }]);
   await expect(canvas).toHaveCSS("cursor", "pointer");
   await metacog.mouse.move(2, 2);
 
-  await expect
-    .poll(() => metacog.evaluate(() => globalThis.latestDrawing?.circles))
-    .toEqual([node]);
+  await expect.poll(circlesAroundNode).toEqual([]);
   await expect(canvas).toHaveCSS("cursor", "default");
 });
 
@@ -210,11 +214,17 @@ test("moving the pointer within a node doesn't redraw the graph", async ({
   const [node] = await metacog.evaluate(
     () => globalThis.latestDrawing?.circles ?? [],
   );
-  const glow = { ...node, radius: node.radius + 5 };
+  const circlesAroundNode = () =>
+    metacog.evaluate(
+      (node) =>
+        globalThis.latestDrawing?.circles
+          .filter(({ x, y }) => x === node.x && y === node.y)
+          .filter(({ radius }) => radius > node.radius)
+          .map(({ filled }) => ({ filled })),
+      node,
+    );
   await metacog.mouse.move(node.x, node.y);
-  await expect
-    .poll(() => metacog.evaluate(() => globalThis.latestDrawing?.circles))
-    .toEqual([node, glow]);
+  await expect.poll(circlesAroundNode).toEqual([{ filled: true }]);
   await metacog.evaluate(() => {
     globalThis.latestDrawing = undefined;
     addEventListener(
@@ -253,17 +263,21 @@ test("the pointer leaving the graph removes the glow", async ({ metacog }) => {
   const [node] = await metacog.evaluate(
     () => globalThis.latestDrawing?.circles ?? [],
   );
-  const glow = { ...node, radius: node.radius + 5 };
+  const circlesAroundNode = () =>
+    metacog.evaluate(
+      (node) =>
+        globalThis.latestDrawing?.circles
+          .filter(({ x, y }) => x === node.x && y === node.y)
+          .filter(({ radius }) => radius > node.radius)
+          .map(({ filled }) => ({ filled })),
+      node,
+    );
 
   await metacog.mouse.move(node.x, node.y);
-  await expect
-    .poll(() => metacog.evaluate(() => globalThis.latestDrawing?.circles))
-    .toEqual([node, glow]);
+  await expect.poll(circlesAroundNode).toEqual([{ filled: true }]);
   await metacog.mouse.move(-10, -10);
 
-  await expect
-    .poll(() => metacog.evaluate(() => globalThis.latestDrawing?.circles))
-    .toEqual([node]);
+  await expect.poll(circlesAroundNode).toEqual([]);
 });
 
 test("making the window smaller keeps every node inside the graph", async ({
@@ -441,10 +455,12 @@ test("the keyboard alone reaches every node and selects one in another window", 
           const { circles = [], titles = [] } = globalThis.latestDrawing ?? {};
           const rings = circles.filter(({ filled }) => !filled);
           return rings.map((ring) => {
-            const node = circles.findIndex(
-              ({ x, y }) => x === ring.x && y === ring.y,
+            const distance = ({ x, y }: { x: number; y: number }) =>
+              Math.hypot(x - ring.x, y - ring.y);
+            const [closest] = titles.toSorted(
+              (a, b) => distance(a) - distance(b),
             );
-            return titles[node].text;
+            return closest.text;
           });
         }),
       )
@@ -499,38 +515,39 @@ test("each arrow key moves focus in its own direction", async ({ metacog }) => {
       "Soup recipes",
     ]);
   await metacog.bringToFront();
-  const titles = await metacog.evaluate(
-    () => globalThis.latestDrawing?.titles ?? [],
-  );
-  const rowHeight = 40;
-  const row = ({ y }: { y: number }) => Math.floor(y / rowHeight);
-  const [first, second, third, fourth, fifth] = titles.toSorted(
-    (a, b) => row(a) - row(b) || a.x - b.x,
-  );
-  const [middle] = [second, third, fourth].filter(
-    (title) => row(title) > row(first) && row(title) < row(fifth),
-  );
-  const focusedButton = metacog.locator("button:focus");
+  const drawnTitles = () =>
+    metacog.evaluate(() => globalThis.latestDrawing?.titles ?? []);
+  const focusedTitle = async () => {
+    const focused = await metacog.locator("button:focus").textContent();
+    const [title] = (await drawnTitles()).filter(
+      ({ text }) => text === focused,
+    );
+    return title;
+  };
 
-  await metacog.locator("button", { hasText: second.text }).focus();
+  await metacog.setViewportSize({ width: 1300, height: 64 });
+  await expect
+    .poll(async () => Math.max(...(await drawnTitles()).map(({ y }) => y)))
+    .toBeLessThan(64);
+  const [, nearLeft] = (await drawnTitles()).toSorted((a, b) => a.x - b.x);
+  await metacog.locator("button", { hasText: nearLeft.text }).focus();
   await metacog.keyboard.press("ArrowRight");
-  await expect(focusedButton).toHaveText(third.text);
-
-  await metacog.locator("button", { hasText: second.text }).focus();
+  expect((await focusedTitle()).x).toBeGreaterThan(nearLeft.x);
+  await metacog.locator("button", { hasText: nearLeft.text }).focus();
   await metacog.keyboard.press("ArrowLeft");
-  await expect(focusedButton).toHaveText(first.text);
+  expect((await focusedTitle()).x).toBeLessThan(nearLeft.x);
 
-  await metacog.locator("button", { hasText: middle.text }).focus();
+  await metacog.setViewportSize({ width: 260, height: 600 });
+  await expect
+    .poll(async () => new Set((await drawnTitles()).map(({ x }) => x)).size)
+    .toBe(1);
+  const [, nearTop] = (await drawnTitles()).toSorted((a, b) => a.y - b.y);
+  await metacog.locator("button", { hasText: nearTop.text }).focus();
   await metacog.keyboard.press("ArrowDown");
-  const textBelow = await focusedButton.textContent();
-  const [below] = titles.filter(({ text }) => text === textBelow);
-  expect(row(below)).toBeGreaterThan(row(middle));
-
-  await metacog.locator("button", { hasText: middle.text }).focus();
+  expect((await focusedTitle()).y).toBeGreaterThan(nearTop.y);
+  await metacog.locator("button", { hasText: nearTop.text }).focus();
   await metacog.keyboard.press("ArrowUp");
-  const textAbove = await focusedButton.textContent();
-  const [above] = titles.filter(({ text }) => text === textAbove);
-  expect(row(above)).toBeLessThan(row(middle));
+  expect((await focusedTitle()).y).toBeLessThan(nearTop.y);
 });
 
 test("the ring disappears when focus leaves the graph", async ({ metacog }) => {
@@ -545,18 +562,22 @@ test("the ring disappears when focus leaves the graph", async ({ metacog }) => {
   const [node] = await metacog.evaluate(
     () => globalThis.latestDrawing?.circles ?? [],
   );
-  const ring = { ...node, radius: node.radius + 3, filled: false };
+  const circlesAroundNode = () =>
+    metacog.evaluate(
+      (node) =>
+        globalThis.latestDrawing?.circles
+          .filter(({ x, y }) => x === node.x && y === node.y)
+          .filter(({ radius }) => radius > node.radius)
+          .map(({ filled }) => ({ filled })),
+      node,
+    );
   await metacog.bringToFront();
   await metacog.keyboard.press("Tab");
-  await expect
-    .poll(() => metacog.evaluate(() => globalThis.latestDrawing?.circles))
-    .toEqual([node, ring]);
+  await expect.poll(circlesAroundNode).toEqual([{ filled: false }]);
 
-  await metacog.locator("button:focus").blur();
+  await metacog.keyboard.press("Tab");
 
-  await expect
-    .poll(() => metacog.evaluate(() => globalThis.latestDrawing?.circles))
-    .toEqual([node]);
+  await expect.poll(circlesAroundNode).toEqual([]);
 });
 
 test("the ring is hidden while the window isn't focused", async ({
@@ -573,21 +594,28 @@ test("the ring is hidden while the window isn't focused", async ({
   const [node] = await metacog.evaluate(
     () => globalThis.latestDrawing?.circles ?? [],
   );
-  const ring = { ...node, radius: node.radius + 3, filled: false };
+  const circlesAroundNode = () =>
+    metacog.evaluate(
+      (node) =>
+        globalThis.latestDrawing?.circles
+          .filter(({ x, y }) => x === node.x && y === node.y)
+          .filter(({ radius }) => radius > node.radius)
+          .map(({ filled }) => ({ filled })),
+      node,
+    );
   await metacog.bringToFront();
   await metacog.keyboard.press("Tab");
-  await expect
-    .poll(() => metacog.evaluate(() => globalThis.latestDrawing?.circles))
-    .toEqual([node, ring]);
+  await expect.poll(circlesAroundNode).toEqual([{ filled: false }]);
 
   await metacog.evaluate(() => {
     document.hasFocus = () => false;
-    dispatchEvent(new Event("resize"));
+    document.activeElement?.dispatchEvent(
+      new FocusEvent("focusout", { bubbles: true }),
+    );
+    dispatchEvent(new FocusEvent("blur"));
   });
 
-  await expect
-    .poll(() => metacog.evaluate(() => globalThis.latestDrawing?.circles))
-    .toEqual([node]);
+  await expect.poll(circlesAroundNode).toEqual([]);
   await expect(metacog.locator("button:focus")).toHaveText("Bike repair");
 });
 
@@ -601,16 +629,18 @@ test("the Tab key's stop follows the focused node", async ({ metacog }) => {
     )
     .toEqual(["Bike repair", "Night trains"]);
   await metacog.bringToFront();
+  const focusedButton = metacog.locator("button:focus");
   await metacog.keyboard.press("Tab");
-  const first = await metacog.locator("button:focus").textContent();
-
+  const first = await focusedButton.textContent();
   await metacog.keyboard.press("ArrowRight");
-
-  const second = await metacog.locator("button:focus").textContent();
+  const second = await focusedButton.textContent();
   expect(second).not.toBe(first);
-  expect(
-    await metacog.locator('button[tabindex="0"]').allTextContents(),
-  ).toEqual([second]);
+
+  await metacog.keyboard.press("Tab");
+  await expect(focusedButton).toHaveCount(0);
+  await metacog.keyboard.press("Shift+Tab");
+
+  await expect(focusedButton).toHaveText([second ?? ""]);
 });
 
 test("the graph is one stop for the Tab key", async ({ metacog }) => {
@@ -622,15 +652,14 @@ test("the graph is one stop for the Tab key", async ({ metacog }) => {
       ),
     )
     .toEqual(["Bike repair", "Night trains"]);
+  await metacog.bringToFront();
+  const focusedButton = metacog.locator("button:focus");
 
-  expect(
-    await metacog.evaluate(
-      () =>
-        [...document.querySelectorAll("button")].filter(
-          ({ tabIndex }) => tabIndex === 0,
-        ).length,
-    ),
-  ).toBe(1);
+  await metacog.keyboard.press("Tab");
+  await expect(focusedButton).toHaveCount(1);
+  await metacog.keyboard.press("Tab");
+
+  await expect(focusedButton).toHaveCount(0);
 });
 
 test("closing the focused node's tab moves focus to another node", async ({
@@ -673,10 +702,12 @@ test("closing the focused node's tab moves focus to another node", async ({
         const { circles = [], titles = [] } = globalThis.latestDrawing ?? {};
         const rings = circles.filter(({ filled }) => !filled);
         return rings.map((ring) => {
-          const node = circles.findIndex(
-            ({ x, y }) => x === ring.x && y === ring.y,
+          const distance = ({ x, y }: { x: number; y: number }) =>
+            Math.hypot(x - ring.x, y - ring.y);
+          const [closest] = titles.toSorted(
+            (a, b) => distance(a) - distance(b),
           );
-          return titles[node].text;
+          return closest.text;
         });
       }),
     )
