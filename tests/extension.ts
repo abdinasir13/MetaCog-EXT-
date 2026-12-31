@@ -85,10 +85,9 @@ export async function drawnNodeCount(page: Page): Promise<number> {
 function recordOutsideRequests(context: BrowserContext): string[] {
   const addresses: string[] = [];
   context.on("request", (request) => {
+    if (ownAddress.test(request.url())) return;
     const isFromMetaCog = ownAddress.test(request.frame().url());
-    if (isFromMetaCog && !ownAddress.test(request.url())) {
-      addresses.push(request.url());
-    }
+    if (isFromMetaCog) addresses.push(request.url());
   });
   return addresses;
 }
