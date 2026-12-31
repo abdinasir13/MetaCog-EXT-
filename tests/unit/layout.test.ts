@@ -242,6 +242,57 @@ test("a point away from every node finds nothing", () => {
   expect(nodeAt(layOut(nodes(1), [], screen), { x: 0, y: 0 })).toBeUndefined();
 });
 
+const placed = (tabId: number, y: number) => ({
+  tabId,
+  title: `Page ${String(tabId)}`,
+  x: 100,
+  y,
+  titleWidth: 50,
+});
+
+test.each([
+  ["small", 5, 92, 161, 92, 108],
+  ["large", 10, 90, 166, 90, 110],
+])(
+  "a %s node is found up to the edges of its circle and title, and no further",
+  (_size, radius, left, right, top, bottom) => {
+    const node = placed(1, 100);
+    const layout = {
+      nodes: [node],
+      radius,
+      titleOffset: radius + 6,
+      rowHeight: 20,
+    };
+
+    for (const x of [left, right]) {
+      for (const y of [top, bottom])
+        expect(nodeAt(layout, { x, y })).toBe(node);
+    }
+    for (const point of [
+      { x: left - 1, y: 100 },
+      { x: right + 1, y: 100 },
+      { x: 100, y: top - 1 },
+      { x: 100, y: bottom + 1 },
+    ]) {
+      expect(nodeAt(layout, point)).toBeUndefined();
+    }
+  },
+);
+
+test("where two nodes overlap, the one closest in height is found", () => {
+  const upper = placed(1, 100);
+  const lower = placed(2, 110);
+
+  for (const nodes of [
+    [upper, lower],
+    [lower, upper],
+  ]) {
+    const layout = { nodes, radius: 5, titleOffset: 11, rowHeight: 20 };
+    expect(nodeAt(layout, { x: 100, y: 104 })).toBe(upper);
+    expect(nodeAt(layout, { x: 100, y: 106 })).toBe(lower);
+  }
+});
+
 function overlappingPairs(placed: readonly PlacedNode[], radius: number) {
   return placed.flatMap((node, index) =>
     placed
