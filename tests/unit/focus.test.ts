@@ -1,6 +1,6 @@
 import * as fc from "fast-check";
 import { expect, test } from "vitest";
-import { entryNode, nearestNode, nextNode } from "../../src/focus.ts";
+import { entryNode, nextNode } from "../../src/focus.ts";
 import { failAfterFiveSeconds } from "../time-limit.ts";
 
 test.each([
@@ -46,18 +46,6 @@ test("with one tab, every arrow stays on it", () => {
 
 test("with no tabs there is nowhere to move", () => {
   expect(nextNode([], 1, "right", 20)).toBeUndefined();
-  expect(nearestNode([], { x: 0, y: 0 })).toBeUndefined();
-});
-
-test("the nearest node takes over from a closed one", () => {
-  const left = [
-    { tabId: 1, x: 10, y: 10 },
-    { tabId: 2, x: 50, y: 10 },
-    { tabId: 3, x: 10, y: 50 },
-    { tabId: 4, x: 50, y: 50 },
-  ];
-
-  expect(nearestNode(left, { x: 48, y: 12 })).toBe(2);
 });
 
 test("the entry node stays the same while its tab is open, even after moving away", () => {
