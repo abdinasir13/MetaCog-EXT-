@@ -1,6 +1,6 @@
 import * as fc from "fast-check";
 import { expect, test } from "vitest";
-import { fitTitle, placeFullTitle } from "../../src/title.ts";
+import { fitTitle, placeFullTitle } from "../../src/domain/title.ts";
 import { failAfterFiveSeconds } from "../time-limit.ts";
 
 test("a title that fits is unchanged", () => {

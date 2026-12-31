@@ -1,4 +1,4 @@
-import type { OpenTab } from "./graph.ts";
+import type { OpenTab } from "./domain/graph.ts";
 
 export const graphPage = chrome.runtime.getURL("newtab.html");
 

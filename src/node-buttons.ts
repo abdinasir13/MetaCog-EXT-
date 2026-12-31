@@ -1,4 +1,4 @@
-import type { TabNode } from "./graph.ts";
+import type { TabNode } from "./domain/graph.ts";
 
 export type NodeButtons = {
   update: (nodes: readonly TabNode[], entryTabId: number | undefined) => void;

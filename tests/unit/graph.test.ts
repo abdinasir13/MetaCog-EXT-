@@ -1,6 +1,6 @@
 import * as fc from "fast-check";
 import { expect, test } from "vitest";
-import { buildGraph } from "../../src/graph.ts";
+import { buildGraph } from "../../src/domain/graph.ts";
 import { failAfterFiveSeconds } from "../time-limit.ts";
 
 test("no tabs give an empty graph", () => {
