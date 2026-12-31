@@ -492,62 +492,45 @@ test("the keyboard alone reaches every node and selects one in another window", 
 });
 
 test("each arrow key moves focus in its own direction", async ({ metacog }) => {
-  await openTabs(metacog, {
-    thisWindow: [
-      "Bike repair",
-      "Garden plans",
-      "Night trains",
-      "Paint colors",
-      "Soup recipes",
-    ],
-  });
-  await expect
-    .poll(() =>
-      metacog.evaluate(() =>
-        globalThis.latestDrawing?.titles.map(({ text }) => text).sort(),
-      ),
-    )
-    .toEqual([
-      "Bike repair",
-      "Garden plans",
-      "Night trains",
-      "Paint colors",
-      "Soup recipes",
-    ]);
-  await metacog.bringToFront();
+  const oneColumn = { width: 170, height: 600 };
+  const oneRow = { width: 1300, height: 64 };
+  const focusedButton = metacog.locator("button:focus");
   const drawnTitles = () =>
     metacog.evaluate(() => globalThis.latestDrawing?.titles ?? []);
-  const focusedTitle = async () => {
-    const focused = await metacog.locator("button:focus").textContent();
-    const [title] = (await drawnTitles()).filter(
-      ({ text }) => text === focused,
-    );
-    return title;
-  };
 
-  await metacog.setViewportSize({ width: 1300, height: 64 });
+  await metacog.setViewportSize(oneColumn);
+  await openTabs(metacog, {
+    thisWindow: ["Bike repair", "Night trains", "Paint colors"],
+  });
   await expect
-    .poll(async () => Math.max(...(await drawnTitles()).map(({ y }) => y)))
-    .toBeLessThan(64);
-  const [, nearLeft] = (await drawnTitles()).toSorted((a, b) => a.x - b.x);
-  await metacog.locator("button", { hasText: nearLeft.text }).focus();
-  await metacog.keyboard.press("ArrowRight");
-  expect((await focusedTitle()).x).toBeGreaterThan(nearLeft.x);
-  await metacog.locator("button", { hasText: nearLeft.text }).focus();
-  await metacog.keyboard.press("ArrowLeft");
-  expect((await focusedTitle()).x).toBeLessThan(nearLeft.x);
+    .poll(async () => (await drawnTitles()).map(({ text }) => text).sort())
+    .toEqual(["Bike repair", "Night trains", "Paint colors"]);
+  await metacog.bringToFront();
+  const [top, middle, bottom] = (await drawnTitles()).toSorted(
+    (a, b) => a.y - b.y,
+  );
 
-  await metacog.setViewportSize({ width: 170, height: 600 });
-  await expect
-    .poll(async () => new Set((await drawnTitles()).map(({ x }) => x)).size)
-    .toBe(1);
-  const [, nearTop] = (await drawnTitles()).toSorted((a, b) => a.y - b.y);
-  await metacog.locator("button", { hasText: nearTop.text }).focus();
+  await metacog.locator("button", { hasText: middle.text }).focus();
   await metacog.keyboard.press("ArrowDown");
-  expect((await focusedTitle()).y).toBeGreaterThan(nearTop.y);
-  await metacog.locator("button", { hasText: nearTop.text }).focus();
+  await expect(focusedButton).toHaveText(bottom.text);
+  await metacog.locator("button", { hasText: middle.text }).focus();
   await metacog.keyboard.press("ArrowUp");
-  expect((await focusedTitle()).y).toBeLessThan(nearTop.y);
+  await expect(focusedButton).toHaveText(top.text);
+
+  await metacog.setViewportSize(oneRow);
+  await expect
+    .poll(async () => new Set((await drawnTitles()).map(({ y }) => y)).size)
+    .toBe(1);
+  const [left, center, right] = (await drawnTitles()).toSorted(
+    (a, b) => a.x - b.x,
+  );
+
+  await metacog.locator("button", { hasText: center.text }).focus();
+  await metacog.keyboard.press("ArrowRight");
+  await expect(focusedButton).toHaveText(right.text);
+  await metacog.locator("button", { hasText: center.text }).focus();
+  await metacog.keyboard.press("ArrowLeft");
+  await expect(focusedButton).toHaveText(left.text);
 });
 
 test("the ring disappears when focus leaves the graph", async ({ metacog }) => {
