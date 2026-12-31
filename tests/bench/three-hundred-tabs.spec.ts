@@ -1,9 +1,5 @@
 import type { Page } from "@playwright/test";
-import { drawnNodeCount, expect, pageTitled, test } from "../extension.ts";
-
-const tabCount = 300;
-const runCount = 5;
-const limitMs = 1000;
+import { expect, pageTitled, test } from "../extension.ts";
 
 test.use({ browserFlags: ["--renderer-process-limit=8", "--start-maximized"] });
 
@@ -11,6 +7,9 @@ test("with 300 loaded tabs, the graph is usable within 1 second", async ({
   context,
   metacog,
 }) => {
+  const tabCount = 300;
+  const runCount = 5;
+  const limitMs = 1000;
   await showNewTabPromptInAnotherWindow(metacog);
   const urls = Array.from({ length: tabCount }, (_, index) =>
     pageTitled(`Made-up page number ${String(index + 1)}`),
@@ -44,7 +43,9 @@ test("with 300 loaded tabs, the graph is usable within 1 second", async ({
       return startMs;
     });
     const page = await opening;
-    await expect.poll(() => drawnNodeCount(page)).toBe(tabCount);
+    await expect
+      .poll(() => page.evaluate(() => globalThis.latestDrawing?.circles.length))
+      .toBe(tabCount);
     const usable = await page.evaluate(() => globalThis.latestDrawing);
     if (!usable) throw new Error("The graph wasn't drawn");
     timesMs.push(Math.round(usable.drawnAtMs - openedAtMs));
@@ -73,7 +74,7 @@ test("with 300 loaded tabs, the graph is usable within 1 second", async ({
     await page.close();
   }
 
-  const medianMs = [...timesMs].sort((a, b) => a - b)[2];
+  const medianMs = timesMs.toSorted((a, b) => a - b)[Math.floor(runCount / 2)];
   console.log(`Runs: ${timesMs.join(", ")} ms. Median: ${String(medianMs)} ms`);
   expect(medianMs).toBeLessThanOrEqual(limitMs);
 });

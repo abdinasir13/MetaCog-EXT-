@@ -1,24 +1,54 @@
-import {
-  drawnTitles,
-  expect,
-  pageTitled,
-  recordDrawing,
-  test,
-} from "../extension.ts";
+import { expect, openTabs, recordDrawing, test } from "../extension.ts";
 
 test("a graph drawn before the recorder is installed is still recorded", async ({
   metacog,
 }) => {
-  await metacog.evaluate(
-    (url) => chrome.tabs.create({ url, active: false }),
-    pageTitled("Bike repair"),
-  );
-  await expect.poll(() => drawnTitles(metacog)).toEqual(["Bike repair"]);
+  await openTabs(metacog, { thisWindow: ["Bike repair"] });
+  await expect
+    .poll(() =>
+      metacog.evaluate(() =>
+        globalThis.latestDrawing?.titles.map(({ text }) => text),
+      ),
+    )
+    .toEqual(["Bike repair"]);
   await metacog.evaluate(() => {
     globalThis.latestDrawing = undefined;
   });
 
   await metacog.evaluate(recordDrawing);
 
-  await expect.poll(() => drawnTitles(metacog)).toEqual(["Bike repair"]);
+  await expect
+    .poll(() =>
+      metacog.evaluate(() =>
+        globalThis.latestDrawing?.titles.map(({ text }) => text),
+      ),
+    )
+    .toEqual(["Bike repair"]);
+});
+
+test("a ring is recorded as a ring when a full title is drawn after it", async ({
+  metacog,
+}) => {
+  const longTitle = "Every bus, tram, and ferry timetable ".repeat(3).trim();
+  await openTabs(metacog, { thisWindow: ["Bike repair", longTitle] });
+  await expect
+    .poll(() =>
+      metacog.evaluate(() =>
+        globalThis.latestDrawing?.titles.map(({ text }) => text),
+      ),
+    )
+    .toEqual(["Bike repair", expect.stringMatching(/^Every bus.*…$/)]);
+  const [focused, pointed] = await metacog.evaluate(
+    () => globalThis.latestDrawing?.circles ?? [],
+  );
+  const ring = { ...focused, radius: focused.radius + 3, filled: false };
+  const glow = { ...pointed, radius: pointed.radius + 5 };
+  await metacog.bringToFront();
+
+  await metacog.locator("button", { hasText: "Bike repair" }).focus();
+  await metacog.mouse.move(pointed.x, pointed.y);
+
+  await expect
+    .poll(() => metacog.evaluate(() => globalThis.latestDrawing?.circles))
+    .toEqual([focused, pointed, ring, glow]);
 });

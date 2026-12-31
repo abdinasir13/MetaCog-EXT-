@@ -1,15 +1,4 @@
-import type { Page } from "@playwright/test";
-import {
-  drawnNodeCount,
-  drawnTitles,
-  expect,
-  pageTitled,
-  test,
-} from "../extension.ts";
-
-const firstWindow = ["Bike repair", "Night trains"];
-const secondWindow = ["Garden plans", "Paint colors", "Soup recipes"];
-const allTitles = [...firstWindow, ...secondWindow].sort();
+import { expect, openTabs, pageTitled, test } from "../extension.ts";
 
 test("a new tab shows the graph page", async ({ metacog }) => {
   await expect(metacog).toHaveTitle("MetaCog");
@@ -27,93 +16,205 @@ test("Chrome grants only tabs and replacing the new-tab page", async ({
   }).toEqual({ origins: [], permissions: ["newTabPageOverride", "tabs"] });
 });
 
+test("MetaCog contacts no other site while tabs are opened, selected, and closed", async ({
+  metacog,
+  outsideRequests,
+}) => {
+  await openTabs(metacog, { thisWindow: ["Bike repair", "Night trains"] });
+  await expect
+    .poll(() =>
+      metacog.evaluate(() =>
+        globalThis.latestDrawing?.titles.map(({ text }) => text).sort(),
+      ),
+    )
+    .toEqual(["Bike repair", "Night trains"]);
+
+  await metacog.locator("button", { hasText: "Bike repair" }).press("Enter");
+  await metacog.evaluate(async () => {
+    const tabs = await chrome.tabs.query({});
+    const closing = tabs.find(({ title }) => title === "Night trains");
+    if (closing?.id !== undefined) await chrome.tabs.remove(closing.id);
+  });
+  await expect
+    .poll(() =>
+      metacog.evaluate(async () => {
+        const tabs = await chrome.tabs.query({ currentWindow: true });
+        return tabs.map(({ title, active }) => ({ title, active }));
+      }),
+    )
+    .toEqual([
+      { title: "MetaCog", active: false },
+      { title: "Bike repair", active: true },
+    ]);
+
+  expect(outsideRequests).toEqual([]);
+});
+
 test("five tabs in two windows give exactly five titled nodes", async ({
   metacog,
 }) => {
-  await openFiveTabs(metacog);
+  await openTabs(metacog, {
+    thisWindow: ["Bike repair", "Night trains"],
+    otherWindow: ["Garden plans", "Paint colors", "Soup recipes"],
+  });
   await metacog.evaluate(() => chrome.tabs.create({ active: false }));
 
-  await expect.poll(() => drawnTitles(metacog)).toEqual(allTitles);
-  expect(await drawnNodeCount(metacog)).toBe(5);
+  await expect
+    .poll(() =>
+      metacog.evaluate(() =>
+        globalThis.latestDrawing?.titles.map(({ text }) => text).sort(),
+      ),
+    )
+    .toEqual([
+      "Bike repair",
+      "Garden plans",
+      "Night trains",
+      "Paint colors",
+      "Soup recipes",
+    ]);
+  expect(
+    await metacog.evaluate(() => globalThis.latestDrawing?.circles),
+  ).toHaveLength(5);
 });
 
 test("selecting a node goes to its tab in another window", async ({
   metacog,
 }) => {
-  await openFiveTabs(metacog);
-  await expect.poll(() => drawnTitles(metacog)).toEqual(allTitles);
-  expect(await tabInFront(metacog)).toBe("MetaCog");
-
-  const node = await metacog.evaluate(() =>
-    globalThis.latestDrawing?.titles.find(
-      ({ text }) => text === "Paint colors",
-    ),
+  await openTabs(metacog, {
+    thisWindow: ["Bike repair"],
+    otherWindow: ["Garden plans", "Paint colors"],
+  });
+  await expect
+    .poll(() =>
+      metacog.evaluate(() =>
+        globalThis.latestDrawing?.titles.map(({ text }) => text).sort(),
+      ),
+    )
+    .toEqual(["Bike repair", "Garden plans", "Paint colors"]);
+  expect(
+    await metacog.evaluate(async () => {
+      const { id } = await chrome.windows.getLastFocused();
+      const [tab] = await chrome.tabs.query({ windowId: id, active: true });
+      return tab.title;
+    }),
+  ).toBe("MetaCog");
+  const titles = await metacog.evaluate(
+    () => globalThis.latestDrawing?.titles ?? [],
   );
-  if (!node) throw new Error("The node wasn't drawn");
-  await metacog.mouse.click(node.x + 5, node.y);
+  const [target] = titles.filter(({ text }) => text === "Paint colors");
 
-  await expect.poll(() => tabInFront(metacog)).toBe("Paint colors");
+  await metacog.mouse.click(target.x + 5, target.y);
+
+  await expect
+    .poll(() =>
+      metacog.evaluate(async () => {
+        const { id } = await chrome.windows.getLastFocused();
+        const [tab] = await chrome.tabs.query({ windowId: id, active: true });
+        return tab.title;
+      }),
+    )
+    .toBe("Paint colors");
 });
 
 test("pointing at a shortened title shows all of it", async ({ metacog }) => {
   const longTitle = "Every bus, tram, and ferry timetable ".repeat(3).trim();
-  await metacog.evaluate(
-    (url) => chrome.tabs.create({ url, active: false }),
-    pageTitled(longTitle),
-  );
+  await openTabs(metacog, { thisWindow: [longTitle] });
   await expect
-    .poll(async () => (await drawnTitles(metacog)).at(0))
-    .toMatch(/^Every bus.*…$/);
-
-  const circle = await metacog.evaluate(
-    () => globalThis.latestDrawing?.circles[0],
+    .poll(() =>
+      metacog.evaluate(() =>
+        globalThis.latestDrawing?.titles.map(({ text }) => text),
+      ),
+    )
+    .toEqual([expect.stringMatching(/^Every bus.*…$/)]);
+  const [node] = await metacog.evaluate(
+    () => globalThis.latestDrawing?.circles ?? [],
   );
-  if (!circle) throw new Error("The node wasn't drawn");
-  await metacog.mouse.move(circle.x, circle.y);
 
-  await expect.poll(() => drawnTitles(metacog)).toContain(longTitle);
+  await metacog.mouse.move(node.x, node.y);
+
+  await expect
+    .poll(() =>
+      metacog.evaluate(() =>
+        globalThis.latestDrawing?.titles.map(({ text }) => text),
+      ),
+    )
+    .toContain(longTitle);
 });
 
 test("focusing a shortened title with the keyboard shows all of it", async ({
   metacog,
 }) => {
   const longTitle = "Every bus, tram, and ferry timetable ".repeat(3).trim();
-  await openTab(metacog, longTitle);
+  await openTabs(metacog, { thisWindow: [longTitle] });
   await expect
-    .poll(async () => (await drawnTitles(metacog)).at(0))
-    .toMatch(/^Every bus.*…$/);
+    .poll(() =>
+      metacog.evaluate(() =>
+        globalThis.latestDrawing?.titles.map(({ text }) => text),
+      ),
+    )
+    .toEqual([expect.stringMatching(/^Every bus.*…$/)]);
   await metacog.bringToFront();
 
   await metacog.keyboard.press("Tab");
 
-  await expect.poll(() => drawnTitles(metacog)).toContain(longTitle);
+  await expect
+    .poll(() =>
+      metacog.evaluate(() =>
+        globalThis.latestDrawing?.titles.map(({ text }) => text),
+      ),
+    )
+    .toContain(longTitle);
 });
 
 test("moving from a node to empty space removes the glow and the hand cursor", async ({
   metacog,
 }) => {
-  await openTab(metacog, "Bike repair");
-  await expect.poll(() => drawnTitles(metacog)).toEqual(["Bike repair"]);
+  await openTabs(metacog, { thisWindow: ["Bike repair"] });
+  await expect
+    .poll(() =>
+      metacog.evaluate(() =>
+        globalThis.latestDrawing?.titles.map(({ text }) => text),
+      ),
+    )
+    .toEqual(["Bike repair"]);
+  const [node] = await metacog.evaluate(
+    () => globalThis.latestDrawing?.circles ?? [],
+  );
+  const glow = { ...node, radius: node.radius + 5 };
   const canvas = metacog.locator("canvas");
-  const node = await firstCircle(metacog);
 
   await metacog.mouse.move(node.x, node.y);
-  await expect.poll(() => drawnNodeCount(metacog)).toBe(2);
+  await expect
+    .poll(() => metacog.evaluate(() => globalThis.latestDrawing?.circles))
+    .toEqual([node, glow]);
   await expect(canvas).toHaveCSS("cursor", "pointer");
   await metacog.mouse.move(2, 2);
 
-  await expect.poll(() => drawnNodeCount(metacog)).toBe(1);
+  await expect
+    .poll(() => metacog.evaluate(() => globalThis.latestDrawing?.circles))
+    .toEqual([node]);
   await expect(canvas).toHaveCSS("cursor", "default");
 });
 
 test("moving the pointer within a node doesn't redraw the graph", async ({
   metacog,
 }) => {
-  await openTab(metacog, "Bike repair");
-  await expect.poll(() => drawnTitles(metacog)).toEqual(["Bike repair"]);
-  const node = await firstCircle(metacog);
+  await openTabs(metacog, { thisWindow: ["Bike repair"] });
+  await expect
+    .poll(() =>
+      metacog.evaluate(() =>
+        globalThis.latestDrawing?.titles.map(({ text }) => text),
+      ),
+    )
+    .toEqual(["Bike repair"]);
+  const [node] = await metacog.evaluate(
+    () => globalThis.latestDrawing?.circles ?? [],
+  );
+  const glow = { ...node, radius: node.radius + 5 };
   await metacog.mouse.move(node.x, node.y);
-  await expect.poll(() => drawnNodeCount(metacog)).toBe(2);
+  await expect
+    .poll(() => metacog.evaluate(() => globalThis.latestDrawing?.circles))
+    .toEqual([node, glow]);
   await metacog.evaluate(() => {
     globalThis.latestDrawing = undefined;
     addEventListener(
@@ -131,32 +232,65 @@ test("moving the pointer within a node doesn't redraw the graph", async ({
     "data-pointer-moved",
     "yes",
   );
-  await waitForFrames(metacog);
-  expect(await metacog.evaluate(() => globalThis.latestDrawing)).toBe(
-    undefined,
-  );
+  const drawnInNextThreeFrames = await metacog.evaluate(async () => {
+    for (let frame = 0; frame < 3; frame += 1) {
+      await new Promise(requestAnimationFrame);
+    }
+    return globalThis.latestDrawing;
+  });
+  expect(drawnInNextThreeFrames).toBeUndefined();
 });
 
 test("the pointer leaving the graph removes the glow", async ({ metacog }) => {
-  await openFiveTabs(metacog);
-  await expect.poll(() => drawnTitles(metacog)).toEqual(allTitles);
-  const circle = await metacog.evaluate(
-    () => globalThis.latestDrawing?.circles[0],
+  await openTabs(metacog, { thisWindow: ["Bike repair"] });
+  await expect
+    .poll(() =>
+      metacog.evaluate(() =>
+        globalThis.latestDrawing?.titles.map(({ text }) => text),
+      ),
+    )
+    .toEqual(["Bike repair"]);
+  const [node] = await metacog.evaluate(
+    () => globalThis.latestDrawing?.circles ?? [],
   );
-  if (!circle) throw new Error("The node wasn't drawn");
+  const glow = { ...node, radius: node.radius + 5 };
 
-  await metacog.mouse.move(circle.x, circle.y);
-  await expect.poll(() => drawnNodeCount(metacog)).toBe(6);
+  await metacog.mouse.move(node.x, node.y);
+  await expect
+    .poll(() => metacog.evaluate(() => globalThis.latestDrawing?.circles))
+    .toEqual([node, glow]);
   await metacog.mouse.move(-10, -10);
 
-  await expect.poll(() => drawnNodeCount(metacog)).toBe(5);
+  await expect
+    .poll(() => metacog.evaluate(() => globalThis.latestDrawing?.circles))
+    .toEqual([node]);
 });
 
 test("making the window smaller keeps every node inside the graph", async ({
   metacog,
 }) => {
-  await openFiveTabs(metacog);
-  await expect.poll(() => drawnTitles(metacog)).toEqual(allTitles);
+  await openTabs(metacog, {
+    thisWindow: [
+      "Bike repair",
+      "Garden plans",
+      "Night trains",
+      "Paint colors",
+      "Soup recipes",
+    ],
+  });
+  await expect
+    .poll(() =>
+      metacog.evaluate(() =>
+        globalThis.latestDrawing?.titles.map(({ text }) => text).sort(),
+      ),
+    )
+    .toEqual([
+      "Bike repair",
+      "Garden plans",
+      "Night trains",
+      "Paint colors",
+      "Soup recipes",
+    ]);
   const smaller = { width: 420, height: 260 };
 
   await metacog.setViewportSize(smaller);
@@ -183,13 +317,23 @@ test("making the window smaller keeps every node inside the graph", async ({
 test("a node with no room for its title is drawn without one", async ({
   metacog,
 }) => {
-  await openFiveTabs(metacog);
-  await expect.poll(() => drawnTitles(metacog)).toEqual(allTitles);
+  await openTabs(metacog, { thisWindow: ["Bike repair"] });
+  await expect
+    .poll(() =>
+      metacog.evaluate(() =>
+        globalThis.latestDrawing?.titles.map(({ text }) => text),
+      ),
+    )
+    .toEqual(["Bike repair"]);
 
   await metacog.setViewportSize({ width: 40, height: 300 });
 
-  await expect.poll(() => drawnTitles(metacog)).toEqual([]);
-  expect(await drawnNodeCount(metacog)).toBe(5);
+  await expect
+    .poll(() => metacog.evaluate(() => globalThis.latestDrawing?.titles))
+    .toEqual([]);
+  expect(
+    await metacog.evaluate(() => globalThis.latestDrawing?.circles),
+  ).toHaveLength(1);
 });
 
 test("a tab Chrome reports with no title or address still gets a node", async ({
@@ -201,14 +345,26 @@ test("a tab Chrome reports with no title or address still gets a node", async ({
     await chrome.tabs.create({ active: false });
   });
 
-  await expect.poll(() => drawnTitles(metacog)).toEqual(["Untitled tab"]);
+  await expect
+    .poll(() =>
+      metacog.evaluate(() =>
+        globalThis.latestDrawing?.titles.map(({ text }) => text),
+      ),
+    )
+    .toEqual(["Untitled tab"]);
 });
 
 test("opening and closing a tab redraws within 500 ms without a reload", async ({
   metacog,
 }) => {
-  await openFiveTabs(metacog);
-  await expect.poll(() => drawnTitles(metacog)).toEqual(allTitles);
+  await openTabs(metacog, { thisWindow: ["Bike repair", "Night trains"] });
+  await expect
+    .poll(() =>
+      metacog.evaluate(() =>
+        globalThis.latestDrawing?.titles.map(({ text }) => text).sort(),
+      ),
+    )
+    .toEqual(["Bike repair", "Night trains"]);
   const loadedAt = await metacog.evaluate(() => performance.timeOrigin);
 
   const times = await metacog.evaluate(async (url) => {
@@ -217,7 +373,7 @@ test("opening and closing a tab redraws within 500 ms without a reload", async (
       while (!isDrawn()) await new Promise(requestAnimationFrame);
       return (globalThis.latestDrawing?.drawnAtMs ?? Infinity) - startMs;
     };
-    const nodeCount = () => globalThis.latestDrawing?.circles.length ?? 0;
+    const nodeCount = () => globalThis.latestDrawing?.circles.length;
     const isTitleDrawn = () =>
       globalThis.latestDrawing?.titles.some(({ text }) => text === "Added") ??
       false;
@@ -227,111 +383,202 @@ test("opening and closing a tab redraws within 500 ms without a reload", async (
       });
     });
 
-    const countBefore = nodeCount();
     const openedAtMs = now();
     const opening = chrome.tabs.create({ url, active: false });
-    const nodeMs = await drawnAfter(
-      openedAtMs,
-      () => nodeCount() === countBefore + 1,
-    );
+    const nodeMs = await drawnAfter(openedAtMs, () => nodeCount() === 3);
     const titleMs = await drawnAfter(await titleReported, isTitleDrawn);
 
     const { id } = await opening;
     if (id === undefined) throw new Error("The tab has no id");
     const closedAtMs = now();
     await chrome.tabs.remove(id);
-    const closeMs = await drawnAfter(
-      closedAtMs,
-      () => nodeCount() === countBefore,
-    );
+    const closeMs = await drawnAfter(closedAtMs, () => nodeCount() === 2);
     return { nodeMs, titleMs, closeMs };
   }, pageTitled("Added"));
 
   expect(times.nodeMs).toBeLessThan(500);
   expect(times.titleMs).toBeLessThan(500);
   expect(times.closeMs).toBeLessThan(500);
-  expect(await drawnTitles(metacog)).toEqual(allTitles);
+  expect(
+    await metacog.evaluate(() =>
+      globalThis.latestDrawing?.titles.map(({ text }) => text).sort(),
+    ),
+  ).toEqual(["Bike repair", "Night trains"]);
   expect(await metacog.evaluate(() => performance.timeOrigin)).toBe(loadedAt);
 });
 
 test("the keyboard alone reaches every node and selects one in another window", async ({
   metacog,
 }) => {
-  await openFiveTabs(metacog);
-  await expect.poll(() => drawnTitles(metacog)).toEqual(allTitles);
+  await openTabs(metacog, {
+    thisWindow: ["Bike repair", "Night trains"],
+    otherWindow: ["Garden plans", "Paint colors", "Soup recipes"],
+  });
+  await expect
+    .poll(() =>
+      metacog.evaluate(() =>
+        globalThis.latestDrawing?.titles.map(({ text }) => text).sort(),
+      ),
+    )
+    .toEqual([
+      "Bike repair",
+      "Garden plans",
+      "Night trains",
+      "Paint colors",
+      "Soup recipes",
+    ]);
   await metacog.bringToFront();
+  const focusedButton = metacog.locator("button:focus");
 
   await metacog.keyboard.press("Tab");
-  const reached = new Set<string>();
-  for (let step = 0; step < allTitles.length; step += 1) {
-    reached.add(await focusedTitle(metacog));
-    await expect.poll(() => ringIsOnFocusedNode(metacog)).toBe(true);
+  const reached = new Set<string | null>();
+  for (let step = 0; step < 5; step += 1) {
+    const focusedTitle = await focusedButton.textContent();
+    reached.add(focusedTitle);
+    await expect
+      .poll(() =>
+        metacog.evaluate(() => {
+          const { circles = [], titles = [] } = globalThis.latestDrawing ?? {};
+          const rings = circles.filter(({ filled }) => !filled);
+          return rings.map((ring) => {
+            const node = circles.findIndex(
+              ({ x, y }) => x === ring.x && y === ring.y,
+            );
+            return titles[node].text;
+          });
+        }),
+      )
+      .toEqual([focusedTitle]);
     await metacog.keyboard.press("ArrowRight");
   }
-  expect([...reached].sort()).toEqual(allTitles);
+  expect([...reached].sort()).toEqual([
+    "Bike repair",
+    "Garden plans",
+    "Night trains",
+    "Paint colors",
+    "Soup recipes",
+  ]);
 
-  while ((await focusedTitle(metacog)) !== "Soup recipes") {
+  while ((await focusedButton.textContent()) !== "Soup recipes") {
     await metacog.keyboard.press("ArrowRight");
   }
   await metacog.keyboard.press("Enter");
 
-  await expect.poll(() => tabInFront(metacog)).toBe("Soup recipes");
+  await expect
+    .poll(() =>
+      metacog.evaluate(async () => {
+        const { id } = await chrome.windows.getLastFocused();
+        const [tab] = await chrome.tabs.query({ windowId: id, active: true });
+        return tab.title;
+      }),
+    )
+    .toBe("Soup recipes");
 });
 
 test("each arrow key moves focus in its own direction", async ({ metacog }) => {
-  await openFiveTabs(metacog);
-  await expect.poll(() => drawnTitles(metacog)).toEqual(allTitles);
+  await openTabs(metacog, {
+    thisWindow: [
+      "Bike repair",
+      "Garden plans",
+      "Night trains",
+      "Paint colors",
+      "Soup recipes",
+    ],
+  });
+  await expect
+    .poll(() =>
+      metacog.evaluate(() =>
+        globalThis.latestDrawing?.titles.map(({ text }) => text).sort(),
+      ),
+    )
+    .toEqual([
+      "Bike repair",
+      "Garden plans",
+      "Night trains",
+      "Paint colors",
+      "Soup recipes",
+    ]);
   await metacog.bringToFront();
-  const drawn = await metacog.evaluate(
+  const titles = await metacog.evaluate(
     () => globalThis.latestDrawing?.titles ?? [],
   );
-  const row = ({ y }: { y: number }) => Math.floor(y / 40);
-  const ordered = drawn.sort((a, b) => row(a) - row(b) || a.x - b.x);
-  const focusAfter = async (from: number, key: string) => {
-    await metacog.locator("button", { hasText: ordered[from].text }).focus();
-    await metacog.keyboard.press(key);
-    const title = await focusedTitle(metacog);
-    return ordered.findIndex(({ text }) => text === title);
-  };
-
-  expect(await focusAfter(1, "ArrowRight")).toBe(2);
-  expect(await focusAfter(1, "ArrowLeft")).toBe(0);
-  const middle = ordered.findIndex(
-    (node) => row(node) > row(ordered[0]) && row(node) < row(ordered[4]),
+  const rowHeight = 40;
+  const row = ({ y }: { y: number }) => Math.floor(y / rowHeight);
+  const [first, second, third, fourth, fifth] = titles.toSorted(
+    (a, b) => row(a) - row(b) || a.x - b.x,
   );
-  expect(middle).toBeGreaterThan(0);
-  const below = await focusAfter(middle, "ArrowDown");
-  const above = await focusAfter(middle, "ArrowUp");
-  expect(row(ordered[below])).toBeGreaterThan(row(ordered[middle]));
-  expect(row(ordered[above])).toBeLessThan(row(ordered[middle]));
+  const [middle] = [second, third, fourth].filter(
+    (title) => row(title) > row(first) && row(title) < row(fifth),
+  );
+  const focusedButton = metacog.locator("button:focus");
+
+  await metacog.locator("button", { hasText: second.text }).focus();
+  await metacog.keyboard.press("ArrowRight");
+  await expect(focusedButton).toHaveText(third.text);
+
+  await metacog.locator("button", { hasText: second.text }).focus();
+  await metacog.keyboard.press("ArrowLeft");
+  await expect(focusedButton).toHaveText(first.text);
+
+  await metacog.locator("button", { hasText: middle.text }).focus();
+  await metacog.keyboard.press("ArrowDown");
+  const textBelow = await focusedButton.textContent();
+  const [below] = titles.filter(({ text }) => text === textBelow);
+  expect(row(below)).toBeGreaterThan(row(middle));
+
+  await metacog.locator("button", { hasText: middle.text }).focus();
+  await metacog.keyboard.press("ArrowUp");
+  const textAbove = await focusedButton.textContent();
+  const [above] = titles.filter(({ text }) => text === textAbove);
+  expect(row(above)).toBeLessThan(row(middle));
 });
 
 test("the ring disappears when focus leaves the graph", async ({ metacog }) => {
-  await openFiveTabs(metacog);
-  await expect.poll(() => drawnTitles(metacog)).toEqual(allTitles);
+  await openTabs(metacog, { thisWindow: ["Bike repair"] });
+  await expect
+    .poll(() =>
+      metacog.evaluate(() =>
+        globalThis.latestDrawing?.titles.map(({ text }) => text),
+      ),
+    )
+    .toEqual(["Bike repair"]);
+  const [node] = await metacog.evaluate(
+    () => globalThis.latestDrawing?.circles ?? [],
+  );
+  const ring = { ...node, radius: node.radius + 3, filled: false };
   await metacog.bringToFront();
   await metacog.keyboard.press("Tab");
-  await expect.poll(() => ringIsOnFocusedNode(metacog)).toBe(true);
+  await expect
+    .poll(() => metacog.evaluate(() => globalThis.latestDrawing?.circles))
+    .toEqual([node, ring]);
 
   await metacog.locator("button:focus").blur();
 
   await expect
-    .poll(() =>
-      metacog.evaluate(() =>
-        globalThis.latestDrawing?.circles.every(({ filled }) => filled),
-      ),
-    )
-    .toBe(true);
+    .poll(() => metacog.evaluate(() => globalThis.latestDrawing?.circles))
+    .toEqual([node]);
 });
 
 test("the ring is hidden while the window isn't focused", async ({
   metacog,
 }) => {
-  await openFiveTabs(metacog);
-  await expect.poll(() => drawnTitles(metacog)).toEqual(allTitles);
+  await openTabs(metacog, { thisWindow: ["Bike repair"] });
+  await expect
+    .poll(() =>
+      metacog.evaluate(() =>
+        globalThis.latestDrawing?.titles.map(({ text }) => text),
+      ),
+    )
+    .toEqual(["Bike repair"]);
+  const [node] = await metacog.evaluate(
+    () => globalThis.latestDrawing?.circles ?? [],
+  );
+  const ring = { ...node, radius: node.radius + 3, filled: false };
   await metacog.bringToFront();
   await metacog.keyboard.press("Tab");
-  await expect.poll(() => ringIsOnFocusedNode(metacog)).toBe(true);
+  await expect
+    .poll(() => metacog.evaluate(() => globalThis.latestDrawing?.circles))
+    .toEqual([node, ring]);
 
   await metacog.evaluate(() => {
     document.hasFocus = () => false;
@@ -339,25 +586,27 @@ test("the ring is hidden while the window isn't focused", async ({
   });
 
   await expect
-    .poll(() =>
-      metacog.evaluate(() =>
-        globalThis.latestDrawing?.circles.map(({ filled }) => filled),
-      ),
-    )
-    .toEqual(allTitles.map(() => true));
-  expect(allTitles).toContain(await focusedTitle(metacog));
+    .poll(() => metacog.evaluate(() => globalThis.latestDrawing?.circles))
+    .toEqual([node]);
+  await expect(metacog.locator("button:focus")).toHaveText("Bike repair");
 });
 
 test("the Tab key's stop follows the focused node", async ({ metacog }) => {
-  await openFiveTabs(metacog);
-  await expect.poll(() => drawnTitles(metacog)).toEqual(allTitles);
+  await openTabs(metacog, { thisWindow: ["Bike repair", "Night trains"] });
+  await expect
+    .poll(() =>
+      metacog.evaluate(() =>
+        globalThis.latestDrawing?.titles.map(({ text }) => text).sort(),
+      ),
+    )
+    .toEqual(["Bike repair", "Night trains"]);
   await metacog.bringToFront();
   await metacog.keyboard.press("Tab");
-  const first = await focusedTitle(metacog);
+  const first = await metacog.locator("button:focus").textContent();
 
   await metacog.keyboard.press("ArrowRight");
 
-  const second = await focusedTitle(metacog);
+  const second = await metacog.locator("button:focus").textContent();
   expect(second).not.toBe(first);
   expect(
     await metacog.locator('button[tabindex="0"]').allTextContents(),
@@ -365,8 +614,14 @@ test("the Tab key's stop follows the focused node", async ({ metacog }) => {
 });
 
 test("the graph is one stop for the Tab key", async ({ metacog }) => {
-  await openFiveTabs(metacog);
-  await expect.poll(() => drawnTitles(metacog)).toEqual(allTitles);
+  await openTabs(metacog, { thisWindow: ["Bike repair", "Night trains"] });
+  await expect
+    .poll(() =>
+      metacog.evaluate(() =>
+        globalThis.latestDrawing?.titles.map(({ text }) => text).sort(),
+      ),
+    )
+    .toEqual(["Bike repair", "Night trains"]);
 
   expect(
     await metacog.evaluate(
@@ -381,91 +636,49 @@ test("the graph is one stop for the Tab key", async ({ metacog }) => {
 test("closing the focused node's tab moves focus to another node", async ({
   metacog,
 }) => {
-  await openFiveTabs(metacog);
-  await expect.poll(() => drawnTitles(metacog)).toEqual(allTitles);
+  const opened = ["Bike repair", "Night trains", "Paint colors"];
+  await openTabs(metacog, { thisWindow: opened });
+  await expect
+    .poll(() =>
+      metacog.evaluate(() =>
+        globalThis.latestDrawing?.titles.map(({ text }) => text).sort(),
+      ),
+    )
+    .toEqual(opened);
   await metacog.bringToFront();
   await metacog.keyboard.press("Tab");
-  const closed = await focusedTitle(metacog);
+  const closed = await metacog.locator("button:focus").textContent();
 
   await metacog.evaluate(async (title) => {
-    const tab = (await chrome.tabs.query({})).find(
-      (tab) => tab.title === title,
-    );
-    if (tab?.id !== undefined) await chrome.tabs.remove(tab.id);
+    const tabs = await chrome.tabs.query({});
+    const closing = tabs.find((tab) => tab.title === title);
+    if (closing?.id !== undefined) await chrome.tabs.remove(closing.id);
   }, closed);
 
-  const left = allTitles.filter((title) => title !== closed);
-  await expect.poll(() => drawnTitles(metacog)).toEqual(left);
+  const left = opened.filter((title) => title !== closed);
+  await expect
+    .poll(() =>
+      metacog.evaluate(() =>
+        globalThis.latestDrawing?.titles.map(({ text }) => text).sort(),
+      ),
+    )
+    .toEqual(left);
   const buttons = await metacog.locator("button").allTextContents();
   expect(buttons.sort()).toEqual(left);
-  expect(left).toContain(await focusedTitle(metacog));
-  await expect.poll(() => ringIsOnFocusedNode(metacog)).toBe(true);
+  const focusedTitle = await metacog.locator("button:focus").textContent();
+  expect(left).toContain(focusedTitle);
+  await expect
+    .poll(() =>
+      metacog.evaluate(() => {
+        const { circles = [], titles = [] } = globalThis.latestDrawing ?? {};
+        const rings = circles.filter(({ filled }) => !filled);
+        return rings.map((ring) => {
+          const node = circles.findIndex(
+            ({ x, y }) => x === ring.x && y === ring.y,
+          );
+          return titles[node].text;
+        });
+      }),
+    )
+    .toEqual([focusedTitle]);
 });
-
-async function openTab(page: Page, title: string): Promise<void> {
-  await page.evaluate(
-    (url) => chrome.tabs.create({ url, active: false }),
-    pageTitled(title),
-  );
-}
-
-async function firstCircle(page: Page): Promise<{ x: number; y: number }> {
-  const circle = await page.evaluate(
-    () => globalThis.latestDrawing?.circles[0],
-  );
-  if (!circle) throw new Error("The node wasn't drawn");
-  return circle;
-}
-
-async function waitForFrames(page: Page): Promise<void> {
-  await page.evaluate(async () => {
-    for (let frame = 0; frame < 3; frame += 1) {
-      await new Promise(requestAnimationFrame);
-    }
-  });
-}
-
-async function openFiveTabs(page: Page): Promise<void> {
-  await page.evaluate(
-    async ({ first, second }) => {
-      const here = await chrome.windows.getCurrent();
-      for (const url of first) await chrome.tabs.create({ url, active: false });
-      await chrome.windows.create({ url: second, focused: false });
-      if (here.id !== undefined) {
-        await chrome.windows.update(here.id, { focused: true });
-      }
-    },
-    {
-      first: firstWindow.map(pageTitled),
-      second: secondWindow.map(pageTitled),
-    },
-  );
-}
-
-async function tabInFront(page: Page): Promise<string | undefined> {
-  return page.evaluate(async () => {
-    const { id } = await chrome.windows.getLastFocused();
-    const [tab] = await chrome.tabs.query({ windowId: id, active: true });
-    return tab.title;
-  });
-}
-
-async function focusedTitle(page: Page): Promise<string> {
-  return page.evaluate(() => document.activeElement?.textContent ?? "");
-}
-
-async function ringIsOnFocusedNode(page: Page): Promise<boolean> {
-  return page.evaluate(() => {
-    const drawing = globalThis.latestDrawing;
-    const focused = document.activeElement?.textContent;
-    const title = drawing?.titles.find(({ text }) => text === focused);
-    const rings = drawing?.circles.filter(({ filled }) => !filled) ?? [];
-    return (
-      title !== undefined &&
-      rings.length === 1 &&
-      Math.abs(rings[0].y - title.y) < 1 &&
-      rings[0].x < title.x &&
-      title.x - rings[0].x < 20
-    );
-  });
-}
