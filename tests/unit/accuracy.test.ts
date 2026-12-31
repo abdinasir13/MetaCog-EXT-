@@ -1,72 +1,65 @@
 import * as fc from "fast-check";
 import { expect, test } from "vitest";
 import { accuracy, type ScoredPage } from "../../src/accuracy.ts";
-
-const thousandsOfSessions = {
-  numRuns: 2000,
-  plugins: [fc.interruptAfterTimeLimit(5000, { failOnInterrupt: true })],
-};
-const fiftyPages = Array.from({ length: 50 }, (_, index) => ({
-  realTask: `Real task ${String(index % 5)}`,
-  page: `Page ${String(index)}`,
-}));
-
-function sessionsUpTo(maxLength: number, taskCount: number) {
-  const name = fc.nat({ max: taskCount - 1 }).map(String);
-  return fc.array(fc.record({ realTask: name, task: name }), {
-    minLength: 1,
-    maxLength,
-  });
-}
+import { failAfterFiveSeconds } from "../time-limit.ts";
 
 test("perfect tasks score 100%, whatever they're called", () => {
-  const pages = fiftyPages.map(({ realTask }) => ({
-    realTask,
-    task: `Found ${realTask}`,
+  const pages = Array.from({ length: 50 }, (_, index) => ({
+    realTask: `Real task ${String(index % 5)}`,
+    task: `Found task ${String(index % 5)}`,
   }));
 
   expect(accuracy(pages)).toBe(1);
 });
 
 test("one giant task counts for only one of 5 real tasks", () => {
-  const pages = fiftyPages.map(({ realTask }) => ({ realTask, task: "All" }));
+  const pages = Array.from({ length: 50 }, (_, index) => ({
+    realTask: `Real task ${String(index % 5)}`,
+    task: "All",
+  }));
 
   expect(accuracy(pages)).toBe(0.2);
 });
 
 test("a task for every page counts one page for each of 5 real tasks", () => {
-  const pages = fiftyPages.map(({ realTask, page }) => ({
-    realTask,
-    task: page,
+  const pages = Array.from({ length: 50 }, (_, index) => ({
+    realTask: `Real task ${String(index % 5)}`,
+    task: `Page ${String(index)}`,
   }));
 
   expect(accuracy(pages)).toBe(0.1);
 });
 
 test("a real task split in two counts only its larger part", () => {
-  const pages = [...pagesIn("Trip", "A", 6), ...pagesIn("Trip", "B", 4)];
+  const pages = [
+    ...repeatedPage(6, { realTask: "Trip", task: "A" }),
+    ...repeatedPage(4, { realTask: "Trip", task: "B" }),
+  ];
 
   expect(accuracy(pages)).toBe(0.6);
 });
 
 test("matching the largest overlap first doesn't lower the score", () => {
   const pages = [
-    ...pagesIn("Trip", "A", 5),
-    ...pagesIn("Trip", "B", 4),
-    ...pagesIn("Work", "A", 4),
+    ...repeatedPage(5, { realTask: "Trip", task: "A" }),
+    ...repeatedPage(4, { realTask: "Trip", task: "B" }),
+    ...repeatedPage(4, { realTask: "Work", task: "A" }),
   ];
 
   expect(accuracy(pages)).toBe(8 / 13);
 });
 
 test("a task shared by two real tasks counts for the one with more pages", () => {
-  const pages = [...pagesIn("Trip", "A", 1), ...pagesIn("Work", "A", 2)];
+  const pages = [
+    ...repeatedPage(1, { realTask: "Trip", task: "A" }),
+    ...repeatedPage(2, { realTask: "Work", task: "A" }),
+  ];
 
   expect(accuracy(pages)).toBe(2 / 3);
 });
 
 test("one page scores 100%", () => {
-  expect(accuracy(pagesIn("Trip", "A", 1))).toBe(1);
+  expect(accuracy([{ realTask: "Trip", task: "A" }])).toBe(1);
 });
 
 test("no pages can't be scored", () => {
@@ -83,32 +76,47 @@ test("300 pages in 300 real tasks can be scored", () => {
 });
 
 test("no other one-to-one matching gives a higher score", async () => {
+  const mostCorrectPages = (pages: readonly ScoredPage[]): number => {
+    if (pages.length === 0) return 0;
+    const [{ realTask }] = pages;
+    const inRealTask = pages.filter((page) => page.realTask === realTask);
+    const others = pages.filter((page) => page.realTask !== realTask);
+    const ifUnmatched = mostCorrectPages(others);
+    const ifMatched = [...new Set(pages.map(({ task }) => task))].map(
+      (chosen) =>
+        inRealTask.filter(({ task }) => task === chosen).length +
+        mostCorrectPages(others.filter(({ task }) => task !== chosen)),
+    );
+    return Math.max(ifUnmatched, ...ifMatched);
+  };
+
   await fc.assert(
-    fc.property(sessionsUpTo(20, 5), (pages) => {
-      expect(accuracy(pages)).toBe(bestOfEveryMatching(pages) / pages.length);
+    fc.property(sessionsUpTo(20, { taskCount: 5 }), (pages) => {
+      expect(accuracy(pages)).toBe(mostCorrectPages(pages) / pages.length);
     }),
-    thousandsOfSessions,
+    { numRuns: 2000, plugins: [failAfterFiveSeconds] },
   );
 });
 
 test("the score is always above 0% and at most 100%", async () => {
   await fc.assert(
-    fc.property(sessionsUpTo(60, 12), (pages) => {
+    fc.property(sessionsUpTo(60, { taskCount: 12 }), (pages) => {
       const score = accuracy(pages);
 
       expect(score).toBeGreaterThan(0);
       expect(score).toBeLessThanOrEqual(1);
     }),
-    thousandsOfSessions,
+    { numRuns: 2000, plugins: [failAfterFiveSeconds] },
   );
 });
 
 test("renaming or reordering tasks doesn't change the score", async () => {
-  const sessionAndReordered = sessionsUpTo(60, 12).chain((pages) =>
-    fc.tuple(
-      fc.constant(pages),
-      fc.shuffledSubarray(pages, { minLength: pages.length }),
-    ),
+  const sessionAndReordered = sessionsUpTo(60, { taskCount: 12 }).chain(
+    (pages) =>
+      fc.tuple(
+        fc.constant(pages),
+        fc.shuffledSubarray(pages, { minLength: pages.length }),
+      ),
   );
 
   await fc.assert(
@@ -120,26 +128,21 @@ test("renaming or reordering tasks doesn't change the score", async () => {
 
       expect(accuracy(renamed)).toBe(accuracy(pages));
     }),
-    thousandsOfSessions,
+    { numRuns: 2000, plugins: [failAfterFiveSeconds] },
   );
 });
 
-function pagesIn(realTask: string, task: string, count: number): ScoredPage[] {
-  return Array.from({ length: count }, () => ({ realTask, task }));
+function repeatedPage(count: number, page: ScoredPage): ScoredPage[] {
+  return Array.from({ length: count }, () => page);
 }
 
-function bestOfEveryMatching(pages: readonly ScoredPage[]): number {
-  const [first] = pages;
-  if (pages.length === 0) return 0;
-  const others = pages.filter(({ realTask }) => realTask !== first.realTask);
-  const tasks = new Set(pages.map(({ task }) => task));
-  const scores = [...tasks].map((chosen) => {
-    const matched = pages.filter(
-      ({ realTask, task }) => realTask === first.realTask && task === chosen,
-    );
-    const left = others.filter(({ task }) => task !== chosen);
-    return matched.length + bestOfEveryMatching(left);
+function sessionsUpTo(
+  pageCount: number,
+  { taskCount }: { taskCount: number },
+): fc.Arbitrary<ScoredPage[]> {
+  const name = fc.nat({ max: taskCount - 1 }).map(String);
+  return fc.array(fc.record({ realTask: name, task: name }), {
+    minLength: 1,
+    maxLength: pageCount,
   });
-  const leftUnmatched = bestOfEveryMatching(others);
-  return Math.max(leftUnmatched, ...scores);
 }
