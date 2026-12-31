@@ -338,7 +338,13 @@ test("the ring is hidden while the window isn't focused", async ({
     dispatchEvent(new Event("resize"));
   });
 
-  await expect.poll(() => ringIsOnFocusedNode(metacog)).toBe(false);
+  await expect
+    .poll(() =>
+      metacog.evaluate(() =>
+        globalThis.latestDrawing?.circles.map(({ filled }) => filled),
+      ),
+    )
+    .toEqual(allTitles.map(() => true));
   expect(allTitles).toContain(await focusedTitle(metacog));
 });
 
