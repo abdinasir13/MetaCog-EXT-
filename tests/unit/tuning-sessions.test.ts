@@ -12,22 +12,6 @@ const names = [
   "homeowner",
   "researcher",
 ] as const;
-const searchEngines = ["www.google.com", "www.bing.com", "duckduckgo.com"];
-const vagueTitles = [
-  "",
-  "Checkout",
-  "Dashboard",
-  "Documents",
-  "Home",
-  "Inbox",
-  "My account",
-  "New chat",
-  "Results",
-  "Settings",
-  "Sign in",
-  "Untitled document",
-  "Untitled spreadsheet",
-];
 
 test("there are 5 tuning sessions", () => {
   const files = readdirSync(folder);
@@ -83,6 +67,22 @@ test.each(names)(
 );
 
 test.each(names)("the %s session has some vague titles", (name) => {
+  const vagueTitles = [
+    "",
+    "Checkout",
+    "Dashboard",
+    "Documents",
+    "Home",
+    "Inbox",
+    "My account",
+    "New chat",
+    "Results",
+    "Settings",
+    "Sign in",
+    "Untitled document",
+    "Untitled spreadsheet",
+  ];
+
   const vague = pagesOf(name).filter(({ title }) =>
     vagueTitles.includes(title),
   );
@@ -105,6 +105,8 @@ test.each(names)("a link in the %s session stays in its task", (name) => {
 test.each(names)(
   "every page in the %s session is invented, except search engines",
   (name) => {
+    const searchEngines = ["www.google.com", "www.bing.com", "duckduckgo.com"];
+
     const real = pagesOf(name).filter(({ address, opened }) => {
       const { protocol, hostname } = new URL(address);
       const allowed =
