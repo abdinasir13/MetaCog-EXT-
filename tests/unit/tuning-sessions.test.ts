@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vitest";
+import { searchText } from "../../src/search.ts";
 import { parseSession, type SessionPage } from "../../src/session.ts";
 
 const folder = join(import.meta.dirname, "../sessions/tuning");
@@ -66,6 +67,18 @@ test.each(names)(
     expect(count("searched")).toBeGreaterThanOrEqual(5);
     expect(count("typed")).toBeGreaterThanOrEqual(5);
     expect(count("link")).toBeGreaterThanOrEqual(10);
+  },
+);
+
+test.each(names)(
+  "every searched page in the %s session has search text, and no other page does",
+  (name) => {
+    const wrong = pagesOf(name).filter(
+      ({ address, opened }) =>
+        (opened === "searched") !== (searchText(address) !== undefined),
+    );
+
+    expect(wrong).toEqual([]);
   },
 );
 
