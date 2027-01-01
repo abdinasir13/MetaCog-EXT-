@@ -7,13 +7,18 @@ import { parseSession, type SessionPage } from "../../src/domain/session.ts";
 const folder = join(import.meta.dirname, "../sessions/tuning");
 const names = [
   "analyst",
+  "chemist",
   "designer",
   "developer",
+  "event-organizer",
   "homeowner",
+  "investment-analyst",
   "researcher",
+  "security-engineer",
+  "teacher",
 ] as const;
 
-test("there are 5 tuning sessions", () => {
+test("there are 10 tuning sessions", () => {
   const files = readdirSync(folder);
 
   expect(files.toSorted()).toEqual(names.map((name) => `${name}.jsonl`));
