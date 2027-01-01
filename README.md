@@ -53,6 +53,6 @@ pnpm run test:e2e
 
 `check` runs formatting, lint, the lint canary, types, and unit tests. `test:e2e` tests the built extension in Chromium.
 
-`pnpm run bench` times the graph with 300 open tabs. It tests the built extension too, so build first. Results count only on the reference computer (spec section 5). Close other apps first, because it leaves little memory free.
+`pnpm run bench` times the graph with 300 open tabs. It tests the built extension too, so build first. Results count only on the reference computer (spec section 5). Close other apps first, so they don't slow it down.
 
 When a browser test fails, its trace is saved in `test-results/`. In CI, download it from the failed run's page within 7 days.
