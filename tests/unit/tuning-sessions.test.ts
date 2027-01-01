@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { expect, test } from "vitest";
 import { searchText } from "../../src/domain/search.ts";
 import { parseSession, type SessionPage } from "../../src/domain/session.ts";
+import { publicSites } from "../public-sites.ts";
 
 const folder = join(import.meta.dirname, "../sessions/tuning");
 const names = [
@@ -11,14 +12,19 @@ const names = [
   "designer",
   "developer",
   "event-organizer",
+  "firmware-developer",
+  "history-journalist",
   "homeowner",
   "investment-analyst",
+  "linguist",
+  "open-source-maintainer",
   "researcher",
   "security-engineer",
   "teacher",
+  "transport-analyst",
 ] as const;
 
-test("there are 10 tuning sessions", () => {
+test("there are 15 tuning sessions", () => {
   const files = readdirSync(folder);
 
   expect(files.toSorted()).toEqual(names.map((name) => `${name}.jsonl`));
@@ -79,17 +85,24 @@ test.each(names)("the %s session has some vague titles", (name) => {
     "Documents",
     "Home",
     "Inbox",
+    "Log in",
+    "Messages",
     "My account",
     "New chat",
     "Results",
     "Settings",
     "Sign in",
     "Untitled document",
+    "Untitled map",
+    "Untitled presentation",
     "Untitled spreadsheet",
+    "Your basket",
   ];
+  const withoutCountOrApp = (title: string) =>
+    title.replace(/ \(\d+\)/, "").replace(/ - (Gmail|Google \w+)$/, "");
 
   const vague = pagesOf(name).filter(({ title }) =>
-    vagueTitles.includes(title),
+    vagueTitles.includes(withoutCountOrApp(title)),
   );
 
   expect(vague.length).toBeGreaterThanOrEqual(3);
@@ -108,20 +121,16 @@ test.each(names)("a link in the %s session stays in its task", (name) => {
 });
 
 test.each(names)(
-  "every page in the %s session is invented, except search engines",
+  "every page in the %s session is on an invented site or a listed public one",
   (name) => {
-    const searchEngines = ["www.google.com", "www.bing.com", "duckduckgo.com"];
-
-    const real = pagesOf(name).filter(({ address, opened }) => {
+    const otherSites = pagesOf(name).filter(({ address }) => {
       const { protocol, hostname } = new URL(address);
       const allowed =
-        opened === "searched"
-          ? searchEngines.includes(hostname)
-          : hostname.endsWith(".example");
+        hostname.endsWith(".example") || publicSites.includes(hostname);
       return protocol !== "https:" || !allowed;
     });
 
-    expect(real).toEqual([]);
+    expect(otherSites).toEqual([]);
   },
 );
 
