@@ -47,10 +47,9 @@ Each row is a claim that is either true or false. Measures, such as the accuracy
 
 - **Why it matters:** a title that's too wide would cover other nodes.
 - **Assumes:** the width isn't negative, empty text has no width, and the same text always measures the same.
-- **Tests today:** 1,000 random titles of up to 600 characters, with random spaces and text widths that don't grow with the text, and five examples.
-- **Tried:** 40,000 cases, half of them with random widths that didn't grow with the text.
+- **Tests today:** 1,000 random titles of up to 600 characters, with random spaces and text widths that don't grow with the text, and ten examples.
+- **Tried:** 40,000 cases, half of them with random widths that didn't grow with the text. Run again on 2027-01-01, after issue 87 changed how titles over 500 characters are cut.
 - **Not claimed:** that the result is the *longest* title that fits. That also needs longer text to never be narrower.
-- **Also seen:** a title over 500 characters is cut there without an ellipsis, which can split an emoji. It only shows if 500 characters fit in the space.
 
 ## Not picked
 

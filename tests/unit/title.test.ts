@@ -28,6 +28,40 @@ test("an emoji is never split in half", () => {
   expect(fitTitle("🚂🚃🚃🚃", 30, tenPixelsPerCharacter)).toBe("🚂🚃…");
 });
 
+test("a title of 500 characters that fits is unchanged", () => {
+  const plain = "a".repeat(500);
+  const endsWithEmoji = `${"a".repeat(498)}🚂`;
+
+  expect(fitTitle(plain, 10_000, tenPixelsPerCharacter)).toBe(plain);
+  expect(fitTitle(endsWithEmoji, 10_000, tenPixelsPerCharacter)).toBe(
+    endsWithEmoji,
+  );
+});
+
+test.each([
+  ["plain text", "a".repeat(501), `${"a".repeat(500)}…`],
+  [
+    "an emoji just before the cut",
+    `${"a".repeat(498)}🚂 and more`,
+    `${"a".repeat(498)}🚂…`,
+  ],
+  [
+    "an emoji at the cut",
+    `${"a".repeat(499)}🚂 and more`,
+    `${"a".repeat(499)}…`,
+  ],
+  [
+    "a space before the cut",
+    `${"a".repeat(499)} and more`,
+    `${"a".repeat(499)}…`,
+  ],
+])(
+  "a title cut at 500 characters ends with an ellipsis: %s",
+  (_name, title, expected) => {
+    expect(fitTitle(title, 10_000, tenPixelsPerCharacter)).toBe(expected);
+  },
+);
+
 test("a random title is never wider than its space", async () => {
   const character = fc.oneof(
     fc.constant(" "),
