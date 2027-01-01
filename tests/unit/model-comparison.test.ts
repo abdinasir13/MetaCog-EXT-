@@ -125,6 +125,22 @@ test("a linked page joins its source's task only when scoring with links", () =>
   expect(scoreSession(pages, nothingAlike, 0.5, "without links")).toBe(0.5);
 });
 
+test("scoring puts an unmatched page with the next tab, but not an unmatched search", () => {
+  const search = {
+    ...page("https://www.google.com/search?q=trip"),
+    opened: "searched",
+  } as const;
+  const typed = { ...page("https://a.example/"), opened: "typed" } as const;
+  const nothingAlike = () => 0;
+
+  expect(
+    scoreSession([typed, search], nothingAlike, 0.5, "without links"),
+  ).toBe(1);
+  expect(
+    scoreSession([search, typed], nothingAlike, 0.5, "without links"),
+  ).toBe(0.5);
+});
+
 test("the setting with the highest average score is chosen", () => {
   const best = bestTrial([
     { setting: "low", scores: [0.9, 0.1] },
