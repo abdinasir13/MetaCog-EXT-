@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
 import type { SessionPage } from "../../src/domain/session.ts";
+import { addSameSite } from "../model-comparison/same-site.ts";
 import { checkFingerprint } from "../model-comparison/download.ts";
 import { pageText } from "../model-comparison/page-text.ts";
 import { scoreSession } from "../model-comparison/scoring.ts";
@@ -36,7 +37,7 @@ test("vectors are alike by direction, not length, and an empty one isn't like an
       Float32Array.of(0, 2),
       Float32Array.of(0, 0),
     ],
-    [],
+    { pages: [], directionsRemoved: 0 },
   );
 
   expect(howAlike(0, 1)).toBeCloseTo(1);
@@ -48,9 +49,47 @@ test("removing what's typical leaves only what sets pages apart", () => {
   const first = Float32Array.of(3, 1);
   const second = Float32Array.of(3, -1);
 
-  const howAlike = howAlikeVectors([first, second], [first, second]);
+  const howAlike = howAlikeVectors([first, second], {
+    pages: [first, second],
+    directionsRemoved: 0,
+  });
 
   expect(howAlike(0, 1)).toBeCloseTo(-1);
+});
+
+test("the directions in which typical pages differ most are removed, biggest first", () => {
+  const typicalPages = [
+    Float32Array.of(5, 9, 0, 0),
+    Float32Array.of(5, -9, 0, 0),
+    Float32Array.of(5, 0, 4, 0),
+    Float32Array.of(5, 0, -4, 0),
+    Float32Array.of(5, 0, 0, 1),
+    Float32Array.of(5, 0, 0, -1),
+  ];
+  const pages = [Float32Array.of(5, 8, 3, 1), Float32Array.of(5, 8, -3, 1)];
+  const alikeWithout = (directionsRemoved: number) =>
+    howAlikeVectors(pages, { pages: typicalPages, directionsRemoved })(0, 1);
+
+  expect(alikeWithout(0)).toBeCloseTo((64 - 9 + 1) / (64 + 9 + 1));
+  expect(alikeWithout(1)).toBeCloseTo((-9 + 1) / (9 + 1));
+  expect(alikeWithout(2)).toBeCloseTo(1);
+  expect(alikeWithout(3)).toBeCloseTo(0);
+});
+
+test("pages on the same site are more alike, but searches on the same engine aren't", () => {
+  const pages = [
+    "https://docs.example/plan",
+    "https://docs.example/budget",
+    "https://mail.example/inbox",
+    "https://www.google.com/search?q=trains",
+    "https://www.google.com/search?q=bees",
+  ].map((address) => ({ address }));
+
+  const howAlike = addSameSite(() => 0.1, pages, 0.4);
+
+  expect(howAlike(0, 1)).toBeCloseTo(0.5);
+  expect(howAlike(0, 2)).toBe(0.1);
+  expect(howAlike(3, 4)).toBe(0.1);
 });
 
 test("a search is compared by its search text alone", () => {
@@ -77,7 +116,7 @@ test("any other page is compared by its title, or its site and address too", () 
 
 test("a linked page joins its source's task only when scoring with links", () => {
   const pages: SessionPage[] = [
-    { ...page("https://a.example/"), opened: "typed" },
+    { ...page("https://www.google.com/search?q=trip"), opened: "searched" },
     { ...page("https://b.example/"), opened: "link", fromPage: 1 },
   ];
   const nothingAlike = () => 0;

@@ -48,6 +48,9 @@ export async function loadSentenceModel(
     return vectors;
   }
 
-  return async (texts, typicalTexts) =>
-    howAlikeVectors(await vectorsOf(texts), await vectorsOf(typicalTexts));
+  return async (texts, typical) =>
+    howAlikeVectors(await vectorsOf(texts), {
+      ...typical,
+      pages: await vectorsOf(typical.pages),
+    });
 }

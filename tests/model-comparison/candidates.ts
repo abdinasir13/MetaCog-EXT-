@@ -3,9 +3,13 @@ import { loadStaticModel } from "./static-model.ts";
 import { compareWords } from "./words.ts";
 
 export type HowAlike = (page: number, otherPage: number) => number;
+export type Typical<Page> = {
+  pages: readonly Page[];
+  directionsRemoved: number;
+};
 export type CompareTexts = (
   texts: readonly string[],
-  typicalTexts: readonly string[],
+  typical: Typical<string>,
 ) => Promise<HowAlike>;
 export type ModelFile = { url: string; sha256: string };
 export type Candidate = {

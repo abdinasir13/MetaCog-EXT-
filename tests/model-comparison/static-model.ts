@@ -24,8 +24,11 @@ export async function loadStaticModel(folder: string): Promise<CompareTexts> {
     return toLengthOne(sumRows([noWords, ...rows]));
   }
 
-  return (texts, typicalTexts) =>
+  return (texts, typical) =>
     Promise.resolve(
-      howAlikeVectors(texts.map(vectorOf), typicalTexts.map(vectorOf)),
+      howAlikeVectors(texts.map(vectorOf), {
+        ...typical,
+        pages: typical.pages.map(vectorOf),
+      }),
     );
 }

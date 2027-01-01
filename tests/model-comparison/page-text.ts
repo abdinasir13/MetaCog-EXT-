@@ -21,6 +21,10 @@ export function pageText(page: Page, from: TextFrom): string {
   return (searchText(page.address) ?? textFrom[from](page)).trim();
 }
 
+export function textsOf(pages: readonly Page[], from: TextFrom): string[] {
+  return pages.map((page) => pageText(page, from));
+}
+
 function siteOf(address: string): string {
   const names = new URL(address).hostname.replace(/^www\./, "").split(".");
   return names.slice(0, -1).join(" ");

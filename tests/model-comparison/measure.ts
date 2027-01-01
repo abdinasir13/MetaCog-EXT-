@@ -2,12 +2,23 @@ import { stat } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { candidateNamed, type HowAlike } from "./candidates.ts";
 import { download } from "./download.ts";
-import { pageText, textChoices, type TextFrom } from "./page-text.ts";
+import { pageText, textChoices, textsOf, type TextFrom } from "./page-text.ts";
+import { addSameSite } from "./same-site.ts";
 import { scoreSession, type Links } from "./scoring.ts";
 import { sessionsIn } from "./sessions.ts";
 import { average, bestTrial, scoreOnUnseenSessions } from "./settings.ts";
+import {
+  nothingTypical,
+  typicalChoices,
+  typicalOf,
+  type TypicalRemoved,
+} from "./typical.ts";
 
-type Choice = { textFrom: TextFrom; typicalRemoved: boolean };
+type Choice = {
+  textFrom: TextFrom;
+  typicalRemoved: TypicalRemoved;
+  sameSiteBonus: number;
+};
 type Setting = Choice & { closeEnough: number };
 
 const sessions = sessionsIn(new URL("../sessions/tuning/", import.meta.url));
@@ -24,19 +35,25 @@ const compareTexts = await candidate.load(folder);
 const pageTimesMs: number[] = [];
 for (const page of sessions.flat()) {
   const startedAtMs = performance.now();
-  await compareTexts([pageText(page, "title and address")], []);
+  await compareTexts([pageText(page, "title and address")], nothingTypical);
   pageTimesMs.push(performance.now() - startedAtMs);
 }
 const memoryUsedMb = memoryMb() - memoryBeforeMb;
 
 const choices: (Choice & { comparisons: HowAlike[] })[] = [];
 for (const textFrom of textChoices) {
-  for (const typicalRemoved of [false, true]) {
-    choices.push({
-      textFrom,
-      typicalRemoved,
-      comparisons: await compareSessions(textFrom, typicalRemoved),
-    });
+  for (const typicalRemoved of typicalChoices) {
+    const comparisons = await compareSessions(textFrom, typicalRemoved);
+    for (const sameSiteBonus of [0, 0.2, 0.4]) {
+      choices.push({
+        textFrom,
+        typicalRemoved,
+        sameSiteBonus,
+        comparisons: comparisons.map((howAlike, i) =>
+          addSameSite(howAlike, sessions[i], sameSiteBonus),
+        ),
+      });
+    }
   }
 }
 
@@ -58,14 +75,15 @@ console.log(
 
 async function compareSessions(
   textFrom: TextFrom,
-  typicalRemoved: boolean,
+  typicalRemoved: TypicalRemoved,
 ): Promise<HowAlike[]> {
-  const textsOf = (pages: (typeof sessions)[number]) =>
-    pages.map((page) => pageText(page, textFrom));
-  const typicalTexts = typicalRemoved ? textsOf(sessions.flat()) : [];
   const comparisons: HowAlike[] = [];
   for (const pages of sessions) {
-    const howAlike = await compareTexts(textsOf(pages), typicalTexts);
+    const otherPages = sessions.filter((session) => session !== pages).flat();
+    const howAlike = await compareTexts(
+      textsOf(pages, textFrom),
+      typicalOf(textsOf(otherPages, textFrom), typicalRemoved),
+    );
     const table = pages.map((_, page) =>
       pages.map((_, otherPage) => howAlike(page, otherPage)),
     );
@@ -75,9 +93,9 @@ async function compareSessions(
 }
 
 function tryEverySetting(links: Links) {
-  return choices.flatMap(({ textFrom, typicalRemoved, comparisons }) =>
+  return choices.flatMap(({ comparisons, ...choice }) =>
     limits.map((closeEnough) => ({
-      setting: { textFrom, typicalRemoved, closeEnough },
+      setting: { ...choice, closeEnough },
       scores: sessions.map((pages, i) =>
         scoreSession(pages, comparisons[i], closeEnough, links),
       ),
@@ -90,9 +108,13 @@ function scores(trials: ReturnType<typeof tryEverySetting>): string {
   return `${best} (${percent(scoreOnUnseenSessions(trials))} on unseen sessions)`;
 }
 
-function describe({ textFrom, typicalRemoved, closeEnough }: Setting): string {
-  const typical = typicalRemoved ? ", typical page removed" : "";
-  return `${textFrom}${typical}, ${String(closeEnough)}`;
+function describe({
+  textFrom,
+  typicalRemoved,
+  sameSiteBonus,
+  closeEnough,
+}: Setting): string {
+  return `${textFrom}, ${typicalRemoved} removed, ${String(sameSiteBonus)} for the same site, ${String(closeEnough)}`;
 }
 
 function memoryMb(): number {
