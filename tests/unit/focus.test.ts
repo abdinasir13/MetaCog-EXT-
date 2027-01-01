@@ -1,7 +1,7 @@
 import * as fc from "fast-check";
 import { expect, test } from "vitest";
 import { entryNode, nextNode } from "../../src/domain/focus.ts";
-import { failAfterFiveSeconds } from "../time-limit.ts";
+import { stopSimplifyingAfterFiveSeconds } from "../time-limit.ts";
 
 test.each([
   ["right", 2],
@@ -178,7 +178,7 @@ test("the arrow keys can reach every node from any node", async () => {
         expect(reached.size).toBe(nodes.length);
       },
     ),
-    { plugins: [failAfterFiveSeconds] },
+    { plugins: [stopSimplifyingAfterFiveSeconds] },
   );
 });
 

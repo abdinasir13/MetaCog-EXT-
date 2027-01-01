@@ -1,7 +1,7 @@
 import * as fc from "fast-check";
 import { expect, test, vi } from "vitest";
 import { groupTabs, taskForTab } from "../../src/domain/grouping.ts";
-import { failAfterFiveSeconds } from "../time-limit.ts";
+import { stopSimplifyingAfterFiveSeconds } from "../time-limit.ts";
 
 const randomSession = fc
   .record({
@@ -69,7 +69,7 @@ test("in random sessions, every tab is in exactly one task", async () => {
       );
       expect(tasks.filter(({ tabIds }) => tabIds.length === 0)).toEqual([]);
     }),
-    { numRuns: 3000, plugins: [failAfterFiveSeconds] },
+    { numRuns: 3000, plugins: [stopSimplifyingAfterFiveSeconds] },
   );
 });
 
@@ -87,7 +87,7 @@ test("in random sessions, a tab opened by a link is in its source's task", async
         expect(task?.tabIds).toContain(source.id);
       });
     }),
-    { numRuns: 3000, plugins: [failAfterFiveSeconds] },
+    { numRuns: 3000, plugins: [stopSimplifyingAfterFiveSeconds] },
   );
 });
 

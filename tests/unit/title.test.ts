@@ -6,7 +6,7 @@ import {
   placeFullTitle,
   titlePanel,
 } from "../../src/domain/title.ts";
-import { failAfterFiveSeconds } from "../time-limit.ts";
+import { stopSimplifyingAfterFiveSeconds } from "../time-limit.ts";
 
 test("a title that fits is unchanged", () => {
   expect(fitTitle("Trains", 60, tenPixelsPerCharacter)).toBe("Trains");
@@ -82,7 +82,7 @@ test("a random title is never wider than its space", async () => {
         ).toBeLessThanOrEqual(space);
       },
     ),
-    { numRuns: 1000, plugins: [failAfterFiveSeconds] },
+    { numRuns: 1000, plugins: [stopSimplifyingAfterFiveSeconds] },
   );
 });
 

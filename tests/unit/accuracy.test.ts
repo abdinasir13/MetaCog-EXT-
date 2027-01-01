@@ -1,7 +1,7 @@
 import * as fc from "fast-check";
 import { expect, test } from "vitest";
 import { accuracy, type ScoredPage } from "../../src/domain/accuracy.ts";
-import { failAfterFiveSeconds } from "../time-limit.ts";
+import { stopSimplifyingAfterFiveSeconds } from "../time-limit.ts";
 
 test("perfect tasks score 100%, whatever they're called", () => {
   const pages = Array.from({ length: 50 }, (_, index) => ({
@@ -94,7 +94,7 @@ test("no other one-to-one matching gives a higher score", async () => {
     fc.property(sessionsUpTo(20, { taskCount: 5 }), (pages) => {
       expect(accuracy(pages)).toBe(mostCorrectPages(pages) / pages.length);
     }),
-    { numRuns: 2000, plugins: [failAfterFiveSeconds] },
+    { numRuns: 2000, plugins: [stopSimplifyingAfterFiveSeconds] },
   );
 });
 
@@ -106,7 +106,7 @@ test("the score is always above 0% and at most 100%", async () => {
       expect(score).toBeGreaterThan(0);
       expect(score).toBeLessThanOrEqual(1);
     }),
-    { numRuns: 2000, plugins: [failAfterFiveSeconds] },
+    { numRuns: 2000, plugins: [stopSimplifyingAfterFiveSeconds] },
   );
 });
 
@@ -128,7 +128,7 @@ test("renaming or reordering tasks doesn't change the score", async () => {
 
       expect(accuracy(renamed)).toBe(accuracy(pages));
     }),
-    { numRuns: 2000, plugins: [failAfterFiveSeconds] },
+    { numRuns: 2000, plugins: [stopSimplifyingAfterFiveSeconds] },
   );
 });
 
