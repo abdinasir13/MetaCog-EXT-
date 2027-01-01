@@ -10,9 +10,12 @@ export function fitTitle(
   width: number,
   measure: (text: string) => number,
 ): string {
-  const characters = Array.from(title.slice(0, longestDrawnTitle));
-  const whole = characters.join("");
-  if (measure(whole) <= width) return whole;
+  const characters = Array.from(title.slice(0, drawnLength(title)));
+  const longest =
+    title.length > longestDrawnTitle
+      ? shorten(characters, characters.length)
+      : title;
+  if (measure(longest) <= width) return longest;
 
   let fits = 0;
   let tooLong = characters.length;
@@ -53,6 +56,12 @@ export function titlePanel(title: Point, titleWidth: number): Point & Size {
     width: titleWidth + edgeGap * 2,
     height: titlePanelHeight,
   };
+}
+
+function drawnLength(title: string): number {
+  const lastCharacter = title.codePointAt(longestDrawnTitle - 1) ?? 0;
+  const splitsEmoji = lastCharacter > 0xffff;
+  return splitsEmoji ? longestDrawnTitle - 1 : longestDrawnTitle;
 }
 
 function shorten(characters: readonly string[], length: number): string {
