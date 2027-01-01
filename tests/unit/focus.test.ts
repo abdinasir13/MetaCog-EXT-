@@ -30,6 +30,60 @@ test("right at the end of a row moves to the next row", () => {
   expect(nextNode(nodes, 2, "right", rowHeight)).toBe(3);
 });
 
+test("right doesn't skip a node that is 2 pixels lower", () => {
+  const nodes = [
+    { tabId: 1, x: 20, y: 39 },
+    { tabId: 2, x: 200, y: 41 },
+    { tabId: 3, x: 400, y: 39 },
+  ];
+
+  expect(nextNode(nodes, 1, "right", 40)).toBe(2);
+});
+
+test("right follows a line that slopes slightly", () => {
+  const nodes = [
+    { tabId: 3, x: 20, y: 439 },
+    { tabId: 47, x: 248, y: 436 },
+    { tabId: 14, x: 521, y: 433 },
+    { tabId: 43, x: 795, y: 430 },
+    { tabId: 7, x: 1103, y: 445 },
+  ];
+
+  const visited = [3, 47, 14, 43].map((tabId) =>
+    nextNode(nodes, tabId, "right", 31),
+  );
+
+  expect(visited).toEqual([47, 14, 43, 7]);
+});
+
+test("nodes too far apart in height for one row are split at the widest gap", () => {
+  const nodes = [
+    { tabId: 1, x: 10, y: 10 },
+    { tabId: 2, x: 200, y: 14 },
+    { tabId: 3, x: 100, y: 26 },
+    { tabId: 4, x: 300, y: 30 },
+  ];
+
+  const visited = [1, 2, 3, 4].map((tabId) =>
+    nextNode(nodes, tabId, "right", 20),
+  );
+
+  expect(visited).toEqual([2, 3, 4, 1]);
+});
+
+test.each([
+  ["just under a row lower is on the same row", 29, 3],
+  ["exactly a row lower is on the next row", 30, 2],
+])("a node %s", (_name, lowerY, expected) => {
+  const nodes = [
+    { tabId: 1, x: 50, y: 10 },
+    { tabId: 2, x: 10, y: lowerY },
+    { tabId: 3, x: 90, y: 10 },
+  ];
+
+  expect(nextNode(nodes, 1, "down", 20)).toBe(expected);
+});
+
 test("nodes at the same place are visited in tab order", () => {
   const nodes = [2, 1, 3].map((tabId) => ({ tabId, x: 10, y: 10 }));
 

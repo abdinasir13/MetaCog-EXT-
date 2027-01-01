@@ -41,7 +41,7 @@ Each row is a claim that is either true or false. Measures, such as the accuracy
 - **Why it matters:** it supports S1's keyboard criterion, E8.
 - **Assumes:** tab IDs are unique, and the graph doesn't change between key presses. With a repeated ID, the arrow can get stuck.
 - **Tests today:** random graphs of up to 60 nodes, using all four arrows together.
-- **Tried:** 40,000 cases with the right arrow alone, half of them with `NaN` or infinite positions and row heights.
+- **Tried:** 40,000 cases with the right arrow alone, half of them with `NaN` or infinite positions and row heights. Run again on 2027-01-01, after issue 101 changed how nodes are split into rows.
 
 ### 4. Titles fit
 
