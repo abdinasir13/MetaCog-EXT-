@@ -56,6 +56,7 @@ v1 tests the idea. A full Electron browser follows only if v1 meets every target
 - **[Decision]** Users can't move tabs between tasks, or merge or split tasks.
 - **[Confirmed]** A task with no searches is named after its most typical page title.
 - **[Decision]** When two tasks turn out to be alike, they join into one automatically.
+- **[Decision]** When a tab other than a search matches no task, it joins the task of the next tab opened.
 
 ### 4.4 Closing, keeping, and deleting
 
