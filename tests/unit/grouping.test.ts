@@ -166,6 +166,124 @@ test("a tab equally similar to two tasks joins the oldest", () => {
   expect(taskForTab({ id: 2 }, tasks, howAlike, 0.5)).toBe(tasks[0]);
 });
 
+test("two tasks become one when a later tab makes them alike", () => {
+  const howAlike = alikePairs({ "0,1": 0.4, "0,2": 0.9, "1,2": 0.8 });
+
+  expect(groupTabs(tabs(2), howAlike, 0.5)).toEqual([
+    { tabIds: [0] },
+    { tabIds: [1] },
+  ]);
+  expect(groupTabs(tabs(3), howAlike, 0.5)).toEqual([{ tabIds: [0, 2, 1] }]);
+});
+
+test.each([
+  { name: "exactly at the limit", oldAlike: 0.2, tasks: [[0, 2, 1]] },
+  { name: "just below it", oldAlike: 0.19, tasks: [[0, 2], [1]] },
+])(
+  "two tasks whose average is $name end up as $tasks",
+  ({ oldAlike, tasks }) => {
+    const howAlike = alikePairs({ "0,1": oldAlike, "0,2": 0.9, "1,2": 0.8 });
+
+    expect(groupTabs(tabs(3), howAlike, 0.5)).toEqual(
+      tasks.map((tabIds) => ({ tabIds })),
+    );
+  },
+);
+
+test("a tab opened by a link can make two tasks join", () => {
+  const session = [{ id: 0 }, { id: 1 }, { id: 2, linkedFromTabId: 1 }];
+  const howAlike = alikePairs({ "0,1": 0.4, "0,2": 0.9, "1,2": 0 });
+
+  expect(groupTabs(session, howAlike, 0.5)).toEqual([{ tabIds: [0, 1, 2] }]);
+});
+
+test("the older task keeps its place when a newer one joins it", () => {
+  const session = [
+    { id: 0 },
+    { id: 1 },
+    { id: 2 },
+    { id: 3, linkedFromTabId: 2 },
+  ];
+  const howAlike = alikePairs({
+    "0,1": 0,
+    "0,2": 0.4,
+    "0,3": 0.9,
+    "1,2": 0,
+    "1,3": 0,
+    "2,3": 0,
+  });
+
+  expect(groupTabs(session, howAlike, 0.5)).toEqual([
+    { tabIds: [0, 2, 3] },
+    { tabIds: [1] },
+  ]);
+});
+
+test("a task that could join either of two others joins the more similar one", () => {
+  const session = [
+    { id: 0 },
+    { id: 1 },
+    { id: 2 },
+    { id: 3, linkedFromTabId: 2 },
+  ];
+  const howAlike = alikePairs({
+    "0,1": 0,
+    "0,2": 0.4,
+    "0,3": 0.7,
+    "1,2": 0.4,
+    "1,3": 0.9,
+    "2,3": 0,
+  });
+
+  expect(groupTabs(session, howAlike, 0.5)).toEqual([
+    { tabIds: [0] },
+    { tabIds: [1, 2, 3] },
+  ]);
+});
+
+test("joining two tasks can make a third alike enough to join too", () => {
+  const session = [
+    { id: 0 },
+    { id: 1 },
+    { id: 2 },
+    { id: 3, linkedFromTabId: 2 },
+  ];
+  const howAlike = alikePairs({
+    "0,1": 0.4,
+    "0,2": 0.4,
+    "0,3": 0.9,
+    "1,2": 0.4,
+    "1,3": 0.8,
+    "2,3": 0,
+  });
+
+  expect(groupTabs(session, howAlike, 0.5)).toEqual([{ tabIds: [0, 2, 3, 1] }]);
+});
+
+test("in random sessions, no two tasks are left alike enough to join", async () => {
+  const roundingError = 1e-9;
+
+  await fc.assert(
+    fc.property(randomSession, ({ tabs, howAlike, closeEnough }) => {
+      const limited = (a: number, b: number) =>
+        Math.max(-1, Math.min(1, howAlike(a, b)));
+
+      const tasks = groupTabs(tabs, limited, closeEnough);
+
+      tasks.forEach((task, index) => {
+        for (const other of tasks.slice(index + 1)) {
+          const pairs = task.tabIds.flatMap((a) =>
+            other.tabIds.map((b) => limited(a, b)),
+          );
+          const average = pairs.reduce((a, b) => a + b, 0) / pairs.length;
+          expect(average >= closeEnough + roundingError).toBe(false);
+        }
+      });
+    }),
+    { numRuns: 3000, plugins: [stopSimplifyingAfterFiveSeconds] },
+  );
+});
+
 test("grouping works without Chrome, a clock, or WebAssembly", () => {
   const session = [
     { id: 0 },
@@ -190,6 +308,15 @@ test("grouping works without Chrome, a clock, or WebAssembly", () => {
 
 function tabs(count: number) {
   return Array.from({ length: count }, (_, id) => ({ id }));
+}
+
+function alikePairs(similarities: Partial<Record<string, number>>) {
+  return (a: number, b: number): number => {
+    const pair = [a, b].toSorted((one, other) => one - other).join();
+    const alike = similarities[pair];
+    if (alike === undefined) throw new Error(`Say how alike ${pair} are`);
+    return alike;
+  };
 }
 
 function alikeTo(similarities: Partial<Record<number, number>>) {

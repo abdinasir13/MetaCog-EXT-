@@ -3,7 +3,7 @@ import { basename, join } from "node:path";
 import { candidateNamed, type HowAlike } from "./candidates.ts";
 import { download } from "./download.ts";
 import { pageText, textChoices, type TextFrom } from "./page-text.ts";
-import { scoreSession, type Links, type Rule } from "./scoring.ts";
+import { scoreSession, type Links } from "./scoring.ts";
 import { sessionsIn } from "./sessions.ts";
 import { average, bestTrial, scoreOnUnseenSessions } from "./settings.ts";
 
@@ -40,19 +40,13 @@ for (const textFrom of textChoices) {
   }
 }
 
-const currentRule = tryEverySetting("current rule", "with links");
-const joining = tryEverySetting("joining similar tasks", "with links");
+const trials = tryEverySetting("with links");
 console.log(
   JSON.stringify({
     Candidate: candidate.name,
-    "Current rule": scores(currentRule),
-    "Chosen settings": describe(bestTrial(currentRule).setting),
-    "Joining similar tasks": scores(joining),
-    "Chosen settings when joining": describe(bestTrial(joining).setting),
-    "Without links": scores(tryEverySetting("current rule", "without links")),
-    "Joining, without links": scores(
-      tryEverySetting("joining similar tasks", "without links"),
-    ),
+    Accuracy: scores(trials),
+    "Chosen settings": describe(bestTrial(trials).setting),
+    "Without links": scores(tryEverySetting("without links")),
     "Memory (MB)": memoryUsedMb.toFixed(0),
     "Typical page (ms)": middle(pageTimesMs).toFixed(1),
     "Slowest page (ms)": Math.max(...pageTimesMs).toFixed(1),
@@ -80,12 +74,12 @@ async function compareSessions(
   return comparisons;
 }
 
-function tryEverySetting(rule: Rule, links: Links) {
+function tryEverySetting(links: Links) {
   return choices.flatMap(({ textFrom, typicalRemoved, comparisons }) =>
     limits.map((closeEnough) => ({
       setting: { textFrom, typicalRemoved, closeEnough },
       scores: sessions.map((pages, i) =>
-        scoreSession(pages, comparisons[i], closeEnough, { rule, links }),
+        scoreSession(pages, comparisons[i], closeEnough, links),
       ),
     })),
   );

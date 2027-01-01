@@ -82,58 +82,8 @@ test("a linked page joins its source's task only when scoring with links", () =>
   ];
   const nothingAlike = () => 0;
 
-  const withLinks = scoreSession(pages, nothingAlike, 0.5, {
-    rule: "current rule",
-    links: "with links",
-  });
-  const withoutLinks = scoreSession(pages, nothingAlike, 0.5, {
-    rule: "current rule",
-    links: "without links",
-  });
-
-  expect(withLinks).toBe(1);
-  expect(withoutLinks).toBe(0.5);
-});
-
-test("two tasks become one when a later page makes them alike, but only when joining", () => {
-  const pages: SessionPage[] = [
-    { ...page("https://a.example/"), opened: "typed" },
-    { ...page("https://b.example/"), opened: "typed" },
-    { ...page("https://c.example/"), opened: "typed" },
-  ];
-  const alike = [
-    [1, 0.4, 0.9],
-    [0.4, 1, 0.8],
-    [0.9, 0.8, 1],
-  ];
-  const howAlike = (one: number, other: number) => alike[one][other];
-
-  const joining = scoreSession(pages, howAlike, 0.5, {
-    rule: "joining similar tasks",
-    links: "with links",
-  });
-  const current = scoreSession(pages, howAlike, 0.5, {
-    rule: "current rule",
-    links: "with links",
-  });
-
-  expect(joining).toBe(1);
-  expect(current).toBeCloseTo(2 / 3);
-});
-
-test("joining leaves tasks apart while they're less alike than the limit", () => {
-  const pages: SessionPage[] = [
-    { ...page("https://a.example/"), opened: "typed", realTask: "Trip" },
-    { ...page("https://b.example/"), opened: "typed", realTask: "Bees" },
-  ];
-  const justBelow = () => 0.49;
-
-  const score = scoreSession(pages, justBelow, 0.5, {
-    rule: "joining similar tasks",
-    links: "with links",
-  });
-
-  expect(score).toBe(1);
+  expect(scoreSession(pages, nothingAlike, 0.5, "with links")).toBe(1);
+  expect(scoreSession(pages, nothingAlike, 0.5, "without links")).toBe(0.5);
 });
 
 test("the setting with the highest average score is chosen", () => {

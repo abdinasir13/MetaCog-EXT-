@@ -7,7 +7,7 @@ import { scoreSession, type Links } from "./scoring.ts";
 import { sessionsIn } from "./sessions.ts";
 import { average } from "./settings.ts";
 
-const { rule, textFrom, typicalRemoved, closeEnough } = chosen;
+const { textFrom, typicalRemoved, closeEnough } = chosen;
 const candidate = candidateNamed(chosen.candidate);
 const compareTexts = await candidate.load(await download(candidate));
 const tuning = sessionsIn(new URL("../sessions/tuning/", import.meta.url));
@@ -18,7 +18,7 @@ for (const links of ["with links", "without links"] satisfies Links[]) {
   const scores: number[] = [];
   for (const pages of heldOut) {
     const howAlike = await compareTexts(textsOf(pages), typicalTexts);
-    scores.push(scoreSession(pages, howAlike, closeEnough, { rule, links }));
+    scores.push(scoreSession(pages, howAlike, closeEnough, links));
   }
   console.log(`Held-out sessions, ${links}:`, average(scores), scores);
 }
