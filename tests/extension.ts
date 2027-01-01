@@ -87,9 +87,16 @@ export async function openTabs(
     async ({ here, elsewhere }) => {
       const { id } = await chrome.windows.getCurrent();
       for (const url of here) await chrome.tabs.create({ url, active: false });
-      if (elsewhere.length === 0) return;
-      await chrome.windows.create({ url: elsewhere, focused: false });
-      if (id !== undefined) await chrome.windows.update(id, { focused: true });
+      if (elsewhere.length > 0) {
+        await chrome.windows.create({ url: elsewhere, focused: false });
+        if (id !== undefined) {
+          await chrome.windows.update(id, { focused: true });
+        }
+      }
+      const loadingTabs = () => chrome.tabs.query({ status: "loading" });
+      while ((await loadingTabs()).length > 0) {
+        await new Promise(requestAnimationFrame);
+      }
     },
     {
       here: thisWindow.map(pageTitled),
