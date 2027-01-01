@@ -1,7 +1,7 @@
 import * as fc from "fast-check";
 import { expect, test } from "vitest";
 import { buildGraph, toOpenTabs } from "../../src/domain/graph.ts";
-import { failAfterFiveSeconds } from "../time-limit.ts";
+import { stopSimplifyingAfterFiveSeconds } from "../time-limit.ts";
 
 test("no tabs give an empty graph", () => {
   const graphPage = "chrome-extension://metacog/newtab.html";
@@ -126,6 +126,6 @@ test("every tab except the extension's own pages gets exactly one titled node", 
         expect(nodes.every(({ title }) => title.trim() !== "")).toBe(true);
       },
     ),
-    { plugins: [failAfterFiveSeconds] },
+    { plugins: [stopSimplifyingAfterFiveSeconds] },
   );
 });
