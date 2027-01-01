@@ -1,0 +1,51 @@
+{"title":"Alert: token pattern in request logs - Larkspur Watch","address":"https://watch.larkspur.example/alerts/5512","realTask":"Stop login tokens leaking into logs","opened":"typed"}
+{"title":"Log search: authorization header - Larkspur Watch","address":"https://watch.larkspur.example/search?q=authorization","realTask":"Stop login tokens leaking into logs","opened":"link","fromPage":1}
+{"title":"redact authorization header from nginx access logs - Google Search","address":"https://www.google.com/search?q=redact+authorization+header+from+nginx+access+logs","realTask":"Stop login tokens leaking into logs","opened":"searched"}
+{"title":"Hiding sensitive headers in access logs - Serverpad","address":"https://serverpad.example/guides/hide-sensitive-headers","realTask":"Stop login tokens leaking into logs","opened":"link","fromPage":3}
+{"title":"Access tokens ending up in logs, how do I stop it? - Stackpile","address":"https://stackpile.example/questions/81127/access-tokens-in-logs","realTask":"Stop login tokens leaking into logs","opened":"link","fromPage":3}
+{"title":"Migration plan: Keystone to Gatewell - Penpad Docs","address":"https://docs.penpad.example/d/mg7q2","realTask":"Move users to a new sign-in provider","opened":"typed"}
+{"title":"Import users with existing password hashes | Gatewell Docs","address":"https://docs.gatewell.example/import/password-hashes","realTask":"Move users to a new sign-in provider","opened":"link","fromPage":6}
+{"title":"User import limits and errors | Gatewell Docs","address":"https://docs.gatewell.example/import/limits","realTask":"Move users to a new sign-in provider","opened":"link","fromPage":7}
+{"title":"migrate users to new identity provider without password reset - Google Search","address":"https://www.google.com/search?q=migrate+users+to+new+identity+provider+without+password+reset","realTask":"Move users to a new sign-in provider","opened":"searched"}
+{"title":"Lazy migration: move users as they sign in | Gatewell Blog","address":"https://www.gatewell.example/blog/lazy-migration","realTask":"Move users to a new sign-in provider","opened":"link","fromPage":9}
+{"title":"We moved 2 million accounts, here is what broke | Tidewater Engineering","address":"https://blog.tidewater.example/moving-accounts","realTask":"Move users to a new sign-in provider","opened":"link","fromPage":9}
+{"title":"Home","address":"https://www.brightwatersailing.example/","realTask":"Learn to sail","opened":"typed"}
+{"title":"Beginner course: 5 days on the water | Brightwater Sailing","address":"https://www.brightwatersailing.example/courses/beginner","realTask":"Learn to sail","opened":"link","fromPage":12}
+{"title":"What to bring | Brightwater Sailing","address":"https://www.brightwatersailing.example/courses/what-to-bring","realTask":"Learn to sail","opened":"link","fromPage":13}
+{"title":"Structured logging without leaking secrets - Serverpad","address":"https://serverpad.example/guides/structured-logging-secrets","realTask":"Stop login tokens leaking into logs","opened":"link","fromPage":5}
+{"title":"orchard/gateway: middleware/logging.go at main · CodeHarbor","address":"https://codeharbor.example/orchard/gateway/blob/main/middleware/logging.go","realTask":"Stop login tokens leaking into logs","opened":"typed"}
+{"title":"Mask bearer tokens before writing request logs by tobiasr · Pull Request 871 · orchard/gateway · CodeHarbor","address":"https://codeharbor.example/orchard/gateway/pull/871","realTask":"Stop login tokens leaking into logs","opened":"link","fromPage":16}
+{"title":"New chat","address":"https://chat.askbot.example/c/51e0d2","realTask":"Stop login tokens leaking into logs","opened":"typed"}
+{"title":"dishwasher not draining repair or replace - Search","address":"https://www.bing.com/search?q=dishwasher+not+draining+repair+or+replace&form=QBLH","realTask":"Replace the dishwasher","opened":"searched"}
+{"title":"Repair or replace your dishwasher? | Homewright","address":"https://www.homewright.example/dishwasher-repair-or-replace","realTask":"Replace the dishwasher","opened":"link","fromPage":19}
+{"title":"Standing water after every cycle : appliances - Threadit","address":"https://www.threadit.example/r/appliances/comments/8q1z/standing_water_after_cycle","realTask":"Replace the dishwasher","opened":"link","fromPage":19}
+{"title":"Best built-in dishwashers, tested | Homewright","address":"https://www.homewright.example/best-built-in-dishwashers","realTask":"Replace the dishwasher","opened":"link","fromPage":20}
+{"title":"Dashboard","address":"https://manage.gatewell.example/orchard","realTask":"Move users to a new sign-in provider","opened":"typed"}
+{"title":"Applications: orchard-web | Gatewell","address":"https://manage.gatewell.example/orchard/applications/web","realTask":"Move users to a new sign-in provider","opened":"link","fromPage":23}
+{"title":"Redirect addresses and allowed origins | Gatewell Docs","address":"https://docs.gatewell.example/applications/redirects","realTask":"Move users to a new sign-in provider","opened":"link","fromPage":24}
+{"title":"openid connect refresh token rotation single page app - Google Search","address":"https://www.google.com/search?q=openid+connect+refresh+token+rotation+single+page+app","realTask":"Move users to a new sign-in provider","opened":"searched"}
+{"title":"Refresh token rotation explained | Gatewell Docs","address":"https://docs.gatewell.example/tokens/rotation","realTask":"Move users to a new sign-in provider","opened":"link","fromPage":26}
+{"title":"Should a browser app store refresh tokens? - Stackpile","address":"https://stackpile.example/questions/82044/browser-refresh-tokens","realTask":"Move users to a new sign-in provider","opened":"link","fromPage":26}
+{"title":"Sign in","address":"https://patients.elmstreetdental.example/login","realTask":"Book a dentist appointment","opened":"typed"}
+{"title":"Choose a time | Elm Street Dental","address":"https://patients.elmstreetdental.example/book","realTask":"Book a dentist appointment","opened":"link","fromPage":29}
+{"title":"New patient form | Elm Street Dental","address":"https://patients.elmstreetdental.example/forms/new-patient","realTask":"Book a dentist appointment","opened":"link","fromPage":30}
+{"title":"rotate leaked session tokens invalidate all sessions - Google Search","address":"https://www.google.com/search?q=rotate+leaked+session+tokens+invalidate+all+sessions","realTask":"Stop login tokens leaking into logs","opened":"searched"}
+{"title":"Responding to leaked tokens: a checklist | Safeharbor Notes","address":"https://safeharbornotes.example/leaked-token-checklist","realTask":"Stop login tokens leaking into logs","opened":"link","fromPage":32}
+{"title":"Write a short incident report people will read | Safeharbor Notes","address":"https://safeharbornotes.example/incident-reports","realTask":"Stop login tokens leaking into logs","opened":"link","fromPage":33}
+{"title":"Untitled document","address":"https://docs.penpad.example/d/x09rk","realTask":"Stop login tokens leaking into logs","opened":"typed"}
+{"title":"sailing knots every beginner should know at DuckDuckGo","address":"https://duckduckgo.com/?q=sailing+knots+every+beginner+should+know&ia=web","realTask":"Learn to sail","opened":"searched"}
+{"title":"Eight knots for your first week afloat - ViewTube","address":"https://www.viewtube.example/watch?v=Kn0t8","realTask":"Learn to sail","opened":"link","fromPage":36}
+{"title":"Bowline, cleat hitch, figure eight | Deckhand","address":"https://deckhand.example/knots/basics","realTask":"Learn to sail","opened":"link","fromPage":36}
+{"title":"Wind and tide: Brightwater Bay, Saturday - Skycast","address":"https://www.skycast.example/brightwater-bay/marine","realTask":"Learn to sail","opened":"typed"}
+{"title":"Kestrel 60 cm built-in dishwasher, 44 dB - Shopmart","address":"https://www.shopmart.example/p/kestrel-60-built-in-dishwasher/61203","realTask":"Replace the dishwasher","opened":"link","fromPage":22}
+{"title":"Checkout","address":"https://www.shopmart.example/checkout?cart=61203","realTask":"Replace the dishwasher","opened":"link","fromPage":40}
+{"title":"how to disconnect old dishwasher water supply - Google Search","address":"https://www.google.com/search?q=how+to+disconnect+old+dishwasher+water+supply","realTask":"Replace the dishwasher","opened":"searched"}
+{"title":"Removing a dishwasher, step by step | Fixwell","address":"https://fixwell.example/remove-dishwasher","realTask":"Replace the dishwasher","opened":"link","fromPage":42}
+{"title":"Import job 14 · Gatewell","address":"https://manage.gatewell.example/orchard/jobs/14","realTask":"Move users to a new sign-in provider","opened":"typed"}
+{"title":"Failed rows: duplicate email | Gatewell","address":"https://manage.gatewell.example/orchard/jobs/14/errors","realTask":"Move users to a new sign-in provider","opened":"link","fromPage":44}
+{"title":"Inbox","address":"https://mail.postbird.example/u/orchard/inbox","realTask":"Move users to a new sign-in provider","opened":"typed"}
+{"title":"does a dental crown hurt afterwards - Google Search","address":"https://www.google.com/search?q=does+a+dental+crown+hurt+afterwards","realTask":"Book a dentist appointment","opened":"searched"}
+{"title":"After your crown: what is normal | Toothwise","address":"https://toothwise.example/after-a-crown","realTask":"Book a dentist appointment","opened":"link","fromPage":47}
+{"title":"Checks: secret scanning · Pull Request 871 · CodeHarbor","address":"https://codeharbor.example/orchard/gateway/pull/871/checks","realTask":"Stop login tokens leaking into logs","opened":"link","fromPage":17}
+{"title":"Your booking: beginner course, 8 May | Brightwater Sailing","address":"https://www.brightwatersailing.example/bookings/b2207","realTask":"Learn to sail","opened":"link","fromPage":13}
+{"title":"Signing in twice after a migration, and how to avoid it | Tidewater Engineering","address":"https://blog.tidewater.example/double-sign-in","realTask":"Move users to a new sign-in provider","opened":"link","fromPage":11}
