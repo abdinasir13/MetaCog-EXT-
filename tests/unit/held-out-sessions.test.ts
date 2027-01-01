@@ -6,8 +6,8 @@ import { parseSession } from "../../src/domain/session.ts";
 const folder = new URL("../held-out-sessions/", import.meta.url);
 const sessionFiles = readdirSync(folder);
 
-test("there are 5 held-out sessions", () => {
-  expect(sessionFiles).toHaveLength(5);
+test("there are 10 held-out sessions", () => {
+  expect(sessionFiles).toHaveLength(10);
 });
 
 test.each(sessionFiles)(
