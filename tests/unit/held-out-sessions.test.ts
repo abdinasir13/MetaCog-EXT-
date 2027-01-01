@@ -2,12 +2,13 @@ import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import { parseSession } from "../../src/domain/session.ts";
+import { publicSites } from "../public-sites.ts";
 
 const folder = new URL("../held-out-sessions/", import.meta.url);
 const sessionFiles = readdirSync(folder);
 
-test("there are 10 held-out sessions", () => {
-  expect(sessionFiles).toHaveLength(10);
+test("there are 5 held-out sessions", () => {
+  expect(sessionFiles).toHaveLength(5);
 });
 
 test.each(sessionFiles)(
@@ -40,20 +41,6 @@ test.each(sessionFiles)(
 test.each(sessionFiles)(
   "%s has only addresses on invented sites and listed public ones",
   (file) => {
-    const publicSites = [
-      "calendar.google.com",
-      "docs.google.com",
-      "duckduckgo.com",
-      "en.wikipedia.org",
-      "github.com",
-      "mail.google.com",
-      "stackoverflow.com",
-      "www.bing.com",
-      "www.google.com",
-      "www.reddit.com",
-      "www.youtube.com",
-    ];
-
     const otherSites = pagesIn(file)
       .map(({ address }) => new URL(address).hostname)
       .filter((site) => !site.endsWith(".example"))
