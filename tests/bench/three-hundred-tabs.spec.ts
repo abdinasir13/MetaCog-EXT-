@@ -1,4 +1,4 @@
-import { createServer, type Server } from "node:http";
+import { createServer } from "node:http";
 import type { BrowserContext, Page } from "@playwright/test";
 import { expect, test } from "../extension.ts";
 
@@ -19,9 +19,9 @@ test("with 300 loaded tabs, the graph is usable within 1 second", async ({
   const runCount = 5;
   const limitMs = 1000;
   await showNewTabPromptInAnotherWindow(metacog);
-  await using site = await startMadeUpSite();
+  using site = await startMadeUpSite();
   const urls = Array.from({ length: tabCount }, (_, index) =>
-    addressOnSite(site, `Made-up page number ${String(index + 1)}`),
+    site.pageTitled(`Made-up page number ${String(index + 1)}`),
   );
   await metacog.evaluate(async (urls) => {
     for (const url of urls) await chrome.tabs.create({ url, active: false });
@@ -100,23 +100,28 @@ async function showNewTabPromptInAnotherWindow(page: Page): Promise<void> {
   });
 }
 
-async function startMadeUpSite(): Promise<Server> {
-  const site = createServer(({ url = "" }, response) => {
+async function startMadeUpSite(): Promise<
+  Disposable & { pageTitled: (title: string) => string }
+> {
+  const server = createServer(({ url = "" }, response) => {
     response.setHeader("content-type", "text/html");
     response.end(`<title>${decodeURIComponent(url.slice(1))}</title>`);
   });
   await new Promise<void>((started) => {
-    site.listen(0, "127.0.0.1", started);
+    server.listen(0, "127.0.0.1", started);
   });
-  return site;
-}
-
-function addressOnSite(site: Server, title: string): string {
-  const address = site.address();
+  const address = server.address();
   if (address === null || typeof address === "string") {
     throw new Error("The made-up site has no port");
   }
-  return `http://127.0.0.1:${String(address.port)}/${encodeURIComponent(title)}`;
+  const site = `http://127.0.0.1:${String(address.port)}`;
+  return {
+    pageTitled: (title) => `${site}/${encodeURIComponent(title)}`,
+    [Symbol.dispose]: () => {
+      server.close();
+      server.closeAllConnections();
+    },
+  };
 }
 
 async function countPageProcesses(context: BrowserContext): Promise<number> {
