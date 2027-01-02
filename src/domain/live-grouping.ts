@@ -1,0 +1,130 @@
+import type { ListedTab, OpenTab } from "./graph.ts";
+import { addTab, type HowAlike, type TabToGroup } from "./grouping.ts";
+import { nameTask } from "./naming.ts";
+import { matchTabs, openTabIds, type SavedTask } from "./saved-tasks.ts";
+import { searchText } from "./search.ts";
+
+export function placeTabs(
+  tasks: readonly SavedTask[],
+  tabs: readonly OpenTab[],
+  newTaskId: () => string,
+): SavedTask[] {
+  const grouped = matchTabs(
+    tasks.filter((task) => !waitsForGrouping(task)),
+    tabs,
+  );
+  const ungroupedTabs = withoutTabsIn(grouped, tabs);
+  const inGroupedTask = new Set(grouped.flatMap(openTabIds));
+  const waiting = matchTabs(
+    tasks.filter(waitsForGrouping),
+    ungroupedTabs,
+  ).filter((task) => !openTabIds(task).some((id) => inGroupedTask.has(id)));
+  const started = withoutTabsIn(waiting, ungroupedTabs)
+    .toSorted((tab, otherTab) => tab.id - otherTab.id)
+    .map((tab) => startTask(tab, newTaskId()));
+  return [...grouped, ...waiting, ...started];
+}
+
+export function tabsReadyToGroup(
+  tasks: readonly SavedTask[],
+  tabs: readonly ListedTab[],
+): ListedTab[] {
+  return tasks
+    .filter(waitsForGrouping)
+    .flatMap(openTabIds)
+    .flatMap((tabId) => tabs.find(({ id }) => id === tabId) ?? [])
+    .filter(isReadyToGroup);
+}
+
+export function groupedTabs(
+  tasks: readonly SavedTask[],
+  tabs: readonly OpenTab[],
+): OpenTab[] {
+  return withoutTabsIn(tasks.filter(waitsForGrouping), tabs);
+}
+
+export function groupTab(
+  tab: OpenTab,
+  tasks: readonly SavedTask[],
+  tabs: readonly OpenTab[],
+  howAlike: HowAlike,
+  closeEnough: number,
+): SavedTask[] {
+  const listed = new Set(tabs.map(({ id }) => id));
+  const openTasks = tasks
+    .filter((task) => !waitsForGrouping(task))
+    .map((task) => ({
+      tabIds: openTabIds(task).filter((tabId) => listed.has(tabId)),
+    }))
+    .filter(({ tabIds }) => tabIds.length > 0);
+  const found = addTab(
+    toTabToGroup(tab),
+    tabWaitingForNext(tasks, tabs),
+    openTasks,
+    howAlike,
+    closeEnough,
+  ).find(({ tabIds }) => tabIds.includes(tab.id));
+  if (!found) return [...tasks];
+
+  const joining = tasks.filter((task) =>
+    openTabIds(task).some((tabId) => found.tabIds.includes(tabId)),
+  );
+  const matchedNothing = found.tabIds.length === 1 && !isSearch(tab);
+  const joined: SavedTask = {
+    id: joining[0].id,
+    name: nameTask(found, tabs, howAlike),
+    pages: joining.flatMap(({ pages }) => pages),
+    ...(matchedNothing && { waitsFor: "next tab" }),
+  };
+  return tasks.flatMap((task) => {
+    if (task === joining[0]) return [joined];
+    return joining.includes(task) ? [] : [task];
+  });
+}
+
+function startTask(tab: OpenTab, id: string): SavedTask {
+  const { id: tabId, title, address } = tab;
+  return {
+    id,
+    name: nameTask({ tabIds: [tabId] }, [tab], () => 0),
+    pages: [{ state: "open", tabId, title, address }],
+    waitsFor: "grouping",
+  };
+}
+
+function isReadyToGroup(tab: ListedTab): boolean {
+  if (isSearch(tab)) return true;
+  const isBlank = tab.address === "" || tab.address === "about:blank";
+  return !tab.isLoading && !isBlank;
+}
+
+function tabWaitingForNext(
+  tasks: readonly SavedTask[],
+  tabs: readonly OpenTab[],
+): TabToGroup | undefined {
+  const waiting = tasks
+    .filter(({ waitsFor }) => waitsFor === "next tab")
+    .flatMap(openTabIds);
+  const tab = tabs.find(({ id }) => waiting.includes(id));
+  return tab && toTabToGroup(tab);
+}
+
+function withoutTabsIn<T extends OpenTab>(
+  tasks: readonly SavedTask[],
+  tabs: readonly T[],
+): T[] {
+  const inTask = new Set(tasks.flatMap(openTabIds));
+  return tabs.filter(({ id }) => !inTask.has(id));
+}
+
+function toTabToGroup(tab: OpenTab): TabToGroup {
+  return { id: tab.id, isSearch: isSearch(tab) };
+}
+
+function isSearch({ address }: OpenTab): boolean {
+  return searchText(address) !== undefined;
+}
+
+function waitsForGrouping({ waitsFor }: SavedTask): boolean {
+  return waitsFor === "grouping";
+}

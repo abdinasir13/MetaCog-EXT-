@@ -1,10 +1,10 @@
-import { toOpenTabs, type OpenTab } from "./domain/graph.ts";
+import { toOpenTabs, type ListedTab } from "./domain/graph.ts";
 import type { PageToRead } from "./domain/page-text.ts";
 import type { GoneTab } from "./domain/saved-tasks.ts";
 
 export const graphPage = chrome.runtime.getURL("newtab.html");
 
-export async function listOpenTabs(): Promise<OpenTab[]> {
+export async function listOpenTabs(): Promise<ListedTab[]> {
   return toOpenTabs(await chrome.tabs.query({}));
 }
 

@@ -17,6 +17,7 @@ const files = {
 
 export const textFrom: TextFrom = "title and address";
 export const sameSiteBonus = 0.4;
+export const closeEnough = 0.12;
 
 export type ReadFile = (address: URL) => Promise<Uint8Array>;
 

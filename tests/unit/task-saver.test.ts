@@ -1,8 +1,15 @@
 import { setImmediate as settle } from "node:timers/promises";
 import { expect, test } from "vitest";
-import type { OpenTab } from "../../src/domain/graph.ts";
-import type { SavedPage, SavedTask } from "../../src/domain/saved-tasks.ts";
+import type { ListedTab } from "../../src/domain/graph.ts";
+import {
+  openTabIds,
+  type SavedPage,
+  type SavedTask,
+} from "../../src/domain/saved-tasks.ts";
+import type { PageToRead } from "../../src/domain/page-text.ts";
 import { createTaskSaver } from "../../src/task-saver.ts";
+
+const graphPage = "chrome-extension://metacog/newtab.html";
 
 test("a changed title is saved in the tab's task", async () => {
   const browser = madeUpBrowser({
@@ -19,7 +26,7 @@ test("a changed title is saved in the tab's task", async () => {
 test("nothing is saved when nothing changed", async () => {
   const browser = madeUpBrowser({
     tasks: [task([openPage(7, "Trains")])],
-    tabs: [tab(7, "Trains"), tab(8, "Bikes")],
+    tabs: [tab(7, "Trains")],
   });
   const saver = createTaskSaver(browser);
 
@@ -93,16 +100,125 @@ test("a tab closed when saving failed still leaves its task at the next change",
   expect(browser.saved).toEqual([[task([openPage(8, "Hotels")])]]);
 });
 
+test("a new tab is saved in a task before the model has compared it", async () => {
+  const browser = madeUpBrowser({ tasks: [], tabs: [tab(7, "Trains")] });
+  const saver = createTaskSaver({
+    ...browser,
+    comparePages: () => Promise.reject(new Error("No model")),
+  });
+
+  await expect(saver.update()).rejects.toThrow("No model");
+
+  expect(browser.saved.at(-1)?.map(openTabIds)).toEqual([[7]]);
+});
+
+test("tabs that were already open are put in tasks with the tabs they're like", async () => {
+  const browser = madeUpBrowser({
+    tasks: [],
+    tabs: [tab(8, "Trains to Rome"), tab(7, "Trains"), tab(9, "Bees")],
+  });
+  const saver = createTaskSaver(browser);
+
+  await saver.update();
+
+  expect(browser.saved.at(-1)?.map(openTabIds)).toEqual([[7, 8], [9]]);
+});
+
+test("300 tabs that were already open all get grouped, saving the progress along the way", async () => {
+  const tabs = Array.from({ length: 300 }, (_, id) =>
+    tab(id, `Topic${String(id % 12)} ${String(id)}`, {
+      address: `https://duckduckgo.com/?q=${String(id)}`,
+    }),
+  );
+  const browser = madeUpBrowser({ tasks: [], tabs });
+  const saver = createTaskSaver(browser);
+
+  await saver.update();
+
+  const tasks = browser.saved.at(-1) ?? [];
+  expect(tasks).toHaveLength(12);
+  expect(tasks.flatMap(openTabIds).toSorted((a, b) => a - b)).toEqual(
+    tabs.map(({ id }) => id),
+  );
+  expect(tasks.filter(({ waitsFor }) => waitsFor)).toEqual([]);
+  expect(browser.saved.length).toBeGreaterThan(10);
+});
+
+test("a title change is saved without comparing pages again, and the tab stays in its task", async () => {
+  const trains = task([openPage(7, "Trains"), openPage(8, "Trains to Rome")]);
+  const bees = { ...task([openPage(9, "Bees")]), id: "bees" };
+  const browser = madeUpBrowser({
+    tasks: [trains, bees],
+    tabs: [tab(7, "Trains"), tab(8, "Bees in Rome"), tab(9, "Bees")],
+  });
+  const saver = createTaskSaver(browser);
+
+  await saver.update();
+
+  expect(browser.saved.at(-1)?.map(openTabIds)).toEqual([[7, 8], [9]]);
+  expect(browser.compared).toEqual([]);
+});
+
+test.each([graphPage, "chrome://newtab/"])(
+  "a tab that goes to %s leaves its task, and gets no other",
+  async (address) => {
+    const browser = madeUpBrowser({
+      tasks: [task([openPage(7, "Trains"), openPage(8, "Hotels")])],
+      tabs: [tab(7, "New Tab", { address }), tab(8, "Hotels")],
+    });
+    const saver = createTaskSaver(browser);
+
+    await saver.update();
+
+    expect(browser.saved).toEqual([[task([openPage(8, "Hotels")])]]);
+  },
+);
+
+test("a tab that Chrome no longer lists, but hasn't reported closed, doesn't stop others being grouped", async () => {
+  const browser = madeUpBrowser({
+    tasks: [task([openPage(7, "Trains"), openPage(8, "Trains to Oslo")])],
+    tabs: [tab(8, "Trains to Oslo"), tab(9, "Trains to Rome")],
+  });
+  const saver = createTaskSaver(browser);
+
+  await saver.update();
+
+  expect(browser.saved.at(-1)?.map(openTabIds)).toEqual([[7, 8, 9]]);
+});
+
+test("a tab closed while it's being grouped leaves its task", async () => {
+  const browser = madeUpBrowser({
+    tasks: [],
+    tabs: [tab(7, "Trains"), tab(8, "Trains to Rome")],
+  });
+  let closing: Promise<void> | undefined;
+  const saver = createTaskSaver({
+    ...browser,
+    comparePages: (pages) => {
+      closing ??= saver.removeTab(8, { how: "closed" });
+      return browser.comparePages(pages);
+    },
+  });
+
+  await saver.update();
+  await closing;
+
+  expect(browser.saved.at(-1)?.map(openTabIds)).toEqual([[7]]);
+});
+
 function madeUpBrowser({
   tasks,
   tabs,
 }: {
   tasks: readonly SavedTask[];
-  tabs: OpenTab[];
+  tabs: ListedTab[];
 }) {
   const saved: (readonly SavedTask[])[] = [];
+  const compared: string[][] = [];
+  let tasksStarted = 0;
   return {
     saved,
+    compared,
     loadTasks: async () => {
       await settle();
       return [...(saved.at(-1) ?? tasks)];
@@ -115,6 +231,15 @@ function madeUpBrowser({
       await settle();
       return tabs;
     },
+    graphPage,
+    newTaskId: () => `new task ${String((tasksStarted += 1))}`,
+    comparePages: async (pages: readonly PageToRead[]) => {
+      await settle();
+      compared.push(pages.map(({ title }) => title));
+      return (page: number, otherPage: number) =>
+        topicOf(pages[page]) === topicOf(pages[otherPage]) ? 1 : 0;
+    },
+    closeEnough: 0.5,
   };
 }
 
@@ -130,6 +255,15 @@ function keptPage(title: string): SavedPage {
   return { state: "kept", title, address: "https://made-up.example/" };
 }
 
-function tab(id: number, title: string): OpenTab {
-  return { id, title, address: "https://made-up.example/" };
+function tab(
+  id: number,
+  title: string,
+  fields: Partial<ListedTab> = {},
+): ListedTab {
+  const address = "https://made-up.example/";
+  return { id, title, address, isLoading: false, ...fields };
+}
+
+function topicOf({ title }: PageToRead): string {
+  return title.split(" ")[0];
 }

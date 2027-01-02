@@ -1,6 +1,5 @@
-import { createServer } from "node:http";
 import type { BrowserContext, Page } from "@playwright/test";
-import { expect, test } from "../extension.ts";
+import { expect, startMadeUpSite, test } from "../extension.ts";
 
 const processLimit = 8;
 
@@ -98,30 +97,6 @@ async function showNewTabPromptInAnotherWindow(page: Page): Promise<void> {
     if (otherWindow?.id === undefined) throw new Error("The window has no id");
     await chrome.windows.remove(otherWindow.id);
   });
-}
-
-async function startMadeUpSite(): Promise<
-  Disposable & { pageTitled: (title: string) => string }
-> {
-  const server = createServer(({ url = "" }, response) => {
-    response.setHeader("content-type", "text/html");
-    response.end(`<title>${decodeURIComponent(url.slice(1))}</title>`);
-  });
-  await new Promise<void>((started) => {
-    server.listen(0, "127.0.0.1", started);
-  });
-  const address = server.address();
-  if (address === null || typeof address === "string") {
-    throw new Error("The made-up site has no port");
-  }
-  const site = `http://127.0.0.1:${String(address.port)}`;
-  return {
-    pageTitled: (title) => `${site}/${encodeURIComponent(title)}`,
-    [Symbol.dispose]: () => {
-      server.close();
-      server.closeAllConnections();
-    },
-  };
 }
 
 async function countPageProcesses(context: BrowserContext): Promise<number> {

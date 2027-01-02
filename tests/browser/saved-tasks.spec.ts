@@ -3,6 +3,7 @@ import {
   expect,
   openTabs,
   pageTitled,
+  startMadeUpSite,
   stopBackgroundCode,
   test,
 } from "../extension.ts";
@@ -10,6 +11,7 @@ import {
 test("after the browser restarts, reopened tabs in two windows return to their tasks", async ({
   profile,
 }) => {
+  using site = await startMadeUpSite();
   const context = await profile.launchBrowser();
   const [metacog] = context.pages();
   await metacog.goto("chrome://newtab");
@@ -19,11 +21,16 @@ test("after the browser restarts, reopened tabs in two windows return to their t
   });
   await openTabs(metacog, {
     thisWindow: ["Trains", "Bikes", "Notes"],
-    otherWindow: ["Hotels", "Notes", "Recipes"],
+    otherWindow: ["Hotels", "Notes"],
   });
+  await metacog.evaluate(
+    (url) => chrome.tabs.create({ url, active: false }),
+    site.pageTitled("How bees make honey", "garden.localhost"),
+  );
   const everyTabInItsTask = {
     Holiday: ["open: Trains", "open: Hotels", "open: Notes"],
     Repairs: ["open: Bikes", "open: Notes"],
+    "How bees make honey": ["open: How bees make honey"],
   };
   await expect.poll(() => readTasks(metacog)).toEqual(everyTabInItsTask);
   const idsBefore = await tabIds(metacog);
@@ -33,7 +40,9 @@ test("after the browser restarts, reopened tabs in two windows return to their t
 
   const graph = await restarted.newPage();
   await graph.goto("chrome://newtab");
-  await expect.poll(() => readTasks(graph)).toEqual(everyTabInItsTask);
+  await expect
+    .poll(() => readTasks(graph))
+    .toEqual({ ...everyTabInItsTask, "about:blank": ["open: about:blank"] });
   const idsAfter = await tabIds(graph);
   expect(idsAfter.filter((id) => idsBefore.includes(id))).toEqual([]);
 });
@@ -153,10 +162,10 @@ async function readTasks(page: Page): Promise<Record<string, string[]>> {
 }
 
 async function tabIds(page: Page): Promise<number[]> {
-  return page.evaluate(async (addressStart) => {
+  return page.evaluate(async () => {
     const tabs = await chrome.tabs.query({});
     return tabs.flatMap(({ id, url }) =>
-      id !== undefined && url?.startsWith(addressStart) ? [id] : [],
+      id !== undefined && /^(data|http):/.test(url ?? "") ? [id] : [],
     );
-  }, "data:");
+  });
 }
