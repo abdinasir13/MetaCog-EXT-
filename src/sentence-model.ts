@@ -1,6 +1,7 @@
 import { Tokenizer } from "@huggingface/tokenizers";
 import { env, InferenceSession, Tensor } from "onnxruntime-web/wasm";
 import { splitRows, sumRows, toLengthOne } from "./domain/vectors.ts";
+import { separateWeights } from "./model-weights.ts";
 
 export type SentenceModel = (
   texts: readonly string[],
@@ -13,7 +14,10 @@ export async function createSentenceModel(
 ): Promise<SentenceModel> {
   env.wasm.numThreads = 1;
   const tokenizer = new Tokenizer(files.tokenizer, files.tokenizerConfig);
-  const session = await InferenceSession.create(files.model);
+  const { modelWithoutWeights, externalData } = separateWeights(files.model);
+  const session = await InferenceSession.create(modelWithoutWeights, {
+    externalData,
+  });
 
   async function readText(text: string): Promise<Float32Array> {
     const { ids } = tokenizer.encode(text, {
