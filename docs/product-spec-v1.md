@@ -53,7 +53,7 @@ v1 tests the idea. A full Electron browser follows only if v1 meets every target
 - **[Decision]** Grouping is automatic and uses only titles, web addresses, and search text. Page text isn't read.
 - **[Decision]** A small on-device model does the grouping.
 - **[Decision]** A task is named after its most typical search, and users can rename it.
-- **[Decision]** Users can't move tabs between tasks, or merge or split tasks.
+- **[Decision]** Users can move a tab to another task or to a new one, and join two tasks. Automatic grouping never undoes these changes.
 - **[Confirmed]** A task with no searches is named after its most typical page title.
 - **[Decision]** When two tasks turn out to be alike, they join into one automatically.
 - **[Decision]** When a tab other than a search matches no task, it joins the task of the next tab opened.
@@ -123,14 +123,15 @@ v1 tests the idea. A full Electron browser follows only if v1 meets every target
 - **E7:** It merges with all checks passing and no tests skipped or weakened.
 - **E8:** Every node can be reached and selected with the keyboard alone, and the focused node is clearly marked.
 
-**S2. Group tabs into tasks.** Also covers the overview, opening a task, search nodes, names, and renaming.
+**S2. Group tabs into tasks.** Also covers the overview, opening a task, search nodes, names, renaming, moving tabs, and joining tasks.
 
 - Every open tab belongs to exactly one task.
 - The accuracy score on the made-up sessions is recorded in the pull request.
 - A new search is grouped within 2 seconds, and memory stays within 300 MB including the model, with 300 tabs.
 - Grouping makes zero network requests.
 - Renamed tasks keep their names after a browser restart.
-- **Checkpoint:** if accuracy is below 80%, stop and decide what to change before starting S3.
+- A moved tab and two joined tasks stay as the user left them, including after a browser restart.
+- **Checkpoint:** if accuracy is below 65%, stop and decide what to change before starting S3.
 
 **S3. Close, resume, and delete tasks.** Also covers reopening a page and 24-hour fading.
 
@@ -178,7 +179,7 @@ v1 tests the idea. A full Electron browser follows only if v1 meets every target
 
 | # | Target | Checked by |
 |---|---|---|
-| D1 | At least 80% of pages in the correct task | Testers' real labeled sessions |
+| D1 | At least 65% of pages in the correct task, before the user fixes any | Testers' real labeled sessions |
 | D2 | Graph usable within 1 second with 300 tabs | Scripted speed test |
 | D3 | Background work within about 300 MB of memory, and a new search grouped within 2 seconds | Measured during the D2 test |
 | D4 | With cloud mode off, zero browsing data sent for grouping | Network capture |
@@ -211,7 +212,7 @@ v1 tests the idea. A full Electron browser follows only if v1 meets every target
 - The Electron browser, mobile, Firefox, and Safari
 - Syncing across devices and sharing tasks
 - Changes to the regular tab strip
-- Moving tabs between tasks, or merging or splitting tasks
+- Splitting a task in one step
 - Reading page text
 - AI-written task names
 - Custom task colors, backgrounds, and dragging tasks
@@ -246,7 +247,7 @@ A Chrome Web Store listing and the owner's own daily use aren't required for v1.
 **Accepted tradeoffs:**
 
 - Closing a task's tabs one by one loses the task after 24 hours.
-- Pages with vague titles may be grouped wrongly, and users can't correct that in v1.
+- About a third of pages may start in the wrong task, especially pages with vague titles. Users can move them.
 
 ### Open questions
 

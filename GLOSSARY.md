@@ -33,6 +33,8 @@ Use these words in code, tests, the interface, and pull requests. If this file a
 | **Close task** | Closes all of a task's open tabs, keeps their pages, and parks the task |
 | **Resume task** | Reopens a parked task's kept pages. Whether it also reopens faded pages is an open question |
 | **Wake** | Reopening one page of a parked task makes the task active. Its other kept pages stay kept |
+| **Move a tab** | Puts one tab in another task, or in a new one |
+| **Join tasks** | Turns two tasks into one. The user can do it, and grouping does it when two tasks turn out to be alike |
 | **Delete task** | Removes a task from the graph, with 10 seconds to undo. Doesn't touch Chrome's history |
 | **History import** | The first-run choice that turns the last 7 days of history into parked tasks |
 
@@ -44,10 +46,10 @@ Use these words in code, tests, the interface, and pull requests. If this file a
 | **On-device model** | The small model that does the grouping on the user's computer. The default |
 | **Cloud mode** | Optional grouping by Claude, using the user's own API key |
 | **Made-up session** | Invented browsing with labels, kept in the repo and tested on every change |
-| **Tuning session** | A made-up session used to choose the on-device model and tune grouping, never to score the 80% checkpoint |
+| **Tuning session** | A made-up session used to choose the on-device model and tune grouping, never to score the 65% checkpoint |
 | **Held-out session** | A made-up session used only to score grouping, never to tune it |
 | **Real session** | A tester's own labeled browsing. Never leaves their computer. Only the score is shared |
-| **Accuracy** | The share of pages in the correct task. The target is 80% (D1) |
+| **Accuracy** | The share of pages in the correct task, before the user fixes any. The target is 65% (D1) |
 | **Reference computer** | The one machine used for speed and memory targets: the owner's ThinkPad X260, described in spec section 5 |
 | **Slice** | One delivery step in the spec, S0 to S8 |
 | **Ticket** | One part of a slice, such as S2a, with its own GitHub issue, branch, and pull request |
