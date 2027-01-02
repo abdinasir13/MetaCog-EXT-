@@ -4,6 +4,11 @@ import { setTimeout } from "node:timers/promises";
 import { promisify } from "node:util";
 import type { CDPSession } from "@playwright/test";
 
+type MemorySample = {
+  during: string;
+  totalMb: number;
+  eachProcessMb: number[];
+};
 type BrowserProcess = { command: string; privateBytes: number };
 type WindowsProcess = {
   ProcessId: number;
@@ -11,26 +16,33 @@ type WindowsProcess = {
   PrivatePageCount: number;
 };
 
-export function recordExtensionMemory(devTools: CDPSession) {
-  const samplesMb: number[] = [];
+export function recordExtensionMemory(devTools: CDPSession, firstPart: string) {
+  const samples: MemorySample[] = [];
+  let during = firstPart;
   let isRecording = true;
   const record = async () => {
     while (isRecording) {
-      samplesMb.push(await extensionMemoryMb(devTools));
+      const startedDuring = during;
+      const eachProcessMb = await extensionMemoryMb(devTools);
+      const totalMb = eachProcessMb.reduce((sum, mb) => sum + mb, 0);
+      samples.push({ during: startedDuring, totalMb, eachProcessMb });
       await setTimeout(100);
     }
   };
   const recording = record();
   return {
+    startPart: (part: string) => {
+      during = part;
+    },
     stop: async () => {
       isRecording = false;
       await recording;
-      return samplesMb;
+      return samples.toSorted((a, b) => b.totalMb - a.totalMb);
     },
   };
 }
 
-async function extensionMemoryMb(devTools: CDPSession): Promise<number> {
+async function extensionMemoryMb(devTools: CDPSession): Promise<number[]> {
   const { processInfo } = await devTools.send("SystemInfo.getProcessInfo");
   const processIds = processInfo.map(({ id }) => id);
   const ofExtension = (
@@ -41,8 +53,7 @@ async function extensionMemoryMb(devTools: CDPSession): Promise<number> {
   if (ofExtension.length === 0) {
     throw new Error("The extension has no process to measure");
   }
-  const bytes = ofExtension.reduce((sum, it) => sum + it.privateBytes, 0);
-  return Math.round(bytes / 1e6);
+  return ofExtension.map(({ privateBytes }) => Math.round(privateBytes / 1e6));
 }
 
 async function readOnWindows(

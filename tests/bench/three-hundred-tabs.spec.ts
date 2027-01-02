@@ -150,7 +150,7 @@ test.describe("grouping", () => {
         metacog.evaluate(() => globalThis.latestDrawing?.circles.length),
       )
       .toBe(tabCount);
-    const memory = recordExtensionMemory(devTools);
+    const memory = recordExtensionMemory(devTools, "install");
     const title = await metacog.locator("button").nth(200).textContent();
     const circle = await metacog.evaluate(
       () => globalThis.latestDrawing?.circles[200],
@@ -170,25 +170,35 @@ test.describe("grouping", () => {
     const runningMs: number[] = [];
     const stoppedMs: number[] = [];
     for (let run = 0; run < runCount; run += 1) {
+      memory.startPart("new search");
       runningMs.push(await timeSearch(metacog, searches[2 * run]));
+      memory.startPart("new search after a stop");
       await stopBackgroundCode(context, metacog);
       stoppedMs.push(await timeSearch(metacog, searches[2 * run + 1]));
     }
 
-    const memoryMb = (await memory.stop()).toSorted((a, b) => a - b);
-    const highestMb = Math.max(...memoryMb);
-    const medianMb = memoryMb[Math.floor(memoryMb.length / 2)];
+    const memorySamples = await memory.stop();
+    const [highest] = memorySamples;
+    const median = memorySamples[Math.floor(memorySamples.length / 2)];
 
     console.log(`Grouping 300 tabs at install: ${String(installMs)} ms`);
     console.log(`New search: ${runningMs.join(", ")} ms`);
     console.log(`New search after a stop: ${stoppedMs.join(", ")} ms`);
     console.log(
-      `Memory: highest ${String(highestMb)} MB, median ${String(medianMb)} MB`,
+      `Memory: highest ${String(highest.totalMb)} MB, median ${String(median.totalMb)} MB`,
     );
+    for (const { during, totalMb, eachProcessMb } of memorySamples.slice(
+      0,
+      5,
+    )) {
+      console.log(
+        `${String(totalMb)} MB (${eachProcessMb.join(" + ")}) during ${during}`,
+      );
+    }
     expect.soft(installMs).toBeLessThanOrEqual(installLimitMs);
     expect.soft(Math.max(...runningMs)).toBeLessThanOrEqual(searchLimitMs);
     expect.soft(Math.max(...stoppedMs)).toBeLessThanOrEqual(searchLimitMs);
-    expect.soft(highestMb).toBeLessThanOrEqual(memoryLimitMb);
+    expect.soft(highest.totalMb).toBeLessThanOrEqual(memoryLimitMb);
   });
 });
 
