@@ -1,4 +1,9 @@
-import { loadCanGroup, onCanGroupChanged } from "./browser-storage.ts";
+import {
+  loadCanGroup,
+  onCanGroupChanged,
+  onTasksSaved,
+  readCurrentTasks,
+} from "./browser-storage.ts";
 import {
   graphPage,
   listOpenTabs,
@@ -15,6 +20,7 @@ import {
   type GraphNode,
   type NodeId,
 } from "./domain/graph.ts";
+import { addTasks } from "./domain/task-nodes.ts";
 import { graphMessage } from "./domain/graph-message.ts";
 import { listenForInput } from "./input.ts";
 import { layOut, nodeAt, resizeLayout, type Size } from "./domain/layout.ts";
@@ -47,8 +53,12 @@ function startGraph(
   }, requestAnimationFrame);
 
   const readTabs = oneAtATime(async () => {
-    const canGroup = await loadCanGroup();
-    showGraph(buildGraph(await listOpenTabs(), graphPage));
+    const [canGroup, tasks, tabs] = await Promise.all([
+      loadCanGroup(),
+      readCurrentTasks(),
+      listOpenTabs(),
+    ]);
+    showGraph(addTasks(buildGraph(tabs, graphPage), tasks));
     showMessage(canGroup);
   });
 
@@ -128,6 +138,7 @@ function startGraph(
 
   resize();
   onTabsChanged(() => void readTabs());
+  onTasksSaved(() => void readTabs());
   onCanGroupChanged(() => void readTabs());
   void readTabs();
 }

@@ -41,6 +41,12 @@ test("with 300 loaded tabs, the graph is usable within 1 second", async ({
       { timeout: 120_000, intervals: [1000] },
     )
     .toBe(tabCount);
+  await expect
+    .poll(() => metacog.evaluate(countGroupedTabs), {
+      timeout: 120_000,
+      intervals: [1000],
+    })
+    .toBe(tabCount);
   await metacog.waitForTimeout(5000);
 
   const timesMs: number[] = [];
@@ -60,11 +66,14 @@ test("with 300 loaded tabs, the graph is usable within 1 second", async ({
       .toBe(tabCount);
     const usable = await page.evaluate(() => globalThis.latestDrawing);
     if (!usable) throw new Error("The graph wasn't drawn");
+    expect(usable.lines).toHaveLength(tabCount);
+    expect(usable.taskCircles.length).toBeGreaterThan(0);
     timesMs.push(Math.round(usable.drawnAtMs - openedAtMs));
 
     await page.waitForTimeout(500);
     const later = await page.evaluate(() => globalThis.latestDrawing);
     expect(later?.circles).toEqual(usable.circles);
+    expect(later?.taskCircles).toEqual(usable.taskCircles);
     expect(
       await page.evaluate(() => innerWidth),
       "The test window was minimized",
@@ -90,6 +99,16 @@ test("with 300 loaded tabs, the graph is usable within 1 second", async ({
   console.log(`Runs: ${timesMs.join(", ")} ms. Median: ${String(medianMs)} ms`);
   expect(medianMs).toBeLessThanOrEqual(limitMs);
 });
+
+async function countGroupedTabs(): Promise<number> {
+  type Saved = { tasks: { pages: unknown[]; waitsFor?: string }[] };
+  const { tasks: saved } = await chrome.storage.local.get<{ tasks?: Saved }>(
+    "tasks",
+  );
+  return (saved?.tasks ?? [])
+    .filter(({ waitsFor }) => waitsFor !== "grouping")
+    .reduce((count, { pages }) => count + pages.length, 0);
+}
 
 async function showNewTabPromptInAnotherWindow(page: Page): Promise<void> {
   await page.evaluate(async () => {
