@@ -10,6 +10,7 @@ export type SavedTask = {
   namedBy?: "user";
   pages: readonly SavedPage[];
   waitsFor?: "grouping" | "next tab";
+  keptApartFrom?: readonly string[];
 };
 export type GoneTab =
   { how: "closed" | "window closed" } | { how: "replaced"; newTabId: number };
@@ -128,7 +129,10 @@ function isSavedTask(value: unknown): value is SavedTask {
     value.pages.every(isSavedPage) &&
     (value.waitsFor === undefined ||
       value.waitsFor === "grouping" ||
-      value.waitsFor === "next tab")
+      value.waitsFor === "next tab") &&
+    (value.keptApartFrom === undefined ||
+      (Array.isArray(value.keptApartFrom) &&
+        value.keptApartFrom.every((id) => typeof id === "string")))
   );
 }
 

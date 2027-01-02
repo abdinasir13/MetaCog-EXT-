@@ -9,6 +9,7 @@ export type GraphInput = {
   onSelect: (id: NodeId, at?: Point) => void;
   onRename: (id: NodeId) => void;
   onSelectNothing: () => void;
+  onOpenMenu: (id: NodeId) => void;
   onFocus: (id: NodeId | undefined) => void;
   onBlur: () => void;
   onArrow: (direction: Direction) => void;
@@ -44,6 +45,15 @@ export function listenForInput(
     const id = at ? input.tabAt(at) : input.tabOf(event.target);
     if (id === undefined) input.onSelectNothing();
     else input.onSelect(id, at);
+  });
+  canvas.addEventListener("contextmenu", (event) => {
+    const id =
+      event.target === canvas
+        ? input.tabAt(placeOf(event))
+        : input.tabOf(event.target);
+    if (id === undefined) return;
+    event.preventDefault();
+    input.onOpenMenu(id);
   });
   canvas.addEventListener("focusin", (event) => {
     input.onFocus(input.tabOf(event.target));

@@ -52,9 +52,38 @@ test.each([
   [{ how: "painted", taskId: "holiday", name: "Oslo" }, false],
   [{ how: "renamed", taskId: 1, name: "Oslo" }, false],
   [{ how: "renamed", taskId: "holiday" }, false],
+  [{ how: "moved", tabId: 1, to: { newTaskId: "new" } }, true],
+  [{ how: "moved", tabId: 1, to: { taskOfTab: 2 } }, true],
+  [{ how: "moved", tabId: 1 }, false],
+  [{ how: "moved", tabId: 1, to: {} }, false],
+  [{ how: "moved", tabId: "1", to: { taskOfTab: 2 } }, false],
+  [{ how: "joined", tabId: 1, otherTabId: 2 }, true],
+  [{ how: "joined", tabId: 1 }, false],
   [undefined, false],
 ])("the message %j is a change to a task: %s", (message, isChange) => {
   expect(isTaskChange(message)).toBe(isChange);
+});
+
+test("changes are made in order, so a tab can move to a task that was just joined", () => {
+  const open = (id: string, tabId: number): SavedTask => ({
+    ...task(id),
+    pages: [
+      { state: "open", tabId, title: id, address: `https://${id}.example/` },
+    ],
+  });
+
+  const changed = changeTasks(
+    [open("trains", 1), open("hotels", 2), open("bees", 3)],
+    [
+      { how: "joined", tabId: 1, otherTabId: 2 },
+      { how: "moved", tabId: 2, to: { taskOfTab: 3 } },
+    ],
+  );
+
+  expect(changed.map(({ id, pages }) => [id, pages.length])).toEqual([
+    ["trains", 1],
+    ["bees", 2],
+  ]);
 });
 
 function task(id: string): SavedTask {
