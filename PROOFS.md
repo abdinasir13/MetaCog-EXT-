@@ -14,7 +14,7 @@ Each row is a claim that is either true or false. Measures, such as the accuracy
 | Rank | Claim | Code | Lean difficulty | Status |
 |---|---|---|---|---|
 | 1 | **No overlap:** two runs are never in progress at once | [`oneAtATime`](src/scheduling.ts#L1) | Medium | `pending` |
-| 2 | **No missing tabs:** every tab gets exactly one node, except the browser's new-tab page and MetaCog's own | [`buildGraph`](src/domain/graph.ts#L12) | Easy | `pending` |
+| 2 | **No missing tabs:** every tab gets exactly one node, except the browser's new-tab page and MetaCog's own | [`buildGraph`](src/domain/graph.ts#L18) | Easy | `pending` |
 | 3 | **Every node reachable:** pressing the right arrow repeatedly visits every node | [`nextNode`](src/domain/focus.ts#L7) | Medium | `pending` |
 | 4 | **Titles fit:** a shortened title is never wider than its space | [`fitTitle`](src/domain/title.ts#L8) | Easy | `pending` |
 
@@ -57,10 +57,10 @@ These also held in every case tried, but no proof is planned. `accuracy.ts`, `gr
 
 | Claim | Code | Lean difficulty |
 |---|---|---|
-| **One task per tab:** every tab ends up in exactly one task | [`groupTabs`](src/domain/grouping.ts#L5) | Easy |
+| **One task per tab:** every tab ends up in exactly one task | [`groupTabs`](src/domain/grouping.ts#L9) | Easy |
 | **Best matching:** no other one-to-one matching of real tasks to tasks gets more pages correct | [`matchTasks`](src/domain/accuracy.ts#L26) | Hard |
 | **No request lost:** a run starts after every request, even if an earlier run fails | [`oneAtATime`](src/scheduling.ts#L1) | Medium |
-| **Nodes stay in the grid:** no node is placed outside the grid's edges | [`spreadOut`](src/domain/layout.ts#L134) | Easy |
+| **Nodes stay in the grid:** no node is placed outside the grid's edges | [`spreadOut`](src/domain/layout.ts#L182) | Easy |
 | **No link loops:** following links back always ends at a page that wasn't opened by a link | [`parseSession`](src/domain/session.ts#L10) | Easy |
 
 ### One task per tab

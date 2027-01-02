@@ -131,7 +131,10 @@ test.each([
 });
 
 test.each([
-  { node: { taskId: "task:7", title: "Trip to Oslo" } as const, id: "task:7" },
+  {
+    node: { taskId: "task:7", title: "Trip to Oslo", tabCount: 1 } as const,
+    id: "task:7",
+  },
   {
     node: { searchId: "search:7", title: "night trains" } as const,
     id: "search:7",
@@ -149,7 +152,7 @@ test("selecting a tab's node goes to that tab", () => {
 });
 
 test.each([
-  { taskId: "task:7", title: "Trip to Oslo" },
+  { taskId: "task:7", title: "Trip to Oslo", tabCount: 1 },
   { searchId: "search:7", title: "night trains" },
 ] as const)("selecting $title, which isn't a tab, goes to no tab", (node) => {
   expect(tabToSelect(node)).toBeUndefined();

@@ -1,4 +1,4 @@
-import { loadTasks, saveTasks } from "./browser-storage.ts";
+import { loadTasks, saveCanGroup, saveTasks } from "./browser-storage.ts";
 import {
   graphPage,
   listOpenTabs,
@@ -6,6 +6,7 @@ import {
   onPagesToCompare,
   onTabGone,
   onTabsChanged,
+  onTaskChange,
 } from "./browser-tabs.ts";
 import { closeEnough, createOnDeviceModel } from "./on-device-model.ts";
 import { createTaskSaver } from "./task-saver.ts";
@@ -18,6 +19,7 @@ const onDeviceModel = createOnDeviceModel(async (address) => {
 const saver = createTaskSaver({
   loadTasks,
   saveTasks,
+  saveCanGroup,
   listTabs: listOpenTabs,
   graphPage,
   newTaskId: () => crypto.randomUUID(),
@@ -28,6 +30,7 @@ const saver = createTaskSaver({
 onExtensionStarted(() => void saver.update());
 onTabsChanged(() => void saver.update());
 onTabGone((tabId, gone) => void saver.removeTab(tabId, gone));
+onTaskChange(saver.changeTask);
 onPagesToCompare(async (pages) => {
   const howAlike = await onDeviceModel.comparePages(pages);
   return pages.map((_, page) =>

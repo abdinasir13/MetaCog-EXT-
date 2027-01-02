@@ -1,8 +1,13 @@
 export type OpenTab = { id: number; title: string; address: string };
 export type ListedTab = OpenTab & { isLoading: boolean };
-export type TaskNode = { taskId: `task:${string}`; title: string };
+export type TaskNode = {
+  taskId: `task:${string}`;
+  title: string;
+  tabCount: number;
+};
 export type SearchNode = { searchId: `search:${string}`; title: string };
-export type TabNode = { tabId: number; title: string };
+export type InTask = { inTask?: TaskNode["taskId"] };
+export type TabNode = { tabId: number; title: string } & InTask;
 export type GraphNode = TaskNode | SearchNode | TabNode;
 export type NodeId =
   TaskNode["taskId"] | SearchNode["searchId"] | TabNode["tabId"];
@@ -35,6 +40,12 @@ export function nodeId<Id>(node: WithId<Id>): Id {
   if ("taskId" in node) return node.taskId;
   if ("searchId" in node) return node.searchId;
   return node.tabId;
+}
+
+export function taskOf(
+  node: WithId<NodeId> & InTask,
+): TaskNode["taskId"] | undefined {
+  return node.inTask;
 }
 
 export function tabToSelect(node: GraphNode): number | undefined {

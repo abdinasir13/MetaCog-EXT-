@@ -1,9 +1,16 @@
-import { expect, openTabs, recordDrawing, test } from "../extension.ts";
+import {
+  expect,
+  openGroupedTabs,
+  openTheTask,
+  recordDrawing,
+  test,
+} from "../extension.ts";
 
 test("a graph drawn before the recorder is installed is still recorded", async ({
   metacog,
 }) => {
-  await openTabs(metacog, { thisWindow: ["Bike repair"] });
+  await openGroupedTabs(metacog, { thisWindow: ["Bike repair"] });
+  await openTheTask(metacog);
   await expect
     .poll(() =>
       metacog.evaluate(() =>
@@ -30,7 +37,8 @@ test("a ring is recorded as a ring when a full title is drawn after it", async (
   metacog,
 }) => {
   const longTitle = "Every bus, tram, and ferry timetable ".repeat(3).trim();
-  await openTabs(metacog, { thisWindow: ["Bike repair", longTitle] });
+  await openGroupedTabs(metacog, { thisWindow: ["Bike repair", longTitle] });
+  await openTheTask(metacog);
   await expect
     .poll(() =>
       metacog.evaluate(() =>
@@ -43,7 +51,9 @@ test("a ring is recorded as a ring when a full title is drawn after it", async (
   );
   await metacog.bringToFront();
 
-  await metacog.locator("button", { hasText: "Bike repair" }).focus();
+  await metacog
+    .locator("button:not([aria-roledescription])", { hasText: "Bike repair" })
+    .focus();
   await metacog.mouse.move(pointed.x, pointed.y);
 
   await expect

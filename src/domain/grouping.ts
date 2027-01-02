@@ -5,6 +5,7 @@ export type TabToGroup = {
   linkedFromTabId?: number;
 };
 export type HowAlike = (tabId: number, otherTabId: number) => number;
+export type MayJoin = (task: Task, otherTask: Task) => boolean;
 
 export function groupTabs(
   tabs: readonly TabToGroup[],
@@ -24,6 +25,7 @@ export function addTab(
   tasks: readonly Task[],
   howAlike: HowAlike,
   closeEnough: number,
+  mayJoin: MayJoin = () => true,
 ): Task[] {
   const task = taskForTab(tab, tasks, howAlike, closeEnough);
   const changed = { tabIds: [...(task?.tabIds ?? []), tab.id] };
@@ -31,10 +33,11 @@ export function addTab(
     ? tasks.with(tasks.indexOf(task), changed)
     : [...tasks, changed];
   const unmatched = taskOfUnmatchedTab(previousTab, grouped);
-  const { joined, remaining } = unmatched
-    ? joinTasks(changed, unmatched, grouped)
-    : { joined: changed, remaining: grouped };
-  return joinSimilarTasks(joined, remaining, howAlike, closeEnough);
+  const { joined, remaining } =
+    unmatched && mayJoin(changed, unmatched)
+      ? joinTasks(changed, unmatched, grouped)
+      : { joined: changed, remaining: grouped };
+  return joinSimilarTasks(joined, remaining, howAlike, closeEnough, mayJoin);
 }
 
 export function taskForTab<T extends Task>(
@@ -65,8 +68,11 @@ function joinSimilarTasks(
   tasks: readonly Task[],
   howAlike: HowAlike,
   closeEnough: number,
+  mayJoin: MayJoin,
 ): Task[] {
-  const others = tasks.filter((task) => task !== changed);
+  const others = tasks.filter(
+    (task) => task !== changed && mayJoin(changed, task),
+  );
   const similar = mostSimilarTask(
     changed.tabIds,
     others,
@@ -75,7 +81,7 @@ function joinSimilarTasks(
   );
   if (!similar) return [...tasks];
   const { joined, remaining } = joinTasks(changed, similar, tasks);
-  return joinSimilarTasks(joined, remaining, howAlike, closeEnough);
+  return joinSimilarTasks(joined, remaining, howAlike, closeEnough, mayJoin);
 }
 
 function joinTasks(

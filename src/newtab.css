@@ -6,8 +6,132 @@ body {
   background: #0f1b28;
 }
 
+body {
+  display: flex;
+  flex-direction: column;
+}
+
 canvas {
   display: block;
+  flex: 1;
   width: 100%;
-  height: 100%;
+  min-height: 0;
+}
+
+input {
+  position: absolute;
+  box-sizing: border-box;
+  width: 240px;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid #f7fafd;
+  border-radius: 7px;
+  outline: none;
+  background: #122030;
+  color: #f7fafd;
+  color-scheme: dark;
+  font:
+    600 14px/1.5 Inter,
+    "Segoe UI Variable Text",
+    "Segoe UI",
+    system-ui,
+    sans-serif;
+}
+
+[role="status"] {
+  margin: 0;
+  color: #f7fafd;
+  font:
+    400 14px/1.5 Inter,
+    "Segoe UI Variable Text",
+    "Segoe UI",
+    system-ui,
+    sans-serif;
+  text-align: center;
+}
+
+[role="status"][data-about="no open tabs"] {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  padding: 24px;
+  pointer-events: none;
+}
+
+[role="status"][data-about="can't group"] {
+  padding: 12px 24px;
+  border-top: 1px solid #ffffff30;
+  background: #122030;
+}
+
+#node-menu {
+  position: fixed;
+  box-sizing: border-box;
+  width: 280px;
+  max-height: min(480px, calc(100% - 16px));
+  margin: 0;
+  padding: 6px;
+  overflow-y: auto;
+  border: 1px solid #ffffff30;
+  border-radius: 12px;
+  outline: none;
+  background: #122030;
+  box-shadow: 0 6px 18px #0b1a2a80;
+  color: #f7fafd;
+  color-scheme: dark;
+  font:
+    400 14px/1.4 Inter,
+    "Segoe UI Variable Text",
+    "Segoe UI",
+    system-ui,
+    sans-serif;
+}
+
+#node-menu::backdrop {
+  background: none;
+}
+
+#node-menu h2 {
+  margin: 0;
+  padding: 6px 12px 4px;
+  color: #e6edf4;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+#node-menu p:empty {
+  display: none;
+}
+
+#node-menu p {
+  margin: 0;
+  padding: 6px 12px 8px;
+}
+
+#node-menu button {
+  display: block;
+  width: 100%;
+  padding: 7px 12px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 8px;
+  outline: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#node-menu button:focus {
+  background: #f2f6fa;
+  color: #101c28;
+}
+
+#node-menu hr {
+  margin: 5px 8px;
+  border: 0;
+  border-top: 1px solid #ffffff30;
 }
