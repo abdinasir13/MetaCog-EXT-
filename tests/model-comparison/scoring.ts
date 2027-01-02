@@ -1,8 +1,7 @@
 import { accuracy } from "../../src/domain/accuracy.ts";
-import { groupTabs } from "../../src/domain/grouping.ts";
+import { groupTabs, type HowAlike } from "../../src/domain/grouping.ts";
 import { searchText } from "../../src/domain/search.ts";
 import type { SessionPage } from "../../src/domain/session.ts";
-import type { HowAlike } from "./candidates.ts";
 
 export type Links = "with links" | "without links";
 

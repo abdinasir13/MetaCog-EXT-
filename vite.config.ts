@@ -1,7 +1,22 @@
+import { readFile } from "node:fs/promises";
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
+  plugins: [
+    {
+      name: "ship-the-model-license",
+      async generateBundle() {
+        this.emitFile({
+          type: "asset",
+          fileName: "assets/model-license.txt",
+          source: await readFile("model/LICENSE"),
+        });
+      },
+    },
+  ],
   build: {
+    assetsInlineLimit: 0,
+    license: { fileName: "assets/package-licenses.md" },
     rolldownOptions: {
       input: { newtab: "newtab.html", background: "src/background.ts" },
       output: {

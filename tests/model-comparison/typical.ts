@@ -1,4 +1,4 @@
-import type { Typical } from "./candidates.ts";
+import type { TypicalPages } from "./candidates.ts";
 
 const directionsRemoved = {
   average: 0,
@@ -11,16 +11,16 @@ export const typicalChoices: readonly TypicalRemoved[] = [
   "average",
   "average and 8 directions",
 ];
-export const nothingTypical: Typical<string> = {
-  pages: [],
+export const nothingTypical: TypicalPages = {
+  texts: [],
   directionsRemoved: 0,
 };
 
 export function typicalOf(
   texts: readonly string[],
   removed: TypicalRemoved,
-): Typical<string> {
+): TypicalPages {
   return removed === "nothing"
     ? nothingTypical
-    : { pages: texts, directionsRemoved: directionsRemoved[removed] };
+    : { texts, directionsRemoved: directionsRemoved[removed] };
 }

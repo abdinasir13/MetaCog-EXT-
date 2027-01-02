@@ -1,4 +1,5 @@
 import { toOpenTabs, type OpenTab } from "./domain/graph.ts";
+import type { PageToRead } from "./domain/page-text.ts";
 import type { GoneTab } from "./domain/saved-tasks.ts";
 
 export const graphPage = chrome.runtime.getURL("newtab.html");
@@ -33,4 +34,40 @@ export function onExtensionStarted(listener: () => void): void {
 export async function selectTab(tabId: number): Promise<void> {
   const tab = await chrome.tabs.update(tabId, { active: true });
   if (tab) await chrome.windows.update(tab.windowId, { focused: true });
+}
+
+export function onPagesToCompare(
+  compare: (pages: readonly PageToRead[]) => Promise<number[][]>,
+): void {
+  chrome.runtime.onMessage.addListener((message: unknown, _sender, reply) => {
+    const pages = pagesToCompare(message);
+    if (!pages) return false;
+    compare(pages).then(
+      (alike) => {
+        reply({ alike });
+      },
+      (error: unknown) => {
+        reply({ error: String(error) });
+      },
+    );
+    return true;
+  });
+}
+
+function pagesToCompare(message: unknown): PageToRead[] | undefined {
+  if (typeof message !== "object" || message === null) return undefined;
+  if (!("pagesToCompare" in message)) return undefined;
+  const pages: unknown = message.pagesToCompare;
+  return Array.isArray(pages) && pages.every(isPageToRead) ? pages : undefined;
+}
+
+function isPageToRead(page: unknown): page is PageToRead {
+  return (
+    typeof page === "object" &&
+    page !== null &&
+    "title" in page &&
+    typeof page.title === "string" &&
+    "address" in page &&
+    typeof page.address === "string"
+  );
 }

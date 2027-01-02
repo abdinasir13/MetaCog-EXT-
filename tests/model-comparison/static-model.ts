@@ -1,8 +1,13 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import {
+  findTypical,
+  howAlikeVectors,
+  sumRows,
+  toLengthOne,
+} from "../../src/domain/vectors.ts";
 import type { CompareTexts } from "./candidates.ts";
 import { readTokenizer } from "./tokenizer.ts";
-import { howAlikeVectors, sumRows, toLengthOne } from "./vectors.ts";
 
 const numbersPerToken = 256;
 
@@ -26,9 +31,9 @@ export async function loadStaticModel(folder: string): Promise<CompareTexts> {
 
   return (texts, typical) =>
     Promise.resolve(
-      howAlikeVectors(texts.map(vectorOf), {
-        ...typical,
-        pages: typical.pages.map(vectorOf),
-      }),
+      howAlikeVectors(
+        texts.map(vectorOf),
+        findTypical(typical.texts.map(vectorOf), typical.directionsRemoved),
+      ),
     );
 }

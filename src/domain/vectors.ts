@@ -1,4 +1,9 @@
-import type { HowAlike, Typical } from "./candidates.ts";
+import type { HowAlike } from "./grouping.ts";
+
+export type Typical = {
+  average: Float32Array;
+  directions: readonly Float32Array[];
+};
 
 const stepsToFindDirection = 50;
 
@@ -13,28 +18,46 @@ export function toLengthOne(vector: Float32Array): Float32Array {
   return length === 0 ? vector : vector.map((value) => value / length);
 }
 
+export function splitRows(numbers: Float32Array, width: number) {
+  return Array.from({ length: numbers.length / width }, (_, i) =>
+    numbers.slice(i * width, (i + 1) * width),
+  );
+}
+
+export function findTypical(
+  vectors: readonly Float32Array[],
+  directionCount: number,
+): Typical {
+  const average = sumRows(vectors).map((value) => value / vectors.length);
+  const directions = biggestDirections(
+    howNumbersVaryTogether(
+      vectors.map((vector) => withoutAverage(vector, average)),
+    ),
+    directionCount,
+  );
+  return { average, directions };
+}
+
 export function howAlikeVectors(
   vectors: readonly Float32Array[],
-  typical: Typical<Float32Array>,
+  { average, directions }: Typical,
 ): HowAlike {
-  const average = sumRows(typical.pages).map(
-    (value) => value / typical.pages.length,
-  );
-  const withoutAverage = (vector: Float32Array) =>
-    vector.map((value, i) => value - (average[i] ?? 0));
-  const directions = biggestDirections(
-    howNumbersVaryTogether(typical.pages.map(withoutAverage)),
-    typical.directionsRemoved,
-  );
   const distinct = vectors.map((vector) =>
     toLengthOne(
       directions.reduce(
         (rest, direction) => add(rest, direction, -product(rest, direction)),
-        withoutAverage(vector),
+        withoutAverage(vector, average),
       ),
     ),
   );
   return (page, otherPage) => product(distinct[page], distinct[otherPage]);
+}
+
+function withoutAverage(
+  vector: Float32Array,
+  average: Float32Array,
+): Float32Array {
+  return vector.map((value, i) => value - (average[i] ?? 0));
 }
 
 function howNumbersVaryTogether(

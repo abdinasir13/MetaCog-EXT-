@@ -1,15 +1,20 @@
+import { readFile } from "node:fs/promises";
 import { downloadFiles } from "../../model/download.ts";
 import { gteSmallFolder } from "../../model/gte-small.ts";
+import { textsOf } from "../../src/domain/page-text.ts";
+import { addSameSite } from "../../src/domain/same-site.ts";
+import type { HowAlike } from "../../src/domain/grouping.ts";
+import type { SessionPage } from "../../src/domain/session.ts";
+import { createOnDeviceModel } from "../../src/on-device-model.ts";
 import { candidateNamed } from "./candidates.ts";
 import { chosen } from "./chosen.ts";
-import { textsOf } from "./page-text.ts";
-import { addSameSite } from "./same-site.ts";
 import { scoreSession } from "./scoring.ts";
 import { sessionsIn } from "./sessions.ts";
 import { average } from "./settings.ts";
 import { typicalOf } from "./typical.ts";
 
 const lowestAccuracy = 0.65;
+const onDeviceModel = createOnDeviceModel(readFile);
 
 const { textFrom, typicalRemoved, sameSiteBonus, closeEnough } = chosen;
 const { files, load } = candidateNamed(chosen.candidate);
@@ -33,6 +38,7 @@ for (const [name, sessions] of [
       pages,
       sameSiteBonus,
     );
+    if (sessions === heldOut) await checkExtension(pages, howAlike);
     scores.push(scoreSession(pages, howAlike, closeEnough, "with links"));
   }
   const accuracy = average(scores);
@@ -40,6 +46,25 @@ for (const [name, sessions] of [
   if (!(accuracy >= lowestAccuracy)) {
     console.error(
       `Accuracy on the ${name.toLowerCase()} sessions is below ${percent(lowestAccuracy)}. Find what made grouping worse`,
+    );
+    process.exitCode = 1;
+  }
+}
+
+async function checkExtension(
+  pages: readonly SessionPage[],
+  expected: HowAlike,
+): Promise<void> {
+  const found = await onDeviceModel.comparePages(pages);
+  const isSame = pages.every((_, page) =>
+    pages.every(
+      (_, otherPage) =>
+        Math.abs(found(page, otherPage) - expected(page, otherPage)) < 0.0001,
+    ),
+  );
+  if (!isSame) {
+    console.error(
+      "The extension compares pages differently from this check. If a tuning session changed, run `pnpm run save-typical-pages`",
     );
     process.exitCode = 1;
   }

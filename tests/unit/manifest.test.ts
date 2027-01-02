@@ -21,8 +21,8 @@ test("the extension can't run in private windows", () => {
   expect(manifest.incognito).toBe("not_allowed");
 });
 
-test("extension pages can only load from and connect to the extension", () => {
+test("the extension can only load from and connect to itself, and can run WebAssembly", () => {
   expect(manifest.content_security_policy).toEqual({
-    extension_pages: "default-src 'self'",
+    extension_pages: "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'",
   });
 });

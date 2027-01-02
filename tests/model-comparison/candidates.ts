@@ -2,16 +2,16 @@ import type { ModelFile } from "../../model/download.ts";
 import { gteSmallFiles } from "../../model/gte-small.ts";
 import { loadSentenceModel } from "./sentence-model.ts";
 import { loadStaticModel } from "./static-model.ts";
+import type { HowAlike } from "../../src/domain/grouping.ts";
 import { compareWords } from "./words.ts";
 
-export type HowAlike = (page: number, otherPage: number) => number;
-export type Typical<Page> = {
-  pages: readonly Page[];
+export type TypicalPages = {
+  texts: readonly string[];
   directionsRemoved: number;
 };
 export type CompareTexts = (
   texts: readonly string[],
-  typical: Typical<string>,
+  typical: TypicalPages,
 ) => Promise<HowAlike>;
 export type Candidate = {
   name: string;

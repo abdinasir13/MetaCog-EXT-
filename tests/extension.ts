@@ -127,13 +127,29 @@ export async function openTabs(
   );
 }
 
+export async function stopBackgroundCode(
+  context: BrowserContext,
+  page: Page,
+): Promise<void> {
+  const devTools = await context.newCDPSession(page);
+  const stopped = new Promise<void>((resolve) => {
+    devTools.on("ServiceWorker.workerVersionUpdated", ({ versions }) => {
+      if (versions.some((it) => it.runningStatus === "stopped")) resolve();
+    });
+  });
+  await devTools.send("ServiceWorker.enable");
+  await devTools.send("ServiceWorker.stopAllWorkers");
+  await stopped;
+}
+
 function recordOutsideRequests(
   context: BrowserContext,
   addresses: string[],
 ): void {
   context.on("request", (request) => {
     if (ownAddress.test(request.url())) return;
-    const isFromMetaCog = ownAddress.test(request.frame().url());
+    const sender = request.serviceWorker() ?? request.frame();
+    const isFromMetaCog = ownAddress.test(sender.url());
     if (isFromMetaCog) addresses.push(request.url());
   });
 }
