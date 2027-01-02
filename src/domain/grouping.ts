@@ -4,7 +4,7 @@ export type TabToGroup = {
   isSearch: boolean;
   linkedFromTabId?: number;
 };
-type HowAlike = (tabId: number, otherTabId: number) => number;
+export type HowAlike = (tabId: number, otherTabId: number) => number;
 
 export function groupTabs(
   tabs: readonly TabToGroup[],
