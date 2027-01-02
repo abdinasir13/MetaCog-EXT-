@@ -54,6 +54,17 @@ test("tasks read back during the same browser run are unchanged", () => {
   expect(fromSaved(stored, "run 1")).toEqual(tasks);
 });
 
+test.each(["grouping", "next tab"] as const)(
+  "a task that waits for %s still does when it's read back",
+  (waitsFor) => {
+    const tasks = [task({ waitsFor })];
+
+    const stored: unknown = JSON.parse(JSON.stringify(toSaved(tasks, "run 1")));
+
+    expect(fromSaved(stored, "run 1")).toEqual(tasks);
+  },
+);
+
 test("after a browser restart, no saved page still points at an old tab", () => {
   const tasks = [
     task({
