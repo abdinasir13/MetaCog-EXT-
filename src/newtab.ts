@@ -7,7 +7,13 @@ import {
 import { draw } from "./drawing.ts";
 import { nextNode, type Direction } from "./domain/focus.ts";
 import { updateGraph, type GraphState } from "./domain/graph-state.ts";
-import { buildGraph, type TabNode } from "./domain/graph.ts";
+import {
+  buildGraph,
+  nodeId,
+  tabToSelect,
+  type GraphNode,
+  type NodeId,
+} from "./domain/graph.ts";
 import { listenForInput } from "./input.ts";
 import { layOut, nodeAt, resizeLayout, type Size } from "./domain/layout.ts";
 import { createNodeButtons } from "./node-buttons.ts";
@@ -24,15 +30,15 @@ function startGraph(
     layout: layOut([], [], { width: 1, height: 1 }),
     entryTabId: undefined,
   };
-  let pointedTabId: number | undefined;
+  let pointedId: NodeId | undefined;
 
   const requestDraw = oncePerFrame(() => {
     draw(pen, {
       layout: state.layout,
       size,
       pixelRatio: devicePixelRatio,
-      pointedTabId,
-      focusedTabId: focusedTabId(),
+      pointedId,
+      focusedId: focusedId(),
       windowHasFocus: document.hasFocus(),
     });
   }, requestAnimationFrame);
@@ -41,12 +47,12 @@ function startGraph(
     showGraph(buildGraph(await listOpenTabs(), graphPage));
   });
 
-  function focusedTabId(): number | undefined {
-    return buttons.tabIdOf(document.activeElement);
+  function focusedId(): NodeId | undefined {
+    return buttons.idOf(document.activeElement);
   }
 
-  function showGraph(nodes: TabNode[]): void {
-    const hadFocus = focusedTabId() !== undefined;
+  function showGraph(nodes: readonly GraphNode[]): void {
+    const hadFocus = focusedId() !== undefined;
     const update = updateGraph(state, nodes, size, hadFocus);
     if (!update) return;
     state = update.state;
@@ -65,16 +71,16 @@ function startGraph(
     requestDraw();
   }
 
-  function point(tabId: number | undefined): void {
-    canvas.style.cursor = tabId === undefined ? "default" : "pointer";
-    if (tabId === pointedTabId) return;
-    pointedTabId = tabId;
+  function point(id: NodeId | undefined): void {
+    canvas.style.cursor = id === undefined ? "default" : "pointer";
+    if (id === pointedId) return;
+    pointedId = id;
     requestDraw();
   }
 
-  function enter(tabId: number | undefined): void {
-    state = { ...state, entryTabId: tabId };
-    buttons.update(state.graph, tabId);
+  function enter(id: NodeId | undefined): void {
+    state = { ...state, entryTabId: id };
+    buttons.update(state.graph, id);
     requestDraw();
   }
 
@@ -82,15 +88,24 @@ function startGraph(
     const { entryTabId, layout } = state;
     if (entryTabId === undefined) return;
     const { nodes, rowHeight } = layout;
-    const tabId = nextNode(nodes, entryTabId, direction, rowHeight);
-    if (tabId !== undefined) buttons.focus(tabId);
+    const id = nextNode(nodes, entryTabId, direction, rowHeight);
+    if (id !== undefined) buttons.focus(id);
+  }
+
+  function select(id: NodeId): void {
+    const node = state.graph.find((node) => nodeId(node) === id);
+    const tabId = node && tabToSelect(node);
+    if (tabId !== undefined) void selectTab(tabId);
   }
 
   listenForInput(canvas, {
-    tabAt: (at) => nodeAt(state.layout, at)?.tabId,
-    tabOf: buttons.tabIdOf,
+    tabAt: (at) => {
+      const node = nodeAt(state.layout, at);
+      return node && nodeId(node);
+    },
+    tabOf: buttons.idOf,
     onPoint: point,
-    onSelect: (tabId) => void selectTab(tabId),
+    onSelect: select,
     onFocus: enter,
     onBlur: requestDraw,
     onArrow: moveFocus,

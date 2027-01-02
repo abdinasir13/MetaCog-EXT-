@@ -1,12 +1,13 @@
 import type { Direction } from "./domain/focus.ts";
+import type { NodeId } from "./domain/graph.ts";
 import type { Point } from "./domain/layout.ts";
 
 export type GraphInput = {
-  tabAt: (point: Point) => number | undefined;
-  tabOf: (target: EventTarget | null) => number | undefined;
-  onPoint: (tabId: number | undefined) => void;
-  onSelect: (tabId: number) => void;
-  onFocus: (tabId: number | undefined) => void;
+  tabAt: (point: Point) => NodeId | undefined;
+  tabOf: (target: EventTarget | null) => NodeId | undefined;
+  onPoint: (id: NodeId | undefined) => void;
+  onSelect: (id: NodeId) => void;
+  onFocus: (id: NodeId | undefined) => void;
   onBlur: () => void;
   onArrow: (direction: Direction) => void;
 };
@@ -22,19 +23,19 @@ export function listenForInput(
   canvas: Pick<HTMLCanvasElement, "addEventListener">,
   input: GraphInput,
 ): void {
-  const tabUnder = (event: MouseEvent) =>
+  const nodeUnder = (event: MouseEvent) =>
     input.tabAt({ x: event.offsetX, y: event.offsetY });
 
   canvas.addEventListener("pointermove", (event) => {
-    input.onPoint(tabUnder(event));
+    input.onPoint(nodeUnder(event));
   });
   canvas.addEventListener("pointerleave", () => {
     input.onPoint(undefined);
   });
   canvas.addEventListener("click", (event) => {
-    const tabId =
-      event.target === canvas ? tabUnder(event) : input.tabOf(event.target);
-    if (tabId !== undefined) input.onSelect(tabId);
+    const id =
+      event.target === canvas ? nodeUnder(event) : input.tabOf(event.target);
+    if (id !== undefined) input.onSelect(id);
   });
   canvas.addEventListener("focusin", (event) => {
     input.onFocus(input.tabOf(event.target));
