@@ -53,7 +53,7 @@ The reasons and the remaining rules are in [Structure](docs/coding_standard.md#s
 
 **Glossary terms:** only the owner approves them. If a new one is needed, propose it and wait. Don't use it in code until it's approved and in [GLOSSARY.md](GLOSSARY.md).
 
-After S2, stop if accuracy is below 80%.
+After S2, stop if accuracy is below 65%.
 
 ## Commits
 

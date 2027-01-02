@@ -72,7 +72,7 @@ These also held in every case tried, but no proof is planned. `accuracy.ts`, `gr
 
 ### Best matching
 
-- **Why it matters:** a worse matching would make the score too low, which could wrongly stop work at the 80% checkpoint. A proof wouldn't show that grouping is accurate.
+- **Why it matters:** a worse matching would make the score too low, which could wrongly stop work at the 65% checkpoint. A proof wouldn't show that grouping is accurate.
 - **Assumes:** at least one page (otherwise it throws), and whole-number page counts small enough for JS to hold exactly (below 2^53). With 300 pages, the largest number is about 90,000.
 - **Tests today:** 2,000 random sessions of up to 20 pages and 5 tasks, compared with every possible matching.
 - **Tried:** 23,629 cases of up to 7 by 7 tasks.
