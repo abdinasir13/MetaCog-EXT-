@@ -38,20 +38,30 @@ import { listenForEscape, listenForInput, listenForName } from "./input.ts";
 import {
   isOnTitle,
   nodeAt,
+  nodeRadius,
   titleOffsetOf,
   type Point,
   type Size,
 } from "./domain/layout.ts";
+import { menuOf } from "./domain/node-menu-items.ts";
 import { createNodeButtons } from "./node-buttons.ts";
+import { createNodeMenu } from "./node-menu.ts";
 import { oneAtATime, oncePerFrame } from "./scheduling.ts";
+
+const menuGap = 4;
 
 function startGraph(
   canvas: HTMLCanvasElement,
   pen: CanvasRenderingContext2D,
   nameBox: HTMLInputElement,
   status: HTMLElement,
+  menuDialog: HTMLDialogElement,
 ): void {
   const buttons = createNodeButtons(canvas);
+  const nodeMenu = createNodeMenu(
+    menuDialog,
+    (change) => void changeTask(change),
+  );
   let views = startViews({ width: 1, height: 1 });
   let pointedId: NodeId | undefined;
   let renamedId: TaskNode["taskId"] | undefined;
@@ -220,6 +230,15 @@ function startGraph(
     if (tabId !== undefined) void selectTab(tabId);
   }
 
+  function openMenu(id: NodeId): void {
+    const { layout } = shownView(views);
+    const node = layout.nodes.find((node) => nodeId(node) === id);
+    const menu = menuOf(views.graph, id, crypto.randomUUID());
+    if (!node || !menu) return;
+    const gap = nodeRadius(node, layout.radius) + menuGap;
+    nodeMenu.open(menu, { x: node.x + gap, y: node.y + gap });
+  }
+
   function leave(): void {
     if (!views.opened) return;
     const update = leaveTask(views, focusedId() !== undefined);
@@ -236,6 +255,7 @@ function startGraph(
     onSelect: select,
     onSelectNothing: leave,
     onRename: startRenaming,
+    onOpenMenu: openMenu,
     onFocus: enter,
     onBlur: requestDraw,
     onArrow: moveFocus,
@@ -263,7 +283,8 @@ const canvas = document.querySelector("canvas");
 const pen = canvas?.getContext("2d");
 const nameBox = document.querySelector("input");
 const status = document.querySelector<HTMLElement>("[role=status]");
-if (!canvas || !pen || !nameBox || !status) {
+const menuDialog = document.querySelector<HTMLDialogElement>("#node-menu");
+if (!canvas || !pen || !nameBox || !status || !menuDialog) {
   throw new Error("The graph can't be drawn. Reload this page.");
 }
-startGraph(canvas, pen, nameBox, status);
+startGraph(canvas, pen, nameBox, status, menuDialog);

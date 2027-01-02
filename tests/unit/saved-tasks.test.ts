@@ -43,6 +43,7 @@ test("tasks read back during the same browser run are unchanged", () => {
     task({
       name: "Night trains",
       namedBy: "user",
+      keptApartFrom: ["repairs"],
       pages: [
         openPage(7, "https://rail.example/"),
         { ...openPage(8, "https://map.example/"), waitsFor: "grouping" },
@@ -99,6 +100,7 @@ test.each([
   ["has a page without a title", withPage({ title: undefined })],
   ["has a page without an address", withPage({ address: 7 })],
   ["waits for something unknown", { ...task({}), waitsFor: "lunch" }],
+  ["is kept apart from a number", { ...task({}), keptApartFrom: [7] }],
   ["was named by something unknown", { ...task({}), namedBy: "a cat" }],
   ["has a page in an unknown state", withPage({ state: "lost" })],
   ["has an open page without a tab", withPage({ state: "open" })],

@@ -408,6 +408,34 @@ test("a name typed while a tab is being grouped is kept, even if its task joins 
   expect(browser.saved.at(-1)?.map(openTabIds)).toEqual([[7, 8, 9]]);
 });
 
+test("a tab moved while it's being grouped stays where it was put", async () => {
+  const browser = madeUpBrowser({
+    tasks: [
+      task([openPage(7, "Trains")]),
+      { ...task([openPage(8, "Bees")]), id: "bees", name: "Bees" },
+    ],
+    tabs: [tab(7, "Trains"), tab(8, "Bees"), tab(9, "Trains to Rome")],
+  });
+  let moving: Promise<void> | undefined;
+  const saver = createTaskSaver({
+    ...browser,
+    comparePages: (pages) => {
+      moving ??= saver.changeTask({
+        how: "moved",
+        tabId: 9,
+        to: { taskOfTab: 8 },
+      });
+      return browser.comparePages(pages);
+    },
+  });
+
+  await saver.update();
+  await moving;
+  await saver.update();
+
+  expect(browser.saved.at(-1)?.map(openTabIds)).toEqual([[7], [8, 9]]);
+});
+
 function madeUpBrowser({
   tasks,
   tabs,

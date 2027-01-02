@@ -7,6 +7,7 @@ const honey = "How bees make honey";
 const cake = "Honey cake recipe";
 const stationMap = "Vienna train station map";
 const timetable = "Train timetable for Vienna";
+const cheapTickets = "Cheap train tickets to Vienna";
 const flowers = "Wildflower seeds for bees";
 const bothTasks = [
   [trains, stationMap, timetable, sleeper],
@@ -85,6 +86,51 @@ test("typing groups the tab again, and going back or reloading keeps it there", 
     .toEqual([
       [trains, stationMap, timetable],
       [honey, cake, flowers],
+    ]);
+});
+
+test("a tab the user moved stays there when following a link or reloading, and typing groups it again", async ({
+  context,
+  metacog,
+}) => {
+  using site = await startMadeUpSite();
+  const page = await openBothTasks(context, metacog, site.pageTitled);
+  const tickets = site.pageTitled(cheapTickets, "deals.localhost");
+  await metacog.evaluate(
+    async ([title, other]) => {
+      const [tab] = await chrome.tabs.query({ title });
+      const [otherTab] = await chrome.tabs.query({ title: other });
+      const to = { taskOfTab: otherTab.id };
+      await chrome.runtime.sendMessage({
+        taskChange: { how: "moved", tabId: tab.id, to },
+      });
+    },
+    [sleeper, honey],
+  );
+  await expect
+    .poll(() => readGroupedTasks(metacog))
+    .toEqual([
+      [trains, stationMap, timetable],
+      [honey, cake, sleeper],
+    ]);
+
+  await addLink(page, tickets, "_self");
+  await page.click("a");
+  await page.waitForURL(tickets);
+  await page.reload();
+  await expect
+    .poll(() => readGroupedTasks(metacog))
+    .toEqual([
+      [trains, stationMap, timetable],
+      [honey, cake, cheapTickets],
+    ]);
+
+  await page.goto(site.pageTitled(sleeper, "tickets.localhost"));
+  await expect
+    .poll(() => readGroupedTasks(metacog))
+    .toEqual([
+      [trains, stationMap, timetable, sleeper],
+      [honey, cake],
     ]);
 });
 

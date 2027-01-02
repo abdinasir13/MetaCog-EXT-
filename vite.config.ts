@@ -38,6 +38,7 @@ export default defineConfig({
         "src/drawing.ts",
         "src/newtab.ts",
         "src/node-buttons.ts",
+        "src/node-menu.ts",
       ],
       reporter: [["text", { skipFull: false }]],
       thresholds: { statements: 99, branches: 97, functions: 97, lines: 99 },

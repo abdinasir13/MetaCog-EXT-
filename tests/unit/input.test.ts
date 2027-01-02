@@ -131,6 +131,39 @@ test("the second click of a double-click is ignored, on a node and on empty spac
   expect(reports).toEqual([["select", 1], ["select nothing"]]);
 });
 
+test("right-clicking a node opens its menu, and empty space keeps the browser's own", () => {
+  const canvas = new EventTarget();
+  const { input, reports } = recordingInput({
+    node: { x: 30, y: 40, tabId: 1 },
+  });
+  listenForInput(canvas, input);
+  const onSpace = inputEvent("contextmenu", { offsetX: 40, offsetY: 30 });
+  const onNode = inputEvent("contextmenu", { offsetX: 30, offsetY: 40 });
+
+  canvas.dispatchEvent(onSpace);
+  canvas.dispatchEvent(onNode);
+
+  expect(reports).toEqual([["open menu", 1]]);
+  expect(onSpace.defaultPrevented).toBe(false);
+  expect(onNode.defaultPrevented).toBe(true);
+});
+
+test("the keyboard opens the menu of the focused node, wherever the pointer is", () => {
+  const canvas = new EventTarget();
+  const button = new EventTarget();
+  const { input, reports } = recordingInput({
+    node: { x: 30, y: 40, tabId: 1 },
+    button: { element: button, tabId: 2 },
+  });
+  listenForInput(canvas, input);
+
+  canvas.dispatchEvent(
+    inputEvent("contextmenu", { offsetX: 30, offsetY: 40, target: button }),
+  );
+
+  expect(reports).toEqual([["open menu", 2]]);
+});
+
 test("Esc is heard anywhere on the page, and no other key counts as it", () => {
   const page = new EventTarget();
   let timesPressed = 0;
@@ -234,6 +267,7 @@ function recordingInput({
     onSelect: (tabId) => reports.push(["select", tabId]),
     onRename: (tabId) => reports.push(["rename", tabId]),
     onSelectNothing: () => reports.push(["select nothing"]),
+    onOpenMenu: (tabId) => reports.push(["open menu", tabId]),
     onFocus: (tabId) => reports.push(["focus", tabId]),
     onBlur: () => reports.push(["blur"]),
     onArrow: (direction) => reports.push(["arrow", direction]),
