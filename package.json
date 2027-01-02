@@ -17,10 +17,13 @@
     "check:unit": "vitest run --coverage",
     "build": "vite build",
     "test:e2e": "playwright test",
-    "bench": "playwright test --config playwright.bench.config.ts"
+    "bench": "playwright test --config playwright.bench.config.ts",
+    "compare-models": "node tests/model-comparison/compare.ts",
+    "score-held-out": "node tests/model-comparison/score-held-out.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "@huggingface/tokenizers": "0.3.0",
     "@playwright/test": "1.66.1",
     "@types/chrome": "0.3.10",
     "@types/d3-force": "3.0.10",
@@ -29,6 +32,7 @@
     "eslint": "10.17.0",
     "fast-check": "5.0.1",
     "lefthook": "2.3.3",
+    "onnxruntime-web": "1.31.1",
     "prettier": "3.10.3",
     "typescript": "6.0.3",
     "typescript-eslint": "8.77.0",

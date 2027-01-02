@@ -55,6 +55,8 @@ v1 tests the idea. A full Electron browser follows only if v1 meets every target
 - **[Decision]** A task is named after its most typical search, and users can rename it.
 - **[Decision]** Users can move a tab to another task or to a new one, and join two tasks. Automatic grouping never undoes these changes.
 - **[Confirmed]** A task with no searches is named after its most typical page title.
+- **[Decision]** When two tasks turn out to be alike, they join into one automatically.
+- **[Decision]** When a tab other than a search matches no task, it joins the task of the next tab opened.
 
 ### 4.4 Closing, keeping, and deleting
 
@@ -236,10 +238,11 @@ A Chrome Web Store listing and the owner's own daily use aren't required for v1.
 ### Resolved decisions
 
 - **Open questions 1–7 from the previous version:** pages without a search, which searches count, closing the last tab, tabs closed before their task, delete confirmation, what cloud mode sends, and who labels the accuracy tests.
-- **Open question 8 from the previous version:** partly resolved. The type of model is decided, but not the specific one.
+- **Open question 8 from the previous version:** resolved, by the on-device model below.
 - **O1–O12:** all resolved, as listed in 4.8 and section 5. The default branch is `main`.
 - **Merge protection (was open question 8 in this version):** GitHub can't enforce checks on this private repo without a paid plan, so they're confirmed by hand before each merge.
 - **Reference computer (was open question 4 in this version):** the owner's ThinkPad X260, described in section 5.
+- **On-device model (was open question 3 in this version):** `gte-small`, the most accurate of five candidates on the tuning sessions. Its files take 35 MB, and it used about 170 MB of memory when tested outside Chrome.
 
 **Accepted tradeoffs:**
 
@@ -252,10 +255,9 @@ A Chrome Web Store listing and the owner's own daily use aren't required for v1.
 
 1. **Large resumes.** Should resuming a task with dozens of pages ask first? A week of imported history could make some tasks very large.
 2. **Resume and faded pages.** Does "Resume task" also reopen pages that are still fading?
-3. **On-device model.** Which one, chosen by measuring accuracy, memory, and download size in S2.
-4. **Overlay shortcut.** Ctrl+G is already "find next" in Chrome.
-5. **Tester installs.** How testers get the extension and its updates without a Web Store listing.
-6. **Arc.** It may not let extensions replace its new-tab page, so this needs checking.
+3. **Overlay shortcut.** Ctrl+G is already "find next" in Chrome.
+4. **Tester installs.** How testers get the extension and its updates without a Web Store listing.
+5. **Arc.** It may not let extensions replace its new-tab page, so this needs checking.
 
 ### Contradictions
 

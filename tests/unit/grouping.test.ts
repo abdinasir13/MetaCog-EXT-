@@ -1,6 +1,10 @@
 import * as fc from "fast-check";
 import { expect, test, vi } from "vitest";
-import { groupTabs, taskForTab } from "../../src/domain/grouping.ts";
+import {
+  groupTabs,
+  taskForTab,
+  type TabToGroup,
+} from "../../src/domain/grouping.ts";
 import { stopSimplifyingAfterFiveSeconds } from "../time-limit.ts";
 
 const randomSession = fc
@@ -8,6 +12,7 @@ const randomSession = fc
     tabs: fc.uniqueArray(
       fc.record({
         id: fc.nat({ max: 90 }),
+        isSearch: fc.boolean(),
         linkedFromTabId: fc.option(fc.nat({ max: 90 }), { nil: undefined }),
       }),
       { selector: ({ id }) => id, maxLength: 60 },
@@ -33,15 +38,15 @@ test("no tabs give no tasks", () => {
 test("one tab gives one task", () => {
   const howAlike = () => 0;
 
-  expect(groupTabs([{ id: 7 }], howAlike, 0.5)).toEqual([{ tabIds: [7] }]);
+  expect(groupTabs([search(7)], howAlike, 0.5)).toEqual([{ tabIds: [7] }]);
 });
 
-test("300 tabs on 12 topics give 12 tasks of 25 tabs each", () => {
+test("300 searches on 12 topics give 12 tasks of 25 tabs each", () => {
   const topicOf = (tabId: number) => tabId % 12;
   const howAlike = (a: number, b: number) =>
     topicOf(a) === topicOf(b) ? 0.9 : 0.1;
 
-  const tasks = groupTabs(tabs(300), howAlike, 0.5);
+  const tasks = groupTabs(searches(300), howAlike, 0.5);
 
   expect(tasks).toHaveLength(12);
   tasks.forEach(({ tabIds }, topic) => {
@@ -50,12 +55,93 @@ test("300 tabs on 12 topics give 12 tasks of 25 tabs each", () => {
   });
 });
 
-test("300 unrelated tabs give 300 tasks", () => {
+test("300 unrelated searches give 300 tasks", () => {
   const howAlike = () => 0;
 
-  expect(groupTabs(tabs(300), howAlike, 0.5)).toEqual(
-    tabs(300).map(({ id }) => ({ tabIds: [id] })),
+  expect(groupTabs(searches(300), howAlike, 0.5)).toEqual(
+    searches(300).map(({ id }) => ({ tabIds: [id] })),
   );
+});
+
+test("a page that matches no task joins the task of the next tab", () => {
+  const session = [search(0), page(1), search(2)];
+  const howAlike = alikePairs({ "0,1": 0, "0,2": 0.9, "1,2": 0 });
+
+  expect(groupTabs(session, howAlike, 0.5)).toEqual([{ tabIds: [0, 2, 1] }]);
+});
+
+test("a page that matches no task starts one with the next tab, if that matches none either", () => {
+  const session = [search(0), page(1), search(2)];
+  const howAlike = () => 0;
+
+  expect(groupTabs(session, howAlike, 0.5)).toEqual([
+    { tabIds: [0] },
+    { tabIds: [1, 2] },
+  ]);
+});
+
+test("a page that matches no task stays alone until the next tab opens", () => {
+  const session = [search(0), page(1)];
+  const howAlike = () => 0;
+
+  expect(groupTabs(session, howAlike, 0.5)).toEqual([
+    { tabIds: [0] },
+    { tabIds: [1] },
+  ]);
+});
+
+test("a page that matches no task joins the task of a link opened next", () => {
+  const session = [search(0), page(1), link(2, 0)];
+  const howAlike = () => 0;
+
+  expect(groupTabs(session, howAlike, 0.5)).toEqual([{ tabIds: [0, 2, 1] }]);
+});
+
+test("a search that matches no task doesn't join the task of the next tab", () => {
+  const session = [search(0), search(1), page(2)];
+  const howAlike = alikePairs({ "0,1": 0, "0,2": 0.9, "1,2": 0 });
+
+  expect(groupTabs(session, howAlike, 0.5)).toEqual([
+    { tabIds: [0, 2] },
+    { tabIds: [1] },
+  ]);
+});
+
+test("a page in a task with others doesn't join the task of the next tab", () => {
+  const session = [search(0), page(1), search(2)];
+  const howAlike = alikePairs({ "0,1": 0.9, "0,2": 0, "1,2": 0 });
+
+  expect(groupTabs(session, howAlike, 0.5)).toEqual([
+    { tabIds: [0, 1] },
+    { tabIds: [2] },
+  ]);
+});
+
+test("only the page opened just before a tab joins its task", () => {
+  const session = [page(0), search(1), page(2), search(3)];
+  const howAlike = () => 0;
+
+  expect(groupTabs(session, howAlike, 0.5)).toEqual([
+    { tabIds: [0, 1] },
+    { tabIds: [2, 3] },
+  ]);
+});
+
+test("a page counts toward its new task before that task is compared with others", () => {
+  const session = [search(0), search(1), page(2), search(3)];
+  const howAlike = alikePairs({
+    "0,1": 0.4,
+    "0,2": 0,
+    "0,3": 0.9,
+    "1,2": 0,
+    "1,3": 0.6,
+    "2,3": 0,
+  });
+
+  expect(groupTabs(session, howAlike, 0.5)).toEqual([
+    { tabIds: [0, 3, 2] },
+    { tabIds: [1] },
+  ]);
 });
 
 test("in random sessions, every tab is in exactly one task", async () => {
@@ -93,18 +179,14 @@ test("in random sessions, a tab opened by a link is in its source's task", async
 
 test("a tab opened by a link joins its source's task, even if another is more similar", () => {
   const tasks = [{ tabIds: [0] }, { tabIds: [1] }];
-  const tab = { id: 2, linkedFromTabId: 0 };
+  const tab = link(2, 0);
   const howAlike = alikeTo({ 0: 0, 1: 1 });
 
   expect(taskForTab(tab, tasks, howAlike, 0.5)).toBe(tasks[0]);
 });
 
 test("a chain of links stays in one task", () => {
-  const chain = [
-    { id: 0 },
-    { id: 1, linkedFromTabId: 0 },
-    { id: 2, linkedFromTabId: 1 },
-  ];
+  const chain = [search(0), link(1, 0), link(2, 1)];
   const howAlike = () => 0;
 
   expect(groupTabs(chain, howAlike, 0.5)).toEqual([{ tabIds: [0, 1, 2] }]);
@@ -112,7 +194,7 @@ test("a chain of links stays in one task", () => {
 
 test("a link from a tab in no task is grouped like any other tab", () => {
   const tasks = [{ tabIds: [0] }, { tabIds: [1] }];
-  const tab = { id: 2, linkedFromTabId: 99 };
+  const tab = link(2, 99);
 
   expect(taskForTab(tab, tasks, alikeTo({ 0: 0, 1: 0.8 }), 0.5)).toBe(tasks[1]);
   expect(taskForTab(tab, tasks, alikeTo({ 0: 0, 1: 0 }), 0.5)).toBeUndefined();
@@ -128,16 +210,16 @@ test.each([
     const tasks = [{ tabIds: [0] }, { tabIds: [1] }, { tabIds: [2] }];
     const howAlike = alikeTo({ 0: alike[0], 1: alike[1], 2: alike[2] });
 
-    expect(taskForTab({ id: 3 }, tasks, howAlike, 0.5)).toBe(tasks[joins]);
+    expect(taskForTab(search(3), tasks, howAlike, 0.5)).toBe(tasks[joins]);
   },
 );
 
 test("a tab exactly at the limit joins, and one just below starts a new task", () => {
   const tasks = [{ tabIds: [0] }];
 
-  expect(taskForTab({ id: 1 }, tasks, alikeTo({ 0: 0.5 }), 0.5)).toBe(tasks[0]);
+  expect(taskForTab(search(1), tasks, alikeTo({ 0: 0.5 }), 0.5)).toBe(tasks[0]);
   expect(
-    taskForTab({ id: 1 }, tasks, alikeTo({ 0: 0.499 }), 0.5),
+    taskForTab(search(1), tasks, alikeTo({ 0: 0.499 }), 0.5),
   ).toBeUndefined();
 });
 
@@ -145,7 +227,7 @@ test("a tab whose similarity can't be measured starts a new task", () => {
   const tasks = [{ tabIds: [0] }];
 
   expect(
-    taskForTab({ id: 1 }, tasks, alikeTo({ 0: NaN }), 0.5),
+    taskForTab(search(1), tasks, alikeTo({ 0: NaN }), 0.5),
   ).toBeUndefined();
 });
 
@@ -156,23 +238,123 @@ test.each([
   const tasks = [{ tabIds: [0, 1] }, { tabIds: [2] }];
   const howAlike = alikeTo({ 0: alike[0], 1: alike[1], 2: alike[2] });
 
-  expect(taskForTab({ id: 3 }, tasks, howAlike, 0.5)).toBe(tasks[joins]);
+  expect(taskForTab(search(3), tasks, howAlike, 0.5)).toBe(tasks[joins]);
 });
 
 test("a tab equally similar to two tasks joins the oldest", () => {
   const tasks = [{ tabIds: [0] }, { tabIds: [1] }];
   const howAlike = alikeTo({ 0: 0.8, 1: 0.8 });
 
-  expect(taskForTab({ id: 2 }, tasks, howAlike, 0.5)).toBe(tasks[0]);
+  expect(taskForTab(search(2), tasks, howAlike, 0.5)).toBe(tasks[0]);
+});
+
+test("two tasks become one when a later tab makes them alike", () => {
+  const howAlike = alikePairs({ "0,1": 0.4, "0,2": 0.9, "1,2": 0.8 });
+
+  expect(groupTabs(searches(2), howAlike, 0.5)).toEqual([
+    { tabIds: [0] },
+    { tabIds: [1] },
+  ]);
+  expect(groupTabs(searches(3), howAlike, 0.5)).toEqual([
+    { tabIds: [0, 2, 1] },
+  ]);
+});
+
+test.each([
+  { name: "exactly at the limit", oldAlike: 0.2, tasks: [[0, 2, 1]] },
+  { name: "just below it", oldAlike: 0.19, tasks: [[0, 2], [1]] },
+])(
+  "two tasks whose average is $name end up as $tasks",
+  ({ oldAlike, tasks }) => {
+    const howAlike = alikePairs({ "0,1": oldAlike, "0,2": 0.9, "1,2": 0.8 });
+
+    expect(groupTabs(searches(3), howAlike, 0.5)).toEqual(
+      tasks.map((tabIds) => ({ tabIds })),
+    );
+  },
+);
+
+test("a tab opened by a link can make two tasks join", () => {
+  const session = [search(0), search(1), link(2, 1)];
+  const howAlike = alikePairs({ "0,1": 0.4, "0,2": 0.9, "1,2": 0 });
+
+  expect(groupTabs(session, howAlike, 0.5)).toEqual([{ tabIds: [0, 1, 2] }]);
+});
+
+test("the older task keeps its place when a newer one joins it", () => {
+  const session = [search(0), search(1), search(2), link(3, 2)];
+  const howAlike = alikePairs({
+    "0,1": 0,
+    "0,2": 0.4,
+    "0,3": 0.9,
+    "1,2": 0,
+    "1,3": 0,
+    "2,3": 0,
+  });
+
+  expect(groupTabs(session, howAlike, 0.5)).toEqual([
+    { tabIds: [0, 2, 3] },
+    { tabIds: [1] },
+  ]);
+});
+
+test("a task that could join either of two others joins the more similar one", () => {
+  const session = [search(0), search(1), search(2), link(3, 2)];
+  const howAlike = alikePairs({
+    "0,1": 0,
+    "0,2": 0.4,
+    "0,3": 0.7,
+    "1,2": 0.4,
+    "1,3": 0.9,
+    "2,3": 0,
+  });
+
+  expect(groupTabs(session, howAlike, 0.5)).toEqual([
+    { tabIds: [0] },
+    { tabIds: [1, 2, 3] },
+  ]);
+});
+
+test("joining two tasks can make a third alike enough to join too", () => {
+  const session = [search(0), search(1), search(2), link(3, 2)];
+  const howAlike = alikePairs({
+    "0,1": 0.4,
+    "0,2": 0.4,
+    "0,3": 0.9,
+    "1,2": 0.4,
+    "1,3": 0.8,
+    "2,3": 0,
+  });
+
+  expect(groupTabs(session, howAlike, 0.5)).toEqual([{ tabIds: [0, 2, 3, 1] }]);
+});
+
+test("in random sessions, no two tasks are left alike enough to join", async () => {
+  const roundingError = 1e-9;
+
+  await fc.assert(
+    fc.property(randomSession, ({ tabs, howAlike, closeEnough }) => {
+      const limited = (a: number, b: number) =>
+        Math.max(-1, Math.min(1, howAlike(a, b)));
+
+      const tasks = groupTabs(tabs, limited, closeEnough);
+
+      tasks.forEach((task, index) => {
+        for (const other of tasks.slice(index + 1)) {
+          const pairs = task.tabIds.flatMap((a) =>
+            other.tabIds.map((b) => limited(a, b)),
+          );
+          const average = pairs.reduce((a, b) => a + b, 0) / pairs.length;
+          expect(average >= closeEnough + roundingError).toBe(false);
+        }
+      });
+    }),
+    { numRuns: 3000, plugins: [stopSimplifyingAfterFiveSeconds] },
+  );
 });
 
 test("grouping works without Chrome, a clock, or WebAssembly", () => {
-  const session = [
-    { id: 0 },
-    { id: 1 },
-    { id: 2 },
-    { id: 3, linkedFromTabId: 1 },
-  ];
+  const session = [search(0), search(1), search(2), link(3, 1)];
   const howAlike = (a: number, b: number) => (a % 2 === b % 2 ? 0.9 : 0.1);
 
   for (const name of ["chrome", "Date", "performance", "WebAssembly"]) {
@@ -188,8 +370,29 @@ test("grouping works without Chrome, a clock, or WebAssembly", () => {
   }
 });
 
-function tabs(count: number) {
-  return Array.from({ length: count }, (_, id) => ({ id }));
+function searches(count: number) {
+  return Array.from({ length: count }, (_, id) => search(id));
+}
+
+function search(id: number): TabToGroup {
+  return { id, isSearch: true };
+}
+
+function page(id: number): TabToGroup {
+  return { id, isSearch: false };
+}
+
+function link(id: number, linkedFromTabId: number): TabToGroup {
+  return { id, isSearch: false, linkedFromTabId };
+}
+
+function alikePairs(similarities: Partial<Record<string, number>>) {
+  return (a: number, b: number): number => {
+    const pair = [a, b].toSorted((one, other) => one - other).join();
+    const alike = similarities[pair];
+    if (alike === undefined) throw new Error(`Say how alike ${pair} are`);
+    return alike;
+  };
 }
 
 function alikeTo(similarities: Partial<Record<number, number>>) {
