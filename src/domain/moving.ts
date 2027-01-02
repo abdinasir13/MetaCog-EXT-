@@ -22,7 +22,7 @@ export function moveTab(
   const target = taskOfTab(tasks, to.taskOfTab);
   if (!target || target === source) return [...tasks];
   return isAlone
-    ? putInto(target, source, tasks)
+    ? settle(tabId, putInto(target, source, tasks))
     : movePage(page, source, target, tasks);
 }
 
@@ -90,10 +90,22 @@ function movePage(
   };
   const pages = source.pages.filter((other) => other !== page);
   const left: SavedTask = { ...source, pages, name: nameWithout(page, source) };
-  return tasks.map((task) => {
-    if (task === source) return left;
-    return task === target ? moved : task;
-  });
+  return settle(
+    page.tabId,
+    tasks.map((task) => {
+      if (task === source) return left;
+      return task === target ? moved : task;
+    }),
+  );
+}
+
+function settle(tabId: number, tasks: readonly SavedTask[]): SavedTask[] {
+  return tasks.map((task) => ({
+    ...task,
+    pages: task.pages.map((page) =>
+      isTab(page, tabId) ? { ...page, waitsFor: undefined } : page,
+    ),
+  }));
 }
 
 function nameWithout(page: OpenPage, { name, namedBy, pages }: SavedTask) {

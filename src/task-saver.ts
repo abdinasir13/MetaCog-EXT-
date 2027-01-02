@@ -3,10 +3,12 @@ import type { HowAlike } from "./domain/grouping.ts";
 import {
   groupedTabs,
   groupTab,
+  placeArrivedTab,
   placeTabs,
   tabsReadyToGroup,
 } from "./domain/live-grouping.ts";
 import type { PageToRead } from "./domain/page-text.ts";
+import type { TabArrival } from "./domain/page-visit.ts";
 import {
   removeTabs,
   type GoneTab,
@@ -28,10 +30,12 @@ export function createTaskSaver(browser: {
   closeEnough: number;
 }) {
   const goneTabs = new Map<number, GoneTab>();
+  const arrivals: TabArrival[] = [];
   const waitingChanges: { change: TaskChange; onSaved: () => void }[] = [];
 
   const update = oneAtATime(async () => {
     const saved = await browser.loadTasks();
+    const arrived = [...arrivals];
     const listed = await browser.listTabs();
     const openTabs = listed.filter(({ id }) => !goneTabs.has(id));
     const tabs = tabsOnGraph(openTabs, browser.graphPage);
@@ -40,17 +44,26 @@ export function createTaskSaver(browser: {
       if (!tabs.includes(tab)) leftTasks.set(tab.id, { how: "closed" });
     }
     const changes = [...waitingChanges];
+    const withArrivals = arrived.reduce<readonly SavedTask[]>(
+      (tasks, arrival) =>
+        placeArrivedTab(arrival, tasks, openTabs, browser.newTaskId),
+      applyChanges(saved, changes),
+    );
     const tasks = placeTabs(
-      removeTabs(applyChanges(saved, changes), leftTasks),
+      removeTabs(withArrivals, leftTasks),
       tabs,
       browser.newTaskId,
     );
     if (JSON.stringify(tasks) !== JSON.stringify(saved)) {
       await browser.saveTasks(tasks);
     }
+    arrivals.splice(0, arrived.length);
     finishChanges(changes);
 
-    const ready = tabsReadyToGroup(tasks, tabs);
+    const stillArriving = new Set(arrivals.map(({ tabId }) => tabId));
+    const ready = tabsReadyToGroup(tasks, tabs).filter(
+      ({ id }) => !stillArriving.has(id),
+    );
     if (ready.length === 0) return;
     const group = await prepareGrouping(
       ready.slice(0, tabsGroupedPerSave),
@@ -58,9 +71,10 @@ export function createTaskSaver(browser: {
       tabs,
     );
     const laterChanges = [...waitingChanges];
-    await browser.saveTasks(group(applyChanges(tasks, laterChanges)));
+    const grouped = group(applyChanges(tasks, laterChanges));
+    await browser.saveTasks(grouped);
     finishChanges(laterChanges);
-    if (ready.length > tabsGroupedPerSave) void update();
+    if (tabsReadyToGroup(grouped, tabs).length > 0) void update();
   });
 
   async function prepareGrouping(
@@ -98,6 +112,11 @@ export function createTaskSaver(browser: {
     return update();
   }
 
+  function addArrival(arrival: TabArrival): Promise<void> {
+    arrivals.push(arrival);
+    return update();
+  }
+
   function changeTask(change: TaskChange): Promise<void> {
     return new Promise((onSaved) => {
       waitingChanges.push({ change, onSaved });
@@ -110,7 +129,7 @@ export function createTaskSaver(browser: {
     for (const { onSaved } of changes) onSaved();
   }
 
-  return { update, removeTab, changeTask };
+  return { update, removeTab, addArrival, changeTask };
 }
 
 function applyChanges(

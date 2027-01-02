@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "MetaCog",
   "version": "0.1.0",
-  "permissions": ["storage", "tabs"],
+  "permissions": ["storage", "tabs", "webNavigation"],
   "incognito": "not_allowed",
   "background": { "service_worker": "background.js", "type": "module" },
   "chrome_url_overrides": { "newtab": "newtab.html" },

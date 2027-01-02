@@ -1,5 +1,6 @@
 import { toOpenTabs, type ListedTab } from "./domain/graph.ts";
 import type { PageToRead } from "./domain/page-text.ts";
+import { isTyped, type TabArrival } from "./domain/page-visit.ts";
 import type { GoneTab } from "./domain/saved-tasks.ts";
 import { isObject } from "./domain/session.ts";
 import { isTaskChange, type TaskChange } from "./domain/task-changes.ts";
@@ -26,6 +27,22 @@ export function onTabGone(
   chrome.tabs.onReplaced.addListener((newTabId, tabId) => {
     listener(tabId, { how: "replaced", newTabId });
   });
+}
+
+export function onTabArrived(listener: (arrival: TabArrival) => void): void {
+  chrome.webNavigation.onCommitted.addListener((visit) => {
+    const { tabId, frameId, documentLifecycle, url } = visit;
+    if (frameId !== 0 || documentLifecycle !== "active") return;
+    const { transitionType: reachedBy, transitionQualifiers: details } = visit;
+    if (isTyped({ address: url, reachedBy, details })) {
+      listener({ how: "typed", tabId });
+    }
+  });
+  chrome.webNavigation.onCreatedNavigationTarget.addListener(
+    ({ tabId, sourceTabId: fromTabId }) => {
+      listener({ how: "opened by link", tabId, fromTabId });
+    },
+  );
 }
 
 export function onExtensionStarted(listener: () => void): void {

@@ -14,7 +14,7 @@ test("a new tab shows the graph page", async ({ metacog }) => {
   await expect(metacog.locator("canvas")).toBeVisible();
 });
 
-test("Chrome grants only storage, tabs, and replacing the new-tab page", async ({
+test("Chrome grants only storage, tabs, webNavigation, and replacing the new-tab page", async ({
   metacog,
 }) => {
   const granted = await metacog.evaluate(() => chrome.permissions.getAll());
@@ -24,7 +24,7 @@ test("Chrome grants only storage, tabs, and replacing the new-tab page", async (
     permissions: granted.permissions?.sort(),
   }).toEqual({
     origins: [],
-    permissions: ["newTabPageOverride", "storage", "tabs"],
+    permissions: ["newTabPageOverride", "storage", "tabs", "webNavigation"],
   });
 });
 
