@@ -2,6 +2,13 @@ type Field = { number: number; start: number; end: number; value: Uint8Array };
 
 const graphInModel = 7;
 const tensorInGraph = 5;
+const inputInGraph = 11;
+const typeHintInGraph = 13;
+const nameInInput = 1;
+const typeInInput = 2;
+const tensorInType = 1;
+const kindInTensorType = 1;
+const floats = 1;
 const weightsInTensor = 9;
 const placeInTensor = 13;
 const isElsewhereInTensor = 14;
@@ -22,6 +29,29 @@ export function separateWeights(model: Uint8Array): {
     modelWithoutWeights,
     externalData: [{ path: fileName, data: model }],
   };
+}
+
+export function takeMaskAsFloats(model: Uint8Array): Uint8Array {
+  return replaceFields(model, graphInModel, (graph) =>
+    replaceFields(
+      removeFields(graph, typeHintInGraph),
+      inputInGraph,
+      (input) => {
+        const name = readFields(input).find((it) => it.number === nameInInput);
+        if (new TextDecoder().decode(name?.value) !== "attention_mask") {
+          return input;
+        }
+        return replaceFields(input, typeInInput, (type) =>
+          replaceFields(type, tensorInType, (tensor) =>
+            join([
+              Uint8Array.of(kindInTensorType << 3, floats),
+              removeFields(tensor, kindInTensorType),
+            ]),
+          ),
+        );
+      },
+    ),
+  );
 }
 
 function pointToWeights(tensor: Uint8Array, model: Uint8Array): Uint8Array {
@@ -57,6 +87,14 @@ function replaceFields(
         ? writeBytes(number, replace(field.value))
         : message.subarray(field.start, field.end),
     ),
+  );
+}
+
+function removeFields(message: Uint8Array, number: number): Uint8Array {
+  return join(
+    readFields(message)
+      .filter((field) => field.number !== number)
+      .map(({ start, end }) => message.subarray(start, end)),
   );
 }
 

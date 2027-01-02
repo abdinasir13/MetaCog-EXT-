@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { separateWeights } from "../../src/model-weights.ts";
+import { separateWeights, takeMaskAsFloats } from "../../src/model-file.ts";
 
 test("big weights are read from the original file, and everything else stays", () => {
   const name = part(8, Buffer.from("weights of layer 1"));
@@ -47,6 +47,35 @@ test("big weights are read from the original file, and everything else stays", (
     ]),
   );
   expect(data).toBe(model);
+});
+
+test("the mask is taken as floats, and the other inputs stay", () => {
+  const wholeNumbers = Buffer.from([1 << 3, 7]);
+  const floats = Buffer.from([1 << 3, 1]);
+  const size = part(2, Buffer.from("any size"));
+  const input = (name: string, kind: Buffer) =>
+    part(11, part(1, Buffer.from(name)), part(2, part(1, kind, size)));
+  const step = part(1, Buffer.from("a step"));
+  const typeHint = part(13, Buffer.from("the mask holds whole numbers"));
+
+  const changed = takeMaskAsFloats(
+    part(
+      7,
+      step,
+      input("input_ids", wholeNumbers),
+      input("attention_mask", wholeNumbers),
+      typeHint,
+    ),
+  );
+
+  expect(Buffer.from(changed)).toEqual(
+    part(
+      7,
+      step,
+      input("input_ids", wholeNumbers),
+      input("attention_mask", floats),
+    ),
+  );
 });
 
 test.each([
