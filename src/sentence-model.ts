@@ -1,24 +1,25 @@
 import { Tokenizer } from "@huggingface/tokenizers";
-import { env, InferenceSession, Tensor } from "onnxruntime-web/wasm";
+import type * as OnnxRuntime from "onnxruntime-web/wasm";
 import { splitRows, sumRows, toLengthOne } from "./domain/vectors.ts";
-import { separateWeights, takeMaskAsFloats } from "./model-file.ts";
+
+export type Runtime = Pick<
+  typeof OnnxRuntime,
+  "env" | "InferenceSession" | "Tensor"
+>;
 
 export type SentenceModel = (
   texts: readonly string[],
 ) => Promise<Float32Array[]>;
 
 export async function createSentenceModel(
+  { env, InferenceSession, Tensor }: Runtime,
   files: { model: Uint8Array; tokenizer: object; tokenizerConfig: object },
   pooling: "first" | "mean",
   known = new Map<string, Float32Array>(),
 ): Promise<SentenceModel> {
   env.wasm.numThreads = 1;
   const tokenizer = new Tokenizer(files.tokenizer, files.tokenizerConfig);
-  const { modelWithoutWeights, externalData } = separateWeights(files.model);
-  const session = await InferenceSession.create(
-    takeMaskAsFloats(modelWithoutWeights),
-    { externalData },
-  );
+  const session = await InferenceSession.create(files.model);
 
   async function readText(text: string): Promise<Float32Array> {
     const { ids } = tokenizer.encode(text, {
@@ -28,7 +29,7 @@ export async function createSentenceModel(
     const shape = [1, ids.length];
     const { last_hidden_state: output } = await session.run({
       input_ids: new Tensor(BigInt64Array.from(ids, BigInt), shape),
-      attention_mask: new Tensor(new Float32Array(ids.length).fill(1), shape),
+      attention_mask: new Tensor(new BigInt64Array(ids.length).fill(1n), shape),
       token_type_ids: new Tensor(new BigInt64Array(ids.length), shape),
     });
     const numbers = output.data;

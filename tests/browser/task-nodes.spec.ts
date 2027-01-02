@@ -61,7 +61,7 @@ test("each task is drawn once, and opens to show its own tabs, as tabs open and 
 });
 
 test.describe("with saved tasks and the model file missing", () => {
-  test.use({ missingFile: ".onnx" });
+  test.use({ missingFile: ".ort" });
 
   test.beforeEach(async ({ metacog }) => {
     await saveKeptTasks(metacog, {

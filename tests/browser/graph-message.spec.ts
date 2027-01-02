@@ -15,7 +15,7 @@ test("with no other tabs, the graph says so until one opens", async ({
 });
 
 test.describe("with the model file missing", () => {
-  test.use({ missingFile: ".onnx" });
+  test.use({ missingFile: ".ort" });
 
   test("the graph says what happened and what to do next, and every open tab is still on it", async ({
     metacog,

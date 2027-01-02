@@ -20,7 +20,7 @@ The spec wins over every other file. If anything contradicts it, say so and ask.
 |---|---|
 | `src/` | The extension's code |
 | `src/domain/` | The rules. Lint keeps them from using Chrome, the page, the clock, storage, or the network |
-| `model/` | The on-device model's download list, fingerprints, and license. `pnpm install` downloads the model into `model/gte-small/`, which Git ignores. `typical-pages.bin` holds what the tuning sessions' pages have in common. After changing a tuning session, run `pnpm run save-typical-pages` |
+| `model/` | The on-device model's download list, fingerprints, and license. `pnpm install` downloads the model into `model/gte-small/`, which Git ignores. `typical-pages.bin` holds what the tuning sessions' pages have in common. After changing a tuning session, run `pnpm run save-typical-pages`. `runtime/` holds the small build that runs the model in the extension, and the model in the format it reads. Its [README](model/runtime/README.md) says how to rebuild it |
 | `public/manifest.json` | Permissions and security policy. Copied into `dist/` unchanged |
 | `tests/unit/` | Vitest tests. Only `*.test.ts` files in here run |
 | `tests/browser/` | Playwright tests of the built extension |
@@ -87,6 +87,7 @@ Dependabot opens weekly pull requests for npm packages and GitHub Actions. Green
 
 - **`@types/node`** stays on the pinned Node's major version. Newer types let `check` pass code that fails on that Node.
 - **`typescript`** major updates wait until `typescript-eslint` supports them.
+- **`onnxruntime-web`** updates only the tests. In the same pull request, rebuild [model/runtime](model/runtime/README.md) at the same version.
 - **GitHub Actions** are pinned to commits in every file in [.github/workflows](.github/workflows) and [.github/actions](.github/actions). When a commit changes, update the version in its step name too.
 - **Node:** change `.node-version`, `engines` in `package.json`, `@types/node`, and the README together.
 - **pnpm:** change `packageManager` in `package.json` and the README together.

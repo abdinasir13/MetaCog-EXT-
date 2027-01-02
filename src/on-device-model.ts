@@ -1,3 +1,4 @@
+import * as runtime from "../model/runtime/runtime.mjs";
 import type { HowAlike } from "./domain/grouping.ts";
 import { textsOf, type PageToRead, type TextFrom } from "./domain/page-text.ts";
 import { addSameSite } from "./domain/same-site.ts";
@@ -7,7 +8,7 @@ import { createSentenceModel, type SentenceModel } from "./sentence-model.ts";
 const numbersPerText = 384;
 const textsReadPerSave = 10;
 const files = {
-  model: new URL("../model/gte-small/model_quantized.onnx", import.meta.url),
+  model: new URL("../model/runtime/gte-small.ort", import.meta.url),
   tokenizer: new URL("../model/gte-small/tokenizer.json", import.meta.url),
   tokenizerConfig: new URL(
     "../model/gte-small/tokenizer_config.json",
@@ -86,6 +87,7 @@ async function load(
     numbersPerText,
   );
   const readTexts = await createSentenceModel(
+    runtime,
     {
       model,
       tokenizer: parseObject(tokenizer),

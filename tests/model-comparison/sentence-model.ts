@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import * as runtime from "onnxruntime-web/wasm";
 import { findTypical, howAlikeVectors } from "../../src/domain/vectors.ts";
 import {
   createSentenceModel,
@@ -25,6 +26,7 @@ export async function readSentenceModel(
   pooling: "first" | "mean",
 ): Promise<SentenceModel> {
   return createSentenceModel(
+    runtime,
     {
       model: await readFile(join(folder, "model_quantized.onnx")),
       tokenizer: await readObject(join(folder, "tokenizer.json")),

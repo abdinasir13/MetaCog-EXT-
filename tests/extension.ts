@@ -62,10 +62,15 @@ export const test = base.extend<{
     const folder = await mkdtemp(join(tmpdir(), "metacog-"));
     const buildPath = missingFile ? join(folder, "build") : extensionPath;
     if (missingFile) {
+      const leftOut: string[] = [];
       await cp(extensionPath, buildPath, {
         recursive: true,
-        filter: (path) => !path.endsWith(missingFile),
+        filter: (path) => {
+          if (path.endsWith(missingFile)) leftOut.push(path);
+          return !path.endsWith(missingFile);
+        },
       });
+      expect(leftOut, `The build has no ${missingFile} file`).not.toEqual([]);
     }
     const launched: BrowserContext[] = [];
     const outsideRequests: string[] = [];
