@@ -49,8 +49,11 @@ test("big weights are read from the original file, and everything else stays", (
   expect(data).toBe(model);
 });
 
-test("a damaged model file gives an error that says what to do", () => {
-  expect(() => separateWeights(Buffer.from([7]))).toThrow(
+test.each([
+  ["has an unknown kind of field", [7]],
+  ["ends in the middle of a number", [1 << 3, 0x96]],
+])("a model file that %s gives an error that says what to do", (_, bytes) => {
+  expect(() => separateWeights(Buffer.from(bytes))).toThrow(
     "The model file is damaged. Download it again",
   );
 });

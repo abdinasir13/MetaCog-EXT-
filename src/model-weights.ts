@@ -7,6 +7,7 @@ const placeInTensor = 13;
 const isElsewhereInTensor = 14;
 const smallestToMoveBytes = 1024;
 const fileName = "weights";
+const damagedFile = "The model file is damaged. Download it again";
 
 export function separateWeights(model: Uint8Array): {
   modelWithoutWeights: Uint8Array;
@@ -65,6 +66,7 @@ function readFields(message: Uint8Array): Field[] {
   const readNumber = () => {
     let number = 0;
     for (let scale = 1; ; scale *= 128) {
+      if (at >= message.length) throw new Error(damagedFile);
       const byte = message[at++];
       number += (byte & 127) * scale;
       if (byte < 128) return number;
@@ -93,7 +95,7 @@ function lengthOfValue(kind: number, readNumber: () => number): number {
     case 5:
       return 4;
     default:
-      throw new Error("The model file is damaged. Download it again");
+      throw new Error(damagedFile);
   }
 }
 
