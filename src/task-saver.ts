@@ -21,6 +21,7 @@ const tabsGroupedPerSave = 10;
 export function createTaskSaver(browser: {
   loadTasks: () => Promise<SavedTask[]>;
   saveTasks: (tasks: readonly SavedTask[]) => Promise<void>;
+  saveCanGroup: (canGroup: boolean) => Promise<void>;
   listTabs: () => Promise<ListedTab[]>;
   graphPage: string;
   newTaskId: () => string;
@@ -75,7 +76,7 @@ export function createTaskSaver(browser: {
     tabs: readonly OpenTab[],
   ): Promise<readonly SavedTask[]> {
     const compared = [...groupedTabs(tasks, tabs), ...newTabs];
-    const howAlikePages = await browser.comparePages(compared);
+    const howAlikePages = await comparePages(compared);
     const places = new Map(compared.map(({ id }, place) => [id, place]));
     const placeOf = (tabId: number) => places.get(tabId) ?? -1;
     const howAlike: HowAlike = (tabId, otherTabId) =>
@@ -85,6 +86,17 @@ export function createTaskSaver(browser: {
         groupTab(tab, grouped, compared, howAlike, browser.closeEnough),
       tasks,
     );
+  }
+
+  async function comparePages(pages: readonly PageToRead[]): Promise<HowAlike> {
+    try {
+      const howAlike = await browser.comparePages(pages);
+      await browser.saveCanGroup(true);
+      return howAlike;
+    } catch (error) {
+      await browser.saveCanGroup(false);
+      throw error;
+    }
   }
 
   function removeTab(tabId: number, gone: GoneTab): Promise<void> {

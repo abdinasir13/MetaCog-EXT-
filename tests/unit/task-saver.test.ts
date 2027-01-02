@@ -340,6 +340,25 @@ test("a typed page is grouped at the next change when saving failed", async () =
   expect(browser.saved.at(-1)?.map(openTabIds)).toEqual([[7], [8]]);
 });
 
+test("whether tabs can be grouped is saved when the model fails, and again once it works", async () => {
+  const browser = madeUpBrowser({ tasks: [], tabs: [tab(7, "Trains")] });
+  let isBroken = true;
+  const saver = createTaskSaver({
+    ...browser,
+    comparePages: (pages) =>
+      isBroken
+        ? Promise.reject(new Error("No model"))
+        : browser.comparePages(pages),
+  });
+
+  await expect(saver.update()).rejects.toThrow("No model");
+  expect(browser.canGroup).toEqual([false]);
+  isBroken = false;
+  await saver.update();
+
+  expect(browser.canGroup).toEqual([false, true]);
+});
+
 function madeUpBrowser({
   tasks,
   tabs,
@@ -349,10 +368,12 @@ function madeUpBrowser({
 }) {
   const saved: (readonly SavedTask[])[] = [];
   const compared: string[][] = [];
+  const canGroup: boolean[] = [];
   let tasksStarted = 0;
   return {
     saved,
     compared,
+    canGroup,
     loadTasks: async () => {
       await settle();
       return [...(saved.at(-1) ?? tasks)];
@@ -360,6 +381,10 @@ function madeUpBrowser({
     saveTasks: async (changed: readonly SavedTask[]) => {
       await settle();
       saved.push(changed);
+    },
+    saveCanGroup: async (can: boolean) => {
+      await settle();
+      canGroup.push(can);
     },
     listTabs: async () => {
       await settle();
