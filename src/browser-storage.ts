@@ -1,4 +1,16 @@
 import { fromSaved, toSaved, type SavedTask } from "./domain/saved-tasks.ts";
+import { fromSavedVectors, toSavedVectors } from "./saved-vectors.ts";
+
+export async function loadVectors(): Promise<Map<string, Float32Array>> {
+  const { vectors } = await chrome.storage.session.get("vectors");
+  return fromSavedVectors(vectors);
+}
+
+export async function saveVectors(
+  vectors: ReadonlyMap<string, Float32Array>,
+): Promise<void> {
+  await chrome.storage.session.set({ vectors: toSavedVectors(vectors) });
+}
 
 export async function loadTasks(): Promise<SavedTask[]> {
   const { tasks } = await chrome.storage.local.get("tasks");

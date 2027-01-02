@@ -5,6 +5,7 @@ import { howAlikeVectors, splitRows, type Typical } from "./domain/vectors.ts";
 import { createSentenceModel, type SentenceModel } from "./sentence-model.ts";
 
 const numbersPerText = 384;
+const textsReadPerSave = 10;
 const files = {
   model: new URL("../model/gte-small/model_quantized.onnx", import.meta.url),
   tokenizer: new URL("../model/gte-small/tokenizer.json", import.meta.url),
@@ -21,16 +22,38 @@ export const closeEnough = 0.12;
 
 export type ReadFile = (address: URL) => Promise<Uint8Array>;
 
-export function createOnDeviceModel(readFile: ReadFile) {
+export type SavedVectors = {
+  load: () => Promise<Map<string, Float32Array>>;
+  save: (vectors: ReadonlyMap<string, Float32Array>) => Promise<void>;
+};
+
+export function createOnDeviceModel(
+  readFile: ReadFile,
+  savedVectors: SavedVectors = {
+    load: () => Promise.resolve(new Map()),
+    save: () => Promise.resolve(),
+  },
+) {
   let loading: ReturnType<typeof load> | undefined;
 
   async function comparePages(pages: readonly PageToRead[]): Promise<HowAlike> {
-    loading ??= load(readFile);
-    const { readTexts, typical } = await loading.catch((error: unknown) => {
-      loading = undefined;
-      throw error;
-    });
-    const vectors = await readTexts(textsOf(pages, textFrom));
+    loading ??= load(readFile, savedVectors);
+    const { readTexts, known, typical } = await loading.catch(
+      (error: unknown) => {
+        loading = undefined;
+        throw error;
+      },
+    );
+    const texts = textsOf(pages, textFrom);
+    for (const text of known.keys()) {
+      if (!texts.includes(text)) known.delete(text);
+    }
+    const unread = texts.filter((text) => !known.has(text));
+    for (let i = 0; i < unread.length; i += textsReadPerSave) {
+      await readTexts(unread.slice(i, i + textsReadPerSave));
+      void savedVectors.save(known);
+    }
+    const vectors = await readTexts(texts);
     return addSameSite(howAlikeVectors(vectors, typical), pages, sameSiteBonus);
   }
 
@@ -39,28 +62,43 @@ export function createOnDeviceModel(readFile: ReadFile) {
 
 async function load(
   readFile: ReadFile,
-): Promise<{ readTexts: SentenceModel; typical: Typical }> {
-  const [model, tokenizer, tokenizerConfig, typicalPages] = await Promise.all([
-    readFile(files.model),
-    readFile(files.tokenizer),
-    readFile(files.tokenizerConfig),
-    readFile(files.typicalPages),
-  ]);
+  savedVectors: SavedVectors,
+): Promise<{
+  readTexts: SentenceModel;
+  known: Map<string, Float32Array>;
+  typical: Typical;
+}> {
+  const [known, model, tokenizer, tokenizerConfig, typicalPages] =
+    await Promise.all([
+      savedVectors.load(),
+      readFile(files.model),
+      readFile(files.tokenizer),
+      readFile(files.tokenizerConfig),
+      readFile(files.typicalPages),
+    ]);
   const [average, ...directions] = splitRows(
     new Float32Array(typicalPages.slice().buffer),
     numbersPerText,
   );
+  const readTexts = await createSentenceModel(
+    {
+      model,
+      tokenizer: parseObject(tokenizer),
+      tokenizerConfig: parseObject(tokenizerConfig),
+    },
+    "mean",
+    known,
+  );
+  freeMemory(model);
   return {
-    readTexts: await createSentenceModel(
-      {
-        model,
-        tokenizer: parseObject(tokenizer),
-        tokenizerConfig: parseObject(tokenizerConfig),
-      },
-      "mean",
-    ),
+    readTexts,
+    known,
     typical: { average, directions },
   };
+}
+
+function freeMemory({ buffer }: Uint8Array): void {
+  if (buffer instanceof ArrayBuffer) buffer.transfer(0);
 }
 
 function parseObject(bytes: Uint8Array): object {

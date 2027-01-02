@@ -9,11 +9,11 @@ export type SentenceModel = (
 export async function createSentenceModel(
   files: { model: Uint8Array; tokenizer: object; tokenizerConfig: object },
   pooling: "first" | "mean",
+  known = new Map<string, Float32Array>(),
 ): Promise<SentenceModel> {
   env.wasm.numThreads = 1;
   const tokenizer = new Tokenizer(files.tokenizer, files.tokenizerConfig);
   const session = await InferenceSession.create(files.model);
-  const known = new Map<string, Float32Array>();
 
   async function readText(text: string): Promise<Float32Array> {
     const { ids } = tokenizer.encode(text, {

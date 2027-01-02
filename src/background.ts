@@ -1,4 +1,9 @@
-import { loadTasks, saveTasks } from "./browser-storage.ts";
+import {
+  loadTasks,
+  loadVectors,
+  saveTasks,
+  saveVectors,
+} from "./browser-storage.ts";
 import {
   graphPage,
   listOpenTabs,
@@ -10,10 +15,13 @@ import {
 import { closeEnough, createOnDeviceModel } from "./on-device-model.ts";
 import { createTaskSaver } from "./task-saver.ts";
 
-const onDeviceModel = createOnDeviceModel(async (address) => {
-  const file = await fetch(address);
-  return new Uint8Array(await file.arrayBuffer());
-});
+const onDeviceModel = createOnDeviceModel(
+  async (address) => {
+    const file = await fetch(address);
+    return new Uint8Array(await file.arrayBuffer());
+  },
+  { load: loadVectors, save: saveVectors },
+);
 
 const saver = createTaskSaver({
   loadTasks,

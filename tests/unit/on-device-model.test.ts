@@ -1,6 +1,9 @@
 import { readFile } from "node:fs/promises";
 import { expect, test } from "vitest";
-import { createOnDeviceModel } from "../../src/on-device-model.ts";
+import {
+  createOnDeviceModel,
+  type SavedVectors,
+} from "../../src/on-device-model.ts";
 
 const trains = {
   title: "Night trains to Vienna",
@@ -57,3 +60,63 @@ test("when a file can't be read, the error surfaces and the next comparison trie
 
   await expect(model.comparePages([trains])).resolves.toBeTypeOf("function");
 });
+
+test("a page whose vector is saved isn't read again", async () => {
+  const { saves, savedVectors } = rememberSaves();
+  await createOnDeviceModel(readFile, savedVectors).comparePages([bees]);
+  const [[beesText, beesVector]] = saves[0];
+  const trainsText = "Night trains to Vienna rail night";
+  const restarted = createOnDeviceModel(readFile, {
+    ...savedVectors,
+    load: () =>
+      Promise.resolve(
+        new Map([
+          [beesText, beesVector],
+          [trainsText, beesVector],
+        ]),
+      ),
+  });
+
+  const howAlike = await restarted.comparePages([trains, bees]);
+
+  expect(howAlike(0, 1)).toBeCloseTo(1);
+  expect(saves).toHaveLength(1);
+});
+
+test("vectors are saved while pages are still being read", async () => {
+  const pages = Array.from({ length: 30 }, (_, i) => ({
+    ...trains,
+    title: `Night train ${String(i)}`,
+  }));
+  const { saves, savedVectors } = rememberSaves();
+
+  await createOnDeviceModel(readFile, savedVectors).comparePages(pages);
+
+  expect(saves[0].size).toBeLessThan(pages.length);
+  expect(saves.at(-1)?.size).toBe(pages.length);
+});
+
+test("the vector of a page that's no longer compared is forgotten", async () => {
+  const { saves, savedVectors } = rememberSaves();
+  const model = createOnDeviceModel(readFile, savedVectors);
+
+  await model.comparePages([trains, bees]);
+  await model.comparePages([bees, sleeper]);
+
+  expect([...(saves.at(-1)?.keys() ?? [])].toSorted()).toEqual([
+    "How bees make honey garden bees",
+    "sleeper train tickets",
+  ]);
+});
+
+function rememberSaves() {
+  const saves: Map<string, Float32Array>[] = [];
+  const savedVectors: SavedVectors = {
+    load: () => Promise.resolve(new Map()),
+    save: (vectors) => {
+      saves.push(new Map(vectors));
+      return Promise.resolve();
+    },
+  };
+  return { saves, savedVectors };
+}

@@ -151,11 +151,16 @@ export async function stopBackgroundCode(
 export async function startMadeUpSite(
   beforeReply: (title: string) => Promise<void> = () => Promise.resolve(),
 ): Promise<
-  Disposable & { pageTitled: (title: string, host?: string) => string }
+  Disposable & {
+    pageTitled: (title: string, host?: string) => string;
+    pageLike: (page: { title: string; address: string }) => string;
+  }
 > {
   const server = createServer(({ url = "" }, response) => {
-    const title = decodeURIComponent(url.slice(1));
-    response.setHeader("content-type", "text/html");
+    const { pathname, searchParams } = new URL(url, "http://localhost");
+    const title =
+      searchParams.get("title") ?? decodeURIComponent(pathname.slice(1));
+    response.setHeader("content-type", "text/html; charset=utf-8");
     void beforeReply(title).then(() => response.end(`<title>${title}</title>`));
   });
   await new Promise<void>((started) => {
@@ -169,6 +174,14 @@ export async function startMadeUpSite(
   return {
     pageTitled: (title, host = "127.0.0.1") =>
       `http://${host}:${port}/${encodeURIComponent(title)}`,
+    pageLike: ({ title, address }) => {
+      const url = new URL(address);
+      url.protocol = "http:";
+      url.hostname = url.hostname.replace(/[^.]+$/, "localhost");
+      url.port = port;
+      url.search = new URLSearchParams({ title }).toString();
+      return url.href;
+    },
     [Symbol.dispose]: () => {
       server.close();
       server.closeAllConnections();
