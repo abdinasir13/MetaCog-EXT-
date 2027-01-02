@@ -179,9 +179,9 @@ test.describe("grouping", () => {
     const runningMs: number[] = [];
     const stoppedMs: number[] = [];
     for (let run = 0; run < runCount; run += 1) {
-      memory.startPart("new search");
+      memory.startPart(`new search ${String(run + 1)}`);
       runningMs.push(await timeSearch(metacog, searches[2 * run]));
-      memory.startPart("new search after a stop");
+      memory.startPart(`new search after stop ${String(run + 1)}`);
       await stopBackgroundCode(context, metacog);
       await metacog.waitForTimeout(1000);
       stoppedMs.push(await timeSearch(metacog, searches[2 * run + 1]));
