@@ -20,11 +20,11 @@
     "test:e2e": "playwright test",
     "bench": "playwright test --config playwright.bench.config.ts",
     "compare-models": "node tests/model-comparison/compare.ts",
-    "download-model": "node --use-env-proxy model/install.ts"
+    "download-model": "node --use-env-proxy model/install.ts",
+    "save-typical-pages": "node model/save-typical-pages.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
-    "@huggingface/tokenizers": "0.3.0",
     "@playwright/test": "1.66.1",
     "@types/chrome": "0.3.10",
     "@types/d3-force": "3.0.10",
@@ -33,7 +33,6 @@
     "eslint": "10.17.0",
     "fast-check": "5.0.1",
     "lefthook": "2.3.3",
-    "onnxruntime-web": "1.31.1",
     "prettier": "3.10.3",
     "typescript": "6.0.3",
     "typescript-eslint": "8.77.0",
@@ -41,6 +40,8 @@
     "vitest": "5.1.2"
   },
   "dependencies": {
-    "d3-force": "3.0.1"
+    "@huggingface/tokenizers": "0.3.0",
+    "d3-force": "3.0.1",
+    "onnxruntime-web": "1.31.1"
   }
 }

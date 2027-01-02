@@ -1,4 +1,4 @@
-import type { HowAlike } from "./candidates.ts";
+import type { HowAlike } from "../../src/domain/grouping.ts";
 
 export function compareWords(texts: readonly string[]): Promise<HowAlike> {
   const pages = texts.map(

@@ -1,5 +1,11 @@
 import type { Page } from "@playwright/test";
-import { expect, openTabs, pageTitled, test } from "../extension.ts";
+import {
+  expect,
+  openTabs,
+  pageTitled,
+  stopBackgroundCode,
+  test,
+} from "../extension.ts";
 
 test("after the browser restarts, reopened tabs in two windows return to their tasks", async ({
   profile,
@@ -41,15 +47,7 @@ test("after Chrome stops the background code, a closed tab still leaves its task
   await expect
     .poll(() => readTasks(metacog))
     .toEqual({ Holiday: ["open: Trains", "open: Hotels"] });
-  const devTools = await context.newCDPSession(metacog);
-  const stopped = new Promise<void>((resolve) => {
-    devTools.on("ServiceWorker.workerVersionUpdated", ({ versions }) => {
-      if (versions.some((it) => it.runningStatus === "stopped")) resolve();
-    });
-  });
-  await devTools.send("ServiceWorker.enable");
-  await devTools.send("ServiceWorker.stopAllWorkers");
-  await stopped;
+  await stopBackgroundCode(context, metacog);
 
   await metacog.evaluate(async () => {
     const [{ id }] = await chrome.tabs.query({ title: "Trains" });

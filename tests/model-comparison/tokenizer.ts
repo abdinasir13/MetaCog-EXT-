@@ -9,7 +9,7 @@ export async function readTokenizer(folder: string): Promise<Tokenizer> {
   );
 }
 
-async function readObject(path: string): Promise<object> {
+export async function readObject(path: string): Promise<object> {
   const value: unknown = JSON.parse(await readFile(path, "utf8"));
   if (typeof value !== "object" || value === null) {
     throw new Error(`${path} must hold a JSON object`);

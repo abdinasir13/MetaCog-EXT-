@@ -20,7 +20,7 @@ The spec wins over every other file. If anything contradicts it, say so and ask.
 |---|---|
 | `src/` | The extension's code |
 | `src/domain/` | The rules. Lint keeps them from using Chrome, the page, the clock, storage, or the network |
-| `model/` | The on-device model's download list, fingerprints, and license. `pnpm install` downloads the model into `model/gte-small/`, which Git ignores |
+| `model/` | The on-device model's download list, fingerprints, and license. `pnpm install` downloads the model into `model/gte-small/`, which Git ignores. `typical-pages.bin` holds what the tuning sessions' pages have in common. After changing a tuning session, run `pnpm run save-typical-pages` |
 | `public/manifest.json` | Permissions and security policy. Copied into `dist/` unchanged |
 | `tests/unit/` | Vitest tests. Only `*.test.ts` files in here run |
 | `tests/browser/` | Playwright tests of the built extension |

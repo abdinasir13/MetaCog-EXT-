@@ -1,9 +1,15 @@
 import { stat } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { downloadFiles } from "../../model/download.ts";
-import { candidateNamed, type HowAlike } from "./candidates.ts";
-import { pageText, textChoices, textsOf, type TextFrom } from "./page-text.ts";
-import { addSameSite } from "./same-site.ts";
+import type { HowAlike } from "../../src/domain/grouping.ts";
+import {
+  pageText,
+  textChoices,
+  textsOf,
+  type TextFrom,
+} from "../../src/domain/page-text.ts";
+import { addSameSite } from "../../src/domain/same-site.ts";
+import { candidateNamed } from "./candidates.ts";
 import { scoreSession, type Links } from "./scoring.ts";
 import { sessionsIn } from "./sessions.ts";
 import { average, bestTrial, scoreOnUnseenSessions } from "./settings.ts";

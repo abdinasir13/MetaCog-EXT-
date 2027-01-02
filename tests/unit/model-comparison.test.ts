@@ -3,15 +3,15 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, onTestFinished, test } from "vitest";
 import { checkFingerprint, downloadFiles } from "../../model/download.ts";
+import { pageText } from "../../src/domain/page-text.ts";
+import { addSameSite } from "../../src/domain/same-site.ts";
 import type { SessionPage } from "../../src/domain/session.ts";
-import { addSameSite } from "../model-comparison/same-site.ts";
-import { pageText } from "../model-comparison/page-text.ts";
+import { findTypical, howAlikeVectors } from "../../src/domain/vectors.ts";
 import { scoreSession } from "../model-comparison/scoring.ts";
 import {
   bestTrial,
   scoreOnUnseenSessions,
 } from "../model-comparison/settings.ts";
-import { howAlikeVectors } from "../model-comparison/vectors.ts";
 import { compareWords } from "../model-comparison/words.ts";
 
 test("pages with the same words are fully alike, and pages with no shared words aren't alike", async () => {
@@ -40,7 +40,7 @@ test("vectors are alike by direction, not length, and an empty one isn't like an
       Float32Array.of(0, 2),
       Float32Array.of(0, 0),
     ],
-    { pages: [], directionsRemoved: 0 },
+    findTypical([], 0),
   );
 
   expect(howAlike(0, 1)).toBeCloseTo(1);
@@ -52,10 +52,10 @@ test("removing what's typical leaves only what sets pages apart", () => {
   const first = Float32Array.of(3, 1);
   const second = Float32Array.of(3, -1);
 
-  const howAlike = howAlikeVectors([first, second], {
-    pages: [first, second],
-    directionsRemoved: 0,
-  });
+  const howAlike = howAlikeVectors(
+    [first, second],
+    findTypical([first, second], 0),
+  );
 
   expect(howAlike(0, 1)).toBeCloseTo(-1);
 });
@@ -71,7 +71,7 @@ test("the directions in which typical pages differ most are removed, biggest fir
   ];
   const pages = [Float32Array.of(5, 8, 3, 1), Float32Array.of(5, 8, -3, 1)];
   const alikeWithout = (directionsRemoved: number) =>
-    howAlikeVectors(pages, { pages: typicalPages, directionsRemoved })(0, 1);
+    howAlikeVectors(pages, findTypical(typicalPages, directionsRemoved))(0, 1);
 
   expect(alikeWithout(0)).toBeCloseTo((64 - 9 + 1) / (64 + 9 + 1));
   expect(alikeWithout(1)).toBeCloseTo((-9 + 1) / (9 + 1));
@@ -93,6 +93,28 @@ test("pages on the same site are more alike, but searches on the same engine are
   expect(howAlike(0, 1)).toBeCloseTo(0.5);
   expect(howAlike(0, 2)).toBe(0.1);
   expect(howAlike(3, 4)).toBe(0.1);
+});
+
+test("pages without a site name, such as blank pages and files, aren't on the same site", () => {
+  const pages = ["about:blank", "about:blank", "file:///a.pdf", ""].map(
+    (address) => ({ address }),
+  );
+
+  const howAlike = addSameSite(() => 0.1, pages, 0.4);
+
+  expect(howAlike(0, 1)).toBe(0.1);
+  expect(howAlike(0, 2)).toBe(0.1);
+  expect(howAlike(3, 3)).toBe(0.1);
+});
+
+test("a page whose address is missing or badly encoded is still compared", () => {
+  const withAddress = (address: string) =>
+    pageText({ title: "Timetable", address }, "title and address");
+
+  expect(withAddress("")).toBe("Timetable");
+  expect(withAddress("https://rail.example/100%/routes")).toBe(
+    "Timetable rail routes",
+  );
 });
 
 test("a search is compared by its search text alone", () => {
