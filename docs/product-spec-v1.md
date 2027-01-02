@@ -238,7 +238,7 @@ A Chrome Web Store listing and the owner's own daily use aren't required for v1.
 ### Resolved decisions
 
 - **Open questions 1–7 from the previous version:** pages without a search, which searches count, closing the last tab, tabs closed before their task, delete confirmation, what cloud mode sends, and who labels the accuracy tests.
-- **Open question 8 from the previous version:** partly resolved. The type of model is decided, but not the specific one.
+- **Open question 8 from the previous version:** resolved, by the on-device model below.
 - **O1–O12:** all resolved, as listed in 4.8 and section 5. The default branch is `main`.
 - **Merge protection (was open question 8 in this version):** GitHub can't enforce checks on this private repo without a paid plan, so they're confirmed by hand before each merge.
 - **Reference computer (was open question 4 in this version):** the owner's ThinkPad X260, described in section 5.
