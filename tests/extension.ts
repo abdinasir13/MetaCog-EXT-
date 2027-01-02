@@ -1,4 +1,6 @@
-import { resolve } from "node:path";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import {
   chromium,
   expect,
@@ -23,6 +25,11 @@ declare global {
   var latestDrawing: Drawing | undefined;
 }
 
+type Profile = {
+  launchBrowser: (...flags: string[]) => Promise<BrowserContext>;
+  outsideRequests: string[];
+};
+
 const extensionPath = resolve("dist");
 const ownAddress = /^(chrome:\/\/newtab\/|chrome-extension:\/\/)/;
 
@@ -30,30 +37,45 @@ export { expect };
 
 export const test = base.extend<{
   browserFlags: string[];
+  profile: Profile;
   outsideRequests: string[];
   metacog: Page;
 }>({
   browserFlags: [[], { option: true }],
-  context: async ({ headless, browserFlags }, use) => {
-    const context = await chromium.launchPersistentContext("", {
-      channel: "chromium",
-      headless,
-      viewport: null,
-      args: [
-        `--disable-extensions-except=${extensionPath}`,
-        `--load-extension=${extensionPath}`,
-        ...browserFlags,
-      ],
+  profile: async ({ headless, browserFlags }, use) => {
+    const folder = await mkdtemp(join(tmpdir(), "metacog-"));
+    const launched: BrowserContext[] = [];
+    const outsideRequests: string[] = [];
+    await use({
+      outsideRequests,
+      launchBrowser: async (...flags) => {
+        const context = await chromium.launchPersistentContext(folder, {
+          channel: "chromium",
+          headless,
+          viewport: null,
+          args: [
+            `--disable-extensions-except=${extensionPath}`,
+            `--load-extension=${extensionPath}`,
+            ...browserFlags,
+            ...flags,
+          ],
+        });
+        launched.push(context);
+        recordOutsideRequests(context, outsideRequests);
+        await context.addInitScript(recordDrawing);
+        return context;
+      },
     });
-    await context.addInitScript(recordDrawing);
-    await use(context);
-    await context.close();
+    for (const context of launched) await context.close();
+    await rm(folder, { recursive: true, force: true, maxRetries: 5 });
+  },
+  context: async ({ profile }, use) => {
+    await use(await profile.launchBrowser());
   },
   outsideRequests: [
-    async ({ context }, use) => {
-      const addresses = recordOutsideRequests(context);
-      await use(addresses);
-      expect(addresses).toEqual([]);
+    async ({ profile }, use) => {
+      await use(profile.outsideRequests);
+      expect(profile.outsideRequests).toEqual([]);
     },
     { auto: true },
   ],
@@ -105,14 +127,15 @@ export async function openTabs(
   );
 }
 
-function recordOutsideRequests(context: BrowserContext): string[] {
-  const addresses: string[] = [];
+function recordOutsideRequests(
+  context: BrowserContext,
+  addresses: string[],
+): void {
   context.on("request", (request) => {
     if (ownAddress.test(request.url())) return;
     const isFromMetaCog = ownAddress.test(request.frame().url());
     if (isFromMetaCog) addresses.push(request.url());
   });
-  return addresses;
 }
 
 export function recordDrawing(): void {

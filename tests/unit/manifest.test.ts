@@ -9,8 +9,8 @@ test("the extension replaces the new-tab page", () => {
   expect(manifest.chrome_url_overrides).toEqual({ newtab: "newtab.html" });
 });
 
-test("the extension requests only the tabs permission and no site access", () => {
-  expect(manifest.permissions).toEqual(["tabs"]);
+test("the extension requests only the storage and tabs permissions and no site access", () => {
+  expect(manifest.permissions).toEqual(["storage", "tabs"]);
   expect(manifest).not.toHaveProperty("optional_permissions");
   expect(manifest).not.toHaveProperty("host_permissions");
   expect(manifest).not.toHaveProperty("optional_host_permissions");
