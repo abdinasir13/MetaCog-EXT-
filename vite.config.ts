@@ -4,13 +4,19 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   plugins: [
     {
-      name: "ship-the-model-license",
+      name: "ship-the-licenses",
       async generateBundle() {
-        this.emitFile({
-          type: "asset",
-          fileName: "assets/model-license.txt",
-          source: await readFile("model/LICENSE"),
-        });
+        for (const [fileName, path] of [
+          ["model-license.txt", "model/LICENSE"],
+          ["runtime-license.txt", "model/runtime/LICENSE"],
+          ["runtime-notices.txt", "model/runtime/ThirdPartyNotices.txt"],
+        ]) {
+          this.emitFile({
+            type: "asset",
+            fileName: `assets/${fileName}`,
+            source: await readFile(path),
+          });
+        }
       },
     },
   ],

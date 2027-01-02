@@ -9,6 +9,7 @@ export default defineConfig(
     "dist/",
     "docs/",
     "lint/canary/",
+    "model/runtime/runtime.mjs",
     "test-results/",
   ]),
   js.configs.recommended,

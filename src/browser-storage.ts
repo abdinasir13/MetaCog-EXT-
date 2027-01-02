@@ -1,4 +1,9 @@
 import { fromSaved, toSaved, type SavedTask } from "./domain/saved-tasks.ts";
+import {
+  fromSavedVectors,
+  toSavedVectors,
+  vectorKey,
+} from "./saved-vectors.ts";
 
 export async function loadTasks(): Promise<SavedTask[]> {
   const { tasks } = await chrome.storage.local.get("tasks");
@@ -49,4 +54,18 @@ export function onCanGroupChanged(listener: () => void): void {
   chrome.storage.session.onChanged.addListener((changes) => {
     if ("canGroup" in changes) listener();
   });
+}
+
+export async function loadVectors(): Promise<Map<string, Float32Array>> {
+  return fromSavedVectors(await chrome.storage.session.get(null));
+}
+
+export async function addVectors(
+  vectors: ReadonlyMap<string, Float32Array>,
+): Promise<void> {
+  await chrome.storage.session.set(toSavedVectors(vectors));
+}
+
+export async function removeVectors(texts: readonly string[]): Promise<void> {
+  await chrome.storage.session.remove(texts.map(vectorKey));
 }
