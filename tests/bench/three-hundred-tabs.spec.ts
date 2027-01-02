@@ -174,6 +174,7 @@ test.describe("grouping", () => {
       runningMs.push(await timeSearch(metacog, searches[2 * run]));
       memory.startPart("new search after a stop");
       await stopBackgroundCode(context, metacog);
+      await metacog.waitForTimeout(1000);
       stoppedMs.push(await timeSearch(metacog, searches[2 * run + 1]));
     }
 
