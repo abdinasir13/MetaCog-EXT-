@@ -12,5 +12,5 @@ export const chosen: {
   textFrom: "title and address",
   typicalRemoved: "average and 8 directions",
   sameSiteBonus: 0.4,
-  closeEnough: 0.12,
+  closeEnough: 0.3,
 };
