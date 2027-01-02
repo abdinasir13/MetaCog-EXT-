@@ -144,6 +144,32 @@ test("300 tabs that were already open all get grouped, saving the progress along
   expect(browser.saved.length).toBeGreaterThan(10);
 });
 
+test("with 11 tabs already open, the last one is grouped too", async () => {
+  const tabs = Array.from({ length: 11 }, (_, id) =>
+    tab(id, `Trains ${String(id)}`),
+  );
+  const browser = madeUpBrowser({ tasks: [], tabs });
+  const saver = createTaskSaver(browser);
+
+  await saver.update();
+
+  expect(browser.saved.at(-1)?.map(openTabIds)).toEqual([
+    tabs.map(({ id }) => id),
+  ]);
+});
+
+test("a tab that's still loading isn't compared with the others yet", async () => {
+  const browser = madeUpBrowser({
+    tasks: [],
+    tabs: [tab(7, "Trains"), tab(8, "", { isLoading: true })],
+  });
+  const saver = createTaskSaver(browser);
+
+  await saver.update();
+
+  expect(browser.compared).toEqual([["Trains"]]);
+});
+
 test("a title change is saved without comparing pages again, and the tab stays in its task", async () => {
   const trains = task([openPage(7, "Trains"), openPage(8, "Trains to Rome")]);
   const bees = { ...task([openPage(9, "Bees")]), id: "bees" };
