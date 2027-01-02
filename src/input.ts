@@ -7,6 +7,7 @@ export type GraphInput = {
   tabOf: (target: EventTarget | null) => NodeId | undefined;
   onPoint: (id: NodeId | undefined) => void;
   onSelect: (id: NodeId) => void;
+  onSelectNothing: () => void;
   onFocus: (id: NodeId | undefined) => void;
   onBlur: () => void;
   onArrow: (direction: Direction) => void;
@@ -33,9 +34,12 @@ export function listenForInput(
     input.onPoint(undefined);
   });
   canvas.addEventListener("click", (event) => {
+    const isSecondOfDoubleClick = event.detail > 1;
+    if (isSecondOfDoubleClick) return;
     const id =
       event.target === canvas ? nodeUnder(event) : input.tabOf(event.target);
-    if (id !== undefined) input.onSelect(id);
+    if (id === undefined) input.onSelectNothing();
+    else input.onSelect(id);
   });
   canvas.addEventListener("focusin", (event) => {
     input.onFocus(input.tabOf(event.target));
@@ -46,5 +50,14 @@ export function listenForInput(
     if (direction === undefined) return;
     event.preventDefault();
     input.onArrow(direction);
+  });
+}
+
+export function listenForEscape(
+  page: Pick<Window, "addEventListener">,
+  onEscape: () => void,
+): void {
+  page.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") onEscape();
   });
 }

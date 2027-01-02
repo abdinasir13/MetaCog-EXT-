@@ -5,6 +5,8 @@ import {
   linesToTabs,
   nodeAt,
   nodeRadius,
+  titleOffsetOf,
+  type PlacedNode,
   resizeLayout,
   updateLayout,
 } from "../../src/domain/layout.ts";
@@ -184,7 +186,7 @@ test("a task, a search, and a tab with the same number keep their own places", (
     { taskId: "task:1", x: 900, y: 450 },
   ] as const;
   const nodes: GraphNode[] = [
-    { taskId: "task:1", title: "Trip to Oslo" },
+    { taskId: "task:1", title: "Trip to Oslo", tabCount: 1 },
     { searchId: "search:1", title: "night trains" },
     { tabId: 1, title: "Night trains" },
   ];
@@ -201,7 +203,11 @@ test("a task, a search, and a tab with the same number keep their own places", (
 
 test("renaming a task changes no positions", () => {
   const screen = { width: 1366, height: 650 };
-  const task = { taskId: "task:1", title: "night trains" } as const;
+  const task = {
+    taskId: "task:1",
+    title: "night trains",
+    tabCount: 1,
+  } as const;
   const tab = { tabId: 1, title: "Night trains" };
   const before = layOut<GraphNode>([task, tab], [], screen);
 
@@ -222,7 +228,7 @@ test("a task doesn't take over the node of a tab with the same number", () => {
   const before = layOut(nodes(2), [], screen);
   const withTask: GraphNode[] = [
     { tabId: 0, title: "Page 0" },
-    { taskId: "task:1", title: "Trip to Oslo" },
+    { taskId: "task:1", title: "Trip to Oslo", tabCount: 1 },
   ];
 
   const after = updateLayout(before, withTask, screen);
@@ -235,7 +241,7 @@ test("a larger graph keeps tasks, searches, and tabs in the same part of it", ()
   const screen = { width: 1000, height: 500 };
   const larger = { width: 2000, height: 1000 };
   const mixed: GraphNode[] = [
-    { taskId: "task:1", title: "Trip to Oslo" },
+    { taskId: "task:1", title: "Trip to Oslo", tabCount: 1 },
     { searchId: "search:1", title: "night trains" },
     { tabId: 1, title: "Night trains" },
   ];
@@ -434,7 +440,11 @@ test("most tabs are closer to their own task than to any other", () => {
   const taskIds = ["task:a", "task:b", "task:c", "task:d", "task:e"] as const;
   const graph = [
     ...nodes(50).map((tab) => ({ ...tab, inTask: taskIds[tab.tabId % 5] })),
-    ...taskIds.map((taskId) => ({ taskId, title: "Trip to Oslo" })),
+    ...taskIds.map((taskId) => ({
+      taskId,
+      title: "Trip to Oslo",
+      tabCount: 1,
+    })),
   ];
 
   const layout = layOut(graph, [], { width: 1366, height: 650 });
@@ -451,8 +461,12 @@ test("most tabs are closer to their own task than to any other", () => {
 
 test("a tab that joins another task moves next to it", () => {
   const screen = { width: 1366, height: 650 };
-  const oslo = { taskId: "task:a", title: "Trip to Oslo" } as const;
-  const bike = { taskId: "task:b", title: "Bike repair" } as const;
+  const oslo = {
+    taskId: "task:a",
+    title: "Trip to Oslo",
+    tabCount: 1,
+  } as const;
+  const bike = { taskId: "task:b", title: "Bike repair", tabCount: 1 } as const;
   const stayed = [...tabsIn("task:a", [1, 2]), ...tabsIn("task:b", [3, 4])];
   const before = layOut(
     [...stayed, ...tabsIn("task:a", [5]), oslo, bike],
@@ -487,7 +501,7 @@ test("a new task is placed next to its tab, which stays where it is", () => {
   const graph = [
     { tabId: 1, title: "Night trains" },
     ...tabsIn("task:a", [2]),
-    { taskId: "task:a", title: "Bike repair" } as const,
+    { taskId: "task:a", title: "Bike repair", tabCount: 1 } as const,
   ];
 
   const [other, tab, task] = layOut(graph, before, screen).nodes;
@@ -506,6 +520,7 @@ test.each([1, 5, 27, 60])(
       ...Array.from({ length: taskCount }, (_, index) => ({
         taskId: taskId(index),
         title: "Trip to Oslo",
+        tabCount: 1,
       })),
     ];
 
@@ -529,8 +544,8 @@ test("a line joins each tab to its own task, and a tab in no task has none", () 
     { tabId: 1, title: "Night trains" },
     ...tabsIn("task:a", [2]),
     ...tabsIn("task:b", [3]),
-    { taskId: "task:a", title: "Trip to Oslo" } as const,
-    { taskId: "task:b", title: "Bike repair" } as const,
+    { taskId: "task:a", title: "Trip to Oslo", tabCount: 1 } as const,
+    { taskId: "task:b", title: "Bike repair", tabCount: 1 } as const,
   ];
   const layout = layOut(graph, [], { width: 1366, height: 650 });
 
@@ -543,7 +558,12 @@ test("a line joins each tab to its own task, and a tab in no task has none", () 
 
 test("a task's node is larger than a tab's, and is found up to its edge", () => {
   const place = { x: 100, y: 100, titleWidth: 50 };
-  const task = { taskId: "task:a", title: "Trip to Oslo", ...place } as const;
+  const task = {
+    taskId: "task:a",
+    title: "Trip to Oslo",
+    tabCount: 1,
+    ...place,
+  } as const;
   const tab = { tabId: 1, title: "Night trains", ...place };
   const layout = { radius: 10, titleOffset: 16, rowHeight: 20 };
   const edge = 100 - nodeRadius(task, layout.radius);
@@ -555,9 +575,55 @@ test("a task's node is larger than a tab's, and is found up to its edge", () => 
   );
 });
 
+test("a name starts at the edge of its node, and can be clicked up to its end", () => {
+  const place = { x: 100, y: 100, titleWidth: 50 };
+  const task: PlacedNode = {
+    taskId: "task:a",
+    title: "Trip to Oslo",
+    tabCount: 1,
+    ...place,
+  };
+  const tab: PlacedNode = { tabId: 1, title: "Night trains", ...place };
+
+  for (const node of [task, tab]) {
+    const layout = {
+      nodes: [node],
+      radius: 10,
+      titleOffset: 16,
+      rowHeight: 20,
+    };
+    const start = 100 + titleOffsetOf(node, layout);
+
+    expect(start).toBe(100 + nodeRadius(node, layout.radius) + 6);
+    expect(nodeAt(layout, { x: start + 49, y: 100 })).toBe(node);
+    expect(nodeAt(layout, { x: start + 51, y: 100 })).toBeUndefined();
+  }
+});
+
+test.each([1, 5, 27, 60, 150])(
+  "with %d tasks and nothing else, every task's name has room",
+  (taskCount) => {
+    const tasks = Array.from({ length: taskCount }, (_, index) => ({
+      taskId: `task:${String(index)}` as const,
+      title: "Trip to Oslo",
+      tabCount: 1,
+    }));
+
+    const layout = layOut(tasks, [], { width: 1366, height: 650 });
+
+    expect(
+      Math.min(...layout.nodes.map(({ titleWidth }) => titleWidth)),
+    ).toBeGreaterThan(40);
+  },
+);
+
 test("in a single column, the up arrow goes to the node just above", () => {
   const column = { width: 170, height: 600 };
-  const task = { taskId: "task:a", title: "Trip to Oslo" } as const;
+  const task = {
+    taskId: "task:a",
+    title: "Trip to Oslo",
+    tabCount: 1,
+  } as const;
   let layout = layOut([...tabsIn("task:a", [1]), task], [], column);
   for (const tabIds of [
     [1, 2],

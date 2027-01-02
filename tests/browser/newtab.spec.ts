@@ -1,4 +1,10 @@
-import { expect, openGroupedTabs, pageTitled, test } from "../extension.ts";
+import {
+  expect,
+  openGroupedTabs,
+  openTheTask,
+  pageTitled,
+  test,
+} from "../extension.ts";
 
 const taskButton = "button[aria-roledescription=task]";
 const tabButton = "button:not([aria-roledescription])";
@@ -29,6 +35,7 @@ test("MetaCog contacts no other site while tabs are opened, selected, and closed
   await openGroupedTabs(metacog, {
     thisWindow: ["Bike repair", "Night trains"],
   });
+  await openTheTask(metacog);
   await expect
     .poll(() =>
       metacog.evaluate(() =>
@@ -65,6 +72,7 @@ test("five tabs in two windows give exactly five titled nodes", async ({
     thisWindow: ["Bike repair", "Night trains"],
     otherWindow: ["Garden plans", "Paint colors", "Soup recipes"],
   });
+  await openTheTask(metacog);
   await metacog.evaluate(() => chrome.tabs.create({ active: false }));
 
   await expect
@@ -92,6 +100,7 @@ test("selecting a node goes to its tab in another window", async ({
     thisWindow: ["Bike repair"],
     otherWindow: ["Garden plans", "Paint colors"],
   });
+  await openTheTask(metacog);
   await expect
     .poll(() =>
       metacog.evaluate(() =>
@@ -127,6 +136,7 @@ test("selecting a node goes to its tab in another window", async ({
 test("pointing at a shortened title shows all of it", async ({ metacog }) => {
   const longTitle = "Every bus, tram, and ferry timetable ".repeat(3).trim();
   await openGroupedTabs(metacog, { thisWindow: [longTitle] });
+  await openTheTask(metacog);
   await expect
     .poll(() =>
       metacog.evaluate(() =>
@@ -154,6 +164,7 @@ test("focusing a shortened title with the keyboard shows all of it", async ({
 }) => {
   const longTitle = "Every bus, tram, and ferry timetable ".repeat(3).trim();
   await openGroupedTabs(metacog, { thisWindow: [longTitle] });
+  await openTheTask(metacog);
   await expect
     .poll(() =>
       metacog.evaluate(() =>
@@ -164,6 +175,7 @@ test("focusing a shortened title with the keyboard shows all of it", async ({
   await metacog.bringToFront();
 
   await metacog.keyboard.press("Tab");
+  await metacog.keyboard.press("ArrowRight");
 
   await expect
     .poll(() =>
@@ -178,6 +190,7 @@ test("moving from a node to empty space removes the glow and the hand cursor", a
   metacog,
 }) => {
   await openGroupedTabs(metacog, { thisWindow: ["Bike repair"] });
+  await openTheTask(metacog);
   await expect
     .poll(() =>
       metacog.evaluate(() =>
@@ -212,6 +225,7 @@ test("moving the pointer within a node doesn't redraw the graph", async ({
   metacog,
 }) => {
   await openGroupedTabs(metacog, { thisWindow: ["Bike repair"] });
+  await openTheTask(metacog);
   await expect
     .poll(() =>
       metacog.evaluate(() =>
@@ -261,6 +275,7 @@ test("moving the pointer within a node doesn't redraw the graph", async ({
 
 test("the pointer leaving the graph removes the glow", async ({ metacog }) => {
   await openGroupedTabs(metacog, { thisWindow: ["Bike repair"] });
+  await openTheTask(metacog);
   await expect
     .poll(() =>
       metacog.evaluate(() =>
@@ -300,6 +315,7 @@ test("making the window smaller keeps every node inside the graph", async ({
       "Soup recipes",
     ],
   });
+  await openTheTask(metacog);
   await expect
     .poll(() =>
       metacog.evaluate(() =>
@@ -340,6 +356,7 @@ test("a node with no room for its title is drawn without one", async ({
   metacog,
 }) => {
   await openGroupedTabs(metacog, { thisWindow: ["Bike repair"] });
+  await openTheTask(metacog);
   await expect
     .poll(() =>
       metacog.evaluate(() =>
@@ -405,13 +422,13 @@ test("opening and closing a tab redraws within 500 ms without a reload", async (
   await expect
     .poll(() =>
       metacog.evaluate(() =>
-        globalThis.latestDrawing?.titles.map(({ text }) => text).sort(),
+        globalThis.latestDrawing?.tabCounts.map(({ text }) => text),
       ),
     )
-    .toEqual(["Bike repair", "Night trains"]);
+    .toEqual(["2"]);
   const loadedAt = await metacog.evaluate(() => performance.timeOrigin);
 
-  const times = await metacog.evaluate(async (url) => {
+  const opened = await metacog.evaluate(async (url) => {
     const now = () => performance.timeOrigin + performance.now();
     const drawnAfter = async (startMs: number, isDrawn: () => boolean) => {
       while (!isDrawn()) await new Promise(requestAnimationFrame);
@@ -429,20 +446,35 @@ test("opening and closing a tab redraws within 500 ms without a reload", async (
 
     const openedAtMs = now();
     const opening = chrome.tabs.create({ url, active: false });
-    const nodeMs = await drawnAfter(openedAtMs, () => nodeCount() === 3);
+    const nodeMs = await drawnAfter(openedAtMs, () => nodeCount() === 1);
     const titleMs = await drawnAfter(await titleReported, isTitleDrawn);
 
-    const { id } = await opening;
-    if (id === undefined) throw new Error("The tab has no id");
-    const closedAtMs = now();
-    await chrome.tabs.remove(id);
-    const closeMs = await drawnAfter(closedAtMs, () => nodeCount() === 2);
-    return { nodeMs, titleMs, closeMs };
+    await opening;
+    return { nodeMs, titleMs };
   }, pageTitled("Added"));
 
-  expect(times.nodeMs).toBeLessThan(500);
-  expect(times.titleMs).toBeLessThan(500);
-  expect(times.closeMs).toBeLessThan(500);
+  await expect
+    .poll(() =>
+      metacog.evaluate(() =>
+        globalThis.latestDrawing?.tabCounts.map(({ text }) => text),
+      ),
+    )
+    .toEqual(["3"]);
+  await openTheTask(metacog);
+  const closeMs = await metacog.evaluate(async () => {
+    const [{ id }] = await chrome.tabs.query({ title: "Added" });
+    if (id === undefined) throw new Error("The tab has no id");
+    const closedAtMs = performance.timeOrigin + performance.now();
+    await chrome.tabs.remove(id);
+    while (globalThis.latestDrawing?.circles.length !== 2) {
+      await new Promise(requestAnimationFrame);
+    }
+    return globalThis.latestDrawing.drawnAtMs - closedAtMs;
+  });
+
+  expect(opened.nodeMs).toBeLessThan(500);
+  expect(opened.titleMs).toBeLessThan(500);
+  expect(closeMs).toBeLessThan(500);
   expect(
     await metacog.evaluate(() =>
       globalThis.latestDrawing?.titles.map(({ text }) => text).sort(),
@@ -458,6 +490,7 @@ test("the keyboard alone reaches every node and selects one in another window", 
     thisWindow: ["Bike repair", "Night trains"],
     otherWindow: ["Garden plans", "Paint colors", "Soup recipes"],
   });
+  await openTheTask(metacog);
   await expect
     .poll(() =>
       metacog.evaluate(() =>
@@ -555,6 +588,7 @@ test("each arrow key moves focus in its own direction", async ({ metacog }) => {
   await openGroupedTabs(metacog, {
     thisWindow: ["Bike repair", "Night trains", "Paint colors"],
   });
+  await openTheTask(metacog);
   await expect
     .poll(async () => (await drawnNodes()).map(({ node }) => node).sort())
     .toEqual([
@@ -577,6 +611,8 @@ test("each arrow key moves focus in its own direction", async ({ metacog }) => {
 
   await metacog.setViewportSize(oneRow);
   await metacog.reload();
+  await expect(metacog.locator(taskButton)).toHaveCount(1);
+  await openTheTask(metacog);
   await expect
     .poll(async () => (await drawnNodes()).map(({ y }) => y))
     .toEqual(Array(4).fill(oneRow.height / 2));
@@ -594,6 +630,7 @@ test("each arrow key moves focus in its own direction", async ({ metacog }) => {
 
 test("the ring disappears when focus leaves the graph", async ({ metacog }) => {
   await openGroupedTabs(metacog, { thisWindow: ["Bike repair"] });
+  await openTheTask(metacog);
   await expect
     .poll(() =>
       metacog.evaluate(() =>
@@ -615,6 +652,7 @@ test("the ring disappears when focus leaves the graph", async ({ metacog }) => {
     );
   await metacog.bringToFront();
   await metacog.keyboard.press("Tab");
+  await metacog.keyboard.press("ArrowRight");
   await expect.poll(circlesAroundNode).toEqual([{ filled: false }]);
 
   await metacog.keyboard.press("Tab");
@@ -626,6 +664,7 @@ test("the ring is hidden while the window isn't focused", async ({
   metacog,
 }) => {
   await openGroupedTabs(metacog, { thisWindow: ["Bike repair"] });
+  await openTheTask(metacog);
   await expect
     .poll(() =>
       metacog.evaluate(() =>
@@ -647,6 +686,7 @@ test("the ring is hidden while the window isn't focused", async ({
     );
   await metacog.bringToFront();
   await metacog.keyboard.press("Tab");
+  await metacog.keyboard.press("ArrowRight");
   await expect.poll(circlesAroundNode).toEqual([{ filled: false }]);
 
   await metacog.evaluate(() => {
@@ -665,6 +705,7 @@ test("the Tab key's stop follows the focused node", async ({ metacog }) => {
   await openGroupedTabs(metacog, {
     thisWindow: ["Bike repair", "Night trains"],
   });
+  await openTheTask(metacog);
   await expect
     .poll(() =>
       metacog.evaluate(() =>
@@ -693,6 +734,7 @@ test("the graph is one stop for the Tab key", async ({ metacog }) => {
   await openGroupedTabs(metacog, {
     thisWindow: ["Bike repair", "Night trains"],
   });
+  await openTheTask(metacog);
   await expect
     .poll(() =>
       metacog.evaluate(() =>
@@ -715,6 +757,7 @@ test("closing the focused node's tab moves focus to another node", async ({
 }) => {
   const opened = ["Bike repair", "Night trains", "Paint colors"];
   await openGroupedTabs(metacog, { thisWindow: opened });
+  await openTheTask(metacog);
   await expect
     .poll(() =>
       metacog.evaluate(() =>
@@ -724,7 +767,7 @@ test("closing the focused node's tab moves focus to another node", async ({
     .toEqual(opened);
   await metacog.bringToFront();
   await metacog.keyboard.press("Tab");
-  while (await metacog.locator(`${taskButton}:focus`).isVisible()) {
+  while ((await metacog.locator(`${taskButton}:focus`).count()) > 0) {
     await metacog.keyboard.press("ArrowRight");
   }
   const closed = await metacog.locator(`${tabButton}:focus`).textContent();
@@ -773,6 +816,7 @@ test("closing a tab leaves focus alone when no node has it", async ({
 }) => {
   const opened = ["Bike repair", "Night trains"];
   await openGroupedTabs(metacog, { thisWindow: opened });
+  await openTheTask(metacog);
   await expect
     .poll(() =>
       metacog.evaluate(() =>

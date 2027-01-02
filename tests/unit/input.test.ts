@@ -1,5 +1,9 @@
 import { expect, test } from "vitest";
-import { listenForInput, type GraphInput } from "../../src/input.ts";
+import {
+  listenForInput,
+  listenForEscape,
+  type GraphInput,
+} from "../../src/input.ts";
 
 test("pointing at a node reports its tab, and empty space reports none", () => {
   const canvas = new EventTarget();
@@ -39,10 +43,10 @@ test("clicking a node selects its tab, and empty space selects nothing", () => {
   listenForInput(canvas, input);
 
   canvas.dispatchEvent(inputEvent("click", { offsetX: 40, offsetY: 30 }));
-  expect(reports).toEqual([]);
+  expect(reports).toEqual([["select nothing"]]);
 
   canvas.dispatchEvent(inputEvent("click", { offsetX: 30, offsetY: 40 }));
-  expect(reports).toEqual([["select", 1]]);
+  expect(reports).toEqual([["select nothing"], ["select", 1]]);
 });
 
 test("activating a node's button selects its own tab, wherever the pointer is", () => {
@@ -107,6 +111,39 @@ test.each(["Tab", "Enter", " ", "a"])(
   },
 );
 
+test("the second click of a double-click is ignored, on a node and on empty space", () => {
+  const canvas = new EventTarget();
+  const { input, reports } = recordingInput({
+    node: { x: 30, y: 40, tabId: 1 },
+  });
+  listenForInput(canvas, input);
+
+  for (const detail of [1, 2]) {
+    canvas.dispatchEvent(
+      inputEvent("click", { offsetX: 30, offsetY: 40, detail }),
+    );
+    canvas.dispatchEvent(
+      inputEvent("click", { offsetX: 40, offsetY: 30, detail }),
+    );
+  }
+
+  expect(reports).toEqual([["select", 1], ["select nothing"]]);
+});
+
+test("Esc is heard anywhere on the page, and no other key counts as it", () => {
+  const page = new EventTarget();
+  let timesPressed = 0;
+  listenForEscape(page, () => (timesPressed += 1));
+
+  for (const key of ["Enter", "Tab", "ArrowLeft", "e"]) {
+    page.dispatchEvent(inputEvent("keydown", { key }));
+  }
+  expect(timesPressed).toBe(0);
+
+  page.dispatchEvent(inputEvent("keydown", { key: "Escape" }));
+  expect(timesPressed).toBe(1);
+});
+
 function recordingInput({
   node,
   button,
@@ -121,6 +158,7 @@ function recordingInput({
     tabOf: (target) => (target === button?.element ? button.tabId : undefined),
     onPoint: (tabId) => reports.push(["point", tabId]),
     onSelect: (tabId) => reports.push(["select", tabId]),
+    onSelectNothing: () => reports.push(["select nothing"]),
     onFocus: (tabId) => reports.push(["focus", tabId]),
     onBlur: () => reports.push(["blur"]),
     onArrow: (direction) => reports.push(["arrow", direction]),
@@ -135,6 +173,7 @@ function inputEvent(
     offsetY?: number;
     target?: EventTarget;
     key?: string;
+    detail?: number;
   },
 ): Event {
   const event = new Event(type, { cancelable: true });

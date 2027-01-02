@@ -1,9 +1,16 @@
-import { expect, openGroupedTabs, recordDrawing, test } from "../extension.ts";
+import {
+  expect,
+  openGroupedTabs,
+  openTheTask,
+  recordDrawing,
+  test,
+} from "../extension.ts";
 
 test("a graph drawn before the recorder is installed is still recorded", async ({
   metacog,
 }) => {
   await openGroupedTabs(metacog, { thisWindow: ["Bike repair"] });
+  await openTheTask(metacog);
   await expect
     .poll(() =>
       metacog.evaluate(() =>
@@ -31,6 +38,7 @@ test("a ring is recorded as a ring when a full title is drawn after it", async (
 }) => {
   const longTitle = "Every bus, tram, and ferry timetable ".repeat(3).trim();
   await openGroupedTabs(metacog, { thisWindow: ["Bike repair", longTitle] });
+  await openTheTask(metacog);
   await expect
     .poll(() =>
       metacog.evaluate(() =>

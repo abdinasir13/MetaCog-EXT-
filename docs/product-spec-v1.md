@@ -117,7 +117,7 @@ v1 tests the idea. A full Electron browser follows only if v1 meets every target
 - **E1:** With 5 tabs across 2 windows, the graph shows exactly 5 correctly titled nodes.
 - **E2:** Selecting a node activates that tab and focuses its window.
 - **E3:** Opening or closing a tab updates the graph within 500 ms, without a reload.
-- **E4:** With 300 tabs, the graph is usable within 1 second on the reference computer (median of 5 runs), recorded before merging. Usable means that all 300 nodes are drawn and have stopped moving, and clicking one opens the right tab. Timing starts when the new tab opens.
+- **E4:** With 300 tabs, the graph is usable within 1 second on the reference computer (median of 5 runs), recorded before merging. Usable means that every task is drawn with its number of tabs and has stopped moving, and opening a task and clicking one of its tabs goes to the right tab. Timing starts when the new tab opens.
 - **E5:** The extension makes zero network requests during the browser tests.
 - **E6:** Unit tests cover no tabs, one tab, and missing titles.
 - **E7:** It merges with all checks passing and no tests skipped or weakened.

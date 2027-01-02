@@ -7,6 +7,7 @@ export function addTasks(
 ): GraphNode[] {
   const shown = new Set(tabNodes.map((node) => nodeId(node)));
   const taskNodes = tasks
+    .filter(({ waitsFor }) => waitsFor !== "grouping")
     .map((task) => ({
       taskId: `task:${task.id}` as const,
       title: task.name,
@@ -23,6 +24,10 @@ export function addTasks(
       const inTask = taskOfTab.get(node.tabId);
       return inTask ? { ...node, inTask } : node;
     }),
-    ...taskNodes.map(({ taskId, title }) => ({ taskId, title })),
+    ...taskNodes.map(({ taskId, title, tabIds }) => ({
+      taskId,
+      title,
+      tabCount: tabIds.length,
+    })),
   ];
 }
