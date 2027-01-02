@@ -1,5 +1,10 @@
 import type { ListedTab, OpenTab } from "./graph.ts";
-import { addTab, type HowAlike, type TabToGroup } from "./grouping.ts";
+import {
+  addTab,
+  type HowAlike,
+  type TabToGroup,
+  type Task,
+} from "./grouping.ts";
 import { nameTask } from "./naming.ts";
 import type { TabArrival } from "./page-visit.ts";
 import {
@@ -79,21 +84,27 @@ export function groupTab(
   closeEnough: number,
 ): SavedTask[] {
   const listed = new Set(tabs.map(({ id }) => id));
+  const ownTask = tasks.find((task) => openTabIds(task).includes(tab.id));
   const openTasks = tasks
+    .filter(
+      (task) =>
+        task === ownTask || !ownTask?.namedBy || task.namedBy !== "user",
+    )
     .map((task) => ({
       task,
       tabIds: groupedTabIds(task).filter((tabId) => listed.has(tabId)),
     }))
     .filter(({ tabIds }) => tabIds.length > 0);
-  const linkedTo = openTasks.find(({ task }) =>
-    openTabIds(task).includes(tab.id),
-  );
+  const linkedTo = openTasks.find(({ task }) => task === ownTask);
+  const previousTab = tabWaitingForNext(tasks, tabs);
   const found = addTab(
     { ...toTabToGroup(tab), linkedFromTabId: linkedTo?.tabIds[0] },
-    tabWaitingForNext(tasks, tabs),
+    previousTab,
     openTasks,
     howAlike,
     closeEnough,
+    (task, otherTask) =>
+      !hasTypedName(task, tasks) || !hasTypedName(otherTask, tasks),
   ).find(({ tabIds }) => tabIds.includes(tab.id));
   if (!found) return [...tasks];
 
@@ -101,9 +112,11 @@ export function groupTab(
     openTabIds(task).some((tabId) => found.tabIds.includes(tabId)),
   );
   const matchedNothing = found.tabIds.length === 1 && !isSearch(tab);
+  const typedName = joining.find(({ namedBy }) => namedBy === "user")?.name;
   const joined: SavedTask = {
     id: joining[0].id,
-    name: nameTask(found, tabs, howAlike),
+    name: typedName ?? nameTask(found, tabs, howAlike),
+    ...(typedName !== undefined && { namedBy: "user" }),
     pages: joining
       .flatMap(({ pages }) => pages)
       .map((page) =>
@@ -113,7 +126,10 @@ export function groupTab(
   };
   return tasks.flatMap((task) => {
     if (task === joining[0]) return [joined];
-    return joining.includes(task) ? [] : [task];
+    if (joining.includes(task)) return [];
+    return [
+      isTaskOf(previousTab, task) ? { ...task, waitsFor: undefined } : task,
+    ];
   });
 }
 
@@ -136,6 +152,21 @@ function placeLinkedTab(
   return withoutTabs(tasks, [tab.id]).map((other) =>
     other.id === source.id ? joined : other,
   );
+}
+
+function hasTypedName(
+  { tabIds }: Task,
+  savedTasks: readonly SavedTask[],
+): boolean {
+  return savedTasks.some(
+    (task) =>
+      task.namedBy === "user" &&
+      openTabIds(task).some((tabId) => tabIds.includes(tabId)),
+  );
+}
+
+function isTaskOf(tab: TabToGroup | undefined, task: SavedTask): boolean {
+  return tab !== undefined && openTabIds(task).includes(tab.id);
 }
 
 function startTask(tab: OpenTab, id: string): SavedTask {

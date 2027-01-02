@@ -7,6 +7,7 @@ export type SavedPage = { title: string; address: string } & (
 export type SavedTask = {
   id: string;
   name: string;
+  namedBy?: "user";
   pages: readonly SavedPage[];
   waitsFor?: "grouping" | "next tab";
 };
@@ -125,6 +126,7 @@ function isSavedTask(value: unknown): value is SavedTask {
     isObject(value) &&
     typeof value.id === "string" &&
     typeof value.name === "string" &&
+    (value.namedBy === undefined || value.namedBy === "user") &&
     Array.isArray(value.pages) &&
     value.pages.length > 0 &&
     value.pages.every(isSavedPage) &&

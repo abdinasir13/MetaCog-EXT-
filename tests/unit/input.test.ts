@@ -1,5 +1,10 @@
 import { expect, test } from "vitest";
-import { listenForInput, type GraphInput } from "../../src/input.ts";
+import {
+  listenForInput,
+  listenForEscape,
+  listenForName,
+  type GraphInput,
+} from "../../src/input.ts";
 
 test("pointing at a node reports its tab, and empty space reports none", () => {
   const canvas = new EventTarget();
@@ -39,10 +44,10 @@ test("clicking a node selects its tab, and empty space selects nothing", () => {
   listenForInput(canvas, input);
 
   canvas.dispatchEvent(inputEvent("click", { offsetX: 40, offsetY: 30 }));
-  expect(reports).toEqual([]);
+  expect(reports).toEqual([["select nothing"]]);
 
   canvas.dispatchEvent(inputEvent("click", { offsetX: 30, offsetY: 40 }));
-  expect(reports).toEqual([["select", 1]]);
+  expect(reports).toEqual([["select nothing"], ["select", 1]]);
 });
 
 test("activating a node's button selects its own tab, wherever the pointer is", () => {
@@ -107,6 +112,112 @@ test.each(["Tab", "Enter", " ", "a"])(
   },
 );
 
+test("the second click of a double-click is ignored, on a node and on empty space", () => {
+  const canvas = new EventTarget();
+  const { input, reports } = recordingInput({
+    node: { x: 30, y: 40, tabId: 1 },
+  });
+  listenForInput(canvas, input);
+
+  for (const detail of [1, 2]) {
+    canvas.dispatchEvent(
+      inputEvent("click", { offsetX: 30, offsetY: 40, detail }),
+    );
+    canvas.dispatchEvent(
+      inputEvent("click", { offsetX: 40, offsetY: 30, detail }),
+    );
+  }
+
+  expect(reports).toEqual([["select", 1], ["select nothing"]]);
+});
+
+test("Esc is heard anywhere on the page, and no other key counts as it", () => {
+  const page = new EventTarget();
+  let timesPressed = 0;
+  listenForEscape(page, () => (timesPressed += 1));
+
+  for (const key of ["Enter", "Tab", "ArrowLeft", "e"]) {
+    page.dispatchEvent(inputEvent("keydown", { key }));
+  }
+  expect(timesPressed).toBe(0);
+
+  page.dispatchEvent(inputEvent("keydown", { key: "Escape" }));
+  expect(timesPressed).toBe(1);
+});
+
+test("pointing and clicking report where, and a node's button has no place", () => {
+  const canvas = new EventTarget();
+  const button = new EventTarget();
+  const places: unknown[] = [];
+  const { input } = recordingInput({
+    node: { x: 30, y: 40, tabId: 1 },
+    button: { element: button, tabId: 1 },
+  });
+  listenForInput(canvas, {
+    ...input,
+    onPoint: (_, at) => places.push(at),
+    onSelect: (_, at) => places.push(at),
+  });
+  const at = { offsetX: 30, offsetY: 40 };
+
+  canvas.dispatchEvent(inputEvent("pointermove", at));
+  canvas.dispatchEvent(inputEvent("click", at));
+  canvas.dispatchEvent(inputEvent("click", { ...at, target: button }));
+
+  expect(places).toEqual([{ x: 30, y: 40 }, { x: 30, y: 40 }, undefined]);
+});
+
+test("F2 renames the node whose button has focus, and does nothing elsewhere", () => {
+  const canvas = new EventTarget();
+  const button = new EventTarget();
+  const { input, reports } = recordingInput({
+    button: { element: button, tabId: 2 },
+  });
+  listenForInput(canvas, input);
+
+  canvas.dispatchEvent(inputEvent("keydown", { key: "F2" }));
+  expect(reports).toEqual([]);
+
+  canvas.dispatchEvent(inputEvent("keydown", { key: "F2", target: button }));
+  expect(reports).toEqual([["rename", 2]]);
+});
+
+test("Enter or leaving the name box saves the name, and Esc cancels", () => {
+  const { nameBox, reports } = recordingNameBox("Trip to Oslo");
+
+  nameBox.dispatchEvent(inputEvent("keydown", { key: "T" }));
+  expect(reports).toEqual([]);
+
+  nameBox.dispatchEvent(inputEvent("keydown", { key: "Enter" }));
+  nameBox.dispatchEvent(new Event("blur"));
+  nameBox.dispatchEvent(inputEvent("keydown", { key: "Escape" }));
+  expect(reports).toEqual([
+    ["save", "Trip to Oslo"],
+    ["save", "Trip to Oslo"],
+    ["cancel"],
+  ]);
+});
+
+test("Enter and Esc in the name box do nothing while characters are being chosen", () => {
+  const { nameBox, reports } = recordingNameBox("東京");
+
+  for (const key of ["Enter", "Escape"]) {
+    nameBox.dispatchEvent(inputEvent("keydown", { key, isComposing: true }));
+  }
+
+  expect(reports).toEqual([]);
+});
+
+function recordingNameBox(value: string) {
+  const reports: unknown[] = [];
+  const nameBox = Object.assign(new EventTarget(), { value });
+  listenForName(nameBox, {
+    onSave: (name) => reports.push(["save", name]),
+    onCancel: () => reports.push(["cancel"]),
+  });
+  return { nameBox, reports };
+}
+
 function recordingInput({
   node,
   button,
@@ -121,6 +232,8 @@ function recordingInput({
     tabOf: (target) => (target === button?.element ? button.tabId : undefined),
     onPoint: (tabId) => reports.push(["point", tabId]),
     onSelect: (tabId) => reports.push(["select", tabId]),
+    onRename: (tabId) => reports.push(["rename", tabId]),
+    onSelectNothing: () => reports.push(["select nothing"]),
     onFocus: (tabId) => reports.push(["focus", tabId]),
     onBlur: () => reports.push(["blur"]),
     onArrow: (direction) => reports.push(["arrow", direction]),
@@ -135,6 +248,8 @@ function inputEvent(
     offsetY?: number;
     target?: EventTarget;
     key?: string;
+    detail?: number;
+    isComposing?: boolean;
   },
 ): Event {
   const event = new Event(type, { cancelable: true });

@@ -7,6 +7,7 @@ import {
   onTabArrived,
   onTabGone,
   onTabsChanged,
+  onTaskChange,
 } from "./browser-tabs.ts";
 import { closeEnough, createOnDeviceModel } from "./on-device-model.ts";
 import { createTaskSaver } from "./task-saver.ts";
@@ -31,6 +32,7 @@ onExtensionStarted(() => void saver.update());
 onTabsChanged(() => void saver.update());
 onTabGone((tabId, gone) => void saver.removeTab(tabId, gone));
 onTabArrived((arrival) => void saver.addArrival(arrival));
+onTaskChange(saver.changeTask);
 onPagesToCompare(async (pages) => {
   const howAlike = await onDeviceModel.comparePages(pages);
   return pages.map((_, page) =>

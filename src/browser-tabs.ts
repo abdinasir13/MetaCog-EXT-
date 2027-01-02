@@ -2,6 +2,8 @@ import { toOpenTabs, type ListedTab } from "./domain/graph.ts";
 import type { PageToRead } from "./domain/page-text.ts";
 import { isTyped, type TabArrival } from "./domain/page-visit.ts";
 import type { GoneTab } from "./domain/saved-tasks.ts";
+import { isObject } from "./domain/session.ts";
+import { isTaskChange, type TaskChange } from "./domain/task-changes.ts";
 
 export const graphPage = chrome.runtime.getURL("newtab.html");
 
@@ -51,6 +53,22 @@ export function onExtensionStarted(listener: () => void): void {
 export async function selectTab(tabId: number): Promise<void> {
   const tab = await chrome.tabs.update(tabId, { active: true });
   if (tab) await chrome.windows.update(tab.windowId, { focused: true });
+}
+
+export async function sendTaskChange(taskChange: TaskChange): Promise<void> {
+  await chrome.runtime.sendMessage({ taskChange });
+}
+
+export function onTaskChange(
+  save: (change: TaskChange) => Promise<void>,
+): void {
+  chrome.runtime.onMessage.addListener((message: unknown, _sender, reply) => {
+    if (!isObject(message) || !isTaskChange(message.taskChange)) return false;
+    void save(message.taskChange).then(() => {
+      reply({ saved: true });
+    });
+    return true;
+  });
 }
 
 export function onPagesToCompare(

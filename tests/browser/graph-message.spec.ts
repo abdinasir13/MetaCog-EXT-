@@ -47,7 +47,9 @@ test.describe("with the model file missing", () => {
 
     await expect(message).toContainText("can't group new tabs");
     await expect(
-      metacog.locator("button", { hasText: "Night trains" }),
+      metacog.locator("button:not([aria-roledescription])", {
+        hasText: "Night trains",
+      }),
     ).toBeAttached();
   });
 });
