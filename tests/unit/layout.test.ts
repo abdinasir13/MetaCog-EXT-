@@ -8,6 +8,7 @@ import {
   nodeRadius,
   titleOffsetOf,
   type PlacedNode,
+  type Point,
   resizeLayout,
   updateLayout,
 } from "../../src/domain/layout.ts";
@@ -188,7 +189,11 @@ test("a task, a search, and a tab with the same number keep their own places", (
   ] as const;
   const nodes: GraphNode[] = [
     { taskId: "task:1", title: "Trip to Oslo", tabCount: 1 },
-    { searchId: "search:1", title: "night trains" },
+    {
+      searchId: "search:1",
+      title: "night trains",
+      address: "https://duckduckgo.com/?q=night+trains",
+    },
     { tabId: 1, title: "Night trains" },
   ];
 
@@ -200,6 +205,54 @@ test("a task, a search, and a tab with the same number keep their own places", (
     "Night trains",
   ]);
   expect(layout.nodes.map(({ x }) => Math.round(x))).toEqual([900, 600, 300]);
+});
+
+test("lines go from a task to its searches, and from a search to its pages, which are nearer to it than to other searches", () => {
+  const task = { taskId: "task:1", title: "Trip", tabCount: 8 } as const;
+  const searches = ["trains", "hotels"].map((text) => ({
+    searchId: `search:${text}` as const,
+    title: text,
+    address: `https://duckduckgo.com/?q=${text}`,
+    inTask: task.taskId,
+  }));
+  const pages = Array.from({ length: 8 }, (_, tabId) => ({
+    tabId,
+    title: `Page ${String(tabId)}`,
+    inTask: task.taskId,
+    inSearch: searches[tabId % 2].searchId,
+  }));
+  const layout = layOut<GraphNode>([...pages, ...searches, task], [], {
+    width: 1366,
+    height: 650,
+  });
+  const placeOf = (title: string) => {
+    const { x, y } = layout.nodes.find((node) => node.title === title) ?? {};
+    return { x: x ?? NaN, y: y ?? NaN };
+  };
+  const totalDistance = (from: Point[], to: Point) =>
+    from.reduce((sum, { x, y }) => sum + Math.hypot(x - to.x, y - to.y), 0);
+
+  expect(linesToTabs(layout)).toMatchObject([
+    ...pages.map(({ title }, tabId) => ({
+      from: placeOf(searches[tabId % 2].title),
+      to: placeOf(title),
+    })),
+    ...searches.map(({ title }) => ({
+      from: placeOf("Trip"),
+      to: placeOf(title),
+    })),
+  ]);
+  for (const [own, other] of [
+    [searches[0], searches[1]],
+    [searches[1], searches[0]],
+  ]) {
+    const ownPages = pages
+      .filter(({ inSearch }) => inSearch === own.searchId)
+      .map(({ title }) => placeOf(title));
+    expect(totalDistance(ownPages, placeOf(own.title))).toBeLessThan(
+      totalDistance(ownPages, placeOf(other.title)),
+    );
+  }
 });
 
 test("a task's name is beside its circle, not on it", () => {
@@ -256,7 +309,11 @@ test("a larger graph keeps tasks, searches, and tabs in the same part of it", ()
   const larger = { width: 2000, height: 1000 };
   const mixed: GraphNode[] = [
     { taskId: "task:1", title: "Trip to Oslo", tabCount: 1 },
-    { searchId: "search:1", title: "night trains" },
+    {
+      searchId: "search:1",
+      title: "night trains",
+      address: "https://duckduckgo.com/?q=night+trains",
+    },
     { tabId: 1, title: "Night trains" },
   ];
   const before = layOut(mixed, [], screen);

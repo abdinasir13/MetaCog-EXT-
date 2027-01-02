@@ -258,6 +258,58 @@ test("a tab that goes to another page stays in its task, and the new page is sav
   ]);
 });
 
+const trainSearch = "https://duckduckgo.com/?q=night+trains";
+const hotelSearch = "https://duckduckgo.com/?q=hotels";
+
+test.each([
+  ["a link on its results page", trainSearch, undefined, "a:", trainSearch],
+  ["another link after that", "a:", trainSearch, "b:", trainSearch],
+  ["the results page again", "a:", trainSearch, trainSearch, undefined],
+  ["another search", trainSearch, undefined, hotelSearch, undefined],
+  ["a link on any other page", "a:", undefined, "b:", undefined],
+])(
+  "after %s, a tab that went from %s (from %s) to %s is from the search %s",
+  (_, before, fromSearch, address, expected) => {
+    const page = { state: "open", tabId: 7, title: "Trains" } as const;
+    const saved = { ...page, address: before, fromSearch };
+    const task = { id: "holiday", name: "Holiday", pages: [saved] };
+
+    const [{ pages }] = matchTabs([task], [{ id: 7, title: "Next", address }]);
+
+    expect(pages).toEqual([
+      { ...page, title: "Next", address, fromSearch: expected },
+    ]);
+  },
+);
+
+test("a page still belongs to its search after its window closes, the browser restarts, and it's reopened", () => {
+  const page = { title: "Trains", address: "a:", fromSearch: trainSearch };
+  const task: SavedTask = {
+    id: "holiday",
+    name: "Holiday",
+    pages: [{ state: "open", tabId: 7, ...page }],
+  };
+
+  const kept = removeTabs([task], new Map([[7, { how: "window closed" }]]));
+  const restarted = fromSaved(toSaved([task], "first run"), "second run");
+
+  for (const tasks of [kept, restarted]) {
+    expect(tasks).toMatchObject([{ pages: [{ state: "kept", ...page }] }]);
+    expect(
+      matchTabs(tasks, [{ id: 9, title: "Trains", address: "a:" }]),
+    ).toMatchObject([{ pages: [{ state: "open", tabId: 9, ...page }] }]);
+  }
+});
+
+test("a saved page whose search isn't text is damaged, so its task isn't read", () => {
+  const page = { state: "kept", title: "Trains", address: "a:", fromSearch: 7 };
+  const tasks = [{ id: "holiday", name: "Holiday", pages: [page] }];
+
+  expect(fromSaved({ version: 1, browserRunId: "run", tasks }, "run")).toEqual(
+    [],
+  );
+});
+
 test("a tab with an address no task has joins no task", () => {
   const trains = task({ pages: [keptPage("https://rail.example/")] });
 

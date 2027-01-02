@@ -86,6 +86,63 @@ test("changes are made in order, so a tab can move to a task that was just joine
   ]);
 });
 
+const results = "https://duckduckgo.com/?q=night+trains";
+const reopened = {
+  how: "search reopened",
+  tabId: 7,
+  taskId: "holiday",
+  address: results,
+} as const;
+
+test("a reopened search joins its task, even if its tab had already started another", () => {
+  const page = {
+    state: "open",
+    tabId: 7,
+    title: "",
+    address: results,
+  } as const;
+  const started: SavedTask = {
+    ...task("started"),
+    pages: [page],
+    waitsFor: "grouping",
+  };
+  const holiday = task("holiday");
+  const expected = [{ ...holiday, pages: [...holiday.pages, page] }];
+
+  expect(changeTasks([holiday], [reopened])).toEqual(expected);
+  expect(changeTasks([holiday, started], [reopened])).toEqual(expected);
+  expect(changeTasks([holiday], [reopened, reopened])).toEqual(expected);
+});
+
+test("a reopened search leaves a parked task's kept results page in that task", () => {
+  const page = { title: "Results", address: results };
+  const parked: SavedTask = {
+    ...task("parked"),
+    pages: [{ state: "kept", ...page }],
+  };
+  const woken: SavedTask = {
+    ...parked,
+    pages: [{ state: "open", tabId: 7, ...page }],
+  };
+
+  expect(changeTasks([task("holiday"), woken], [reopened])[1]).toEqual(parked);
+});
+
+test("a search reopened from a task that's gone changes nothing", () => {
+  const tasks = [task("repairs")];
+
+  expect(changeTasks(tasks, [reopened])).toEqual(tasks);
+});
+
+test.each([
+  [reopened, true],
+  [{ ...reopened, tabId: "7" }, false],
+  [{ ...reopened, taskId: undefined }, false],
+  [{ ...reopened, address: undefined }, false],
+])("the message %j reopens a search: %s", (message, isChange) => {
+  expect(isTaskChange(message)).toBe(isChange);
+});
+
 function task(id: string): SavedTask {
   const page = { title: "Trains", address: "https://rail.example/" };
   return { id, name: id, pages: [{ state: "kept", ...page }] };

@@ -1,8 +1,12 @@
 import { nameTask } from "./naming.ts";
-import { openTabIds, type SavedPage, type SavedTask } from "./saved-tasks.ts";
+import {
+  openTabIds,
+  type OpenPage,
+  type SavedPage,
+  type SavedTask,
+} from "./saved-tasks.ts";
 
 export type MoveTarget = { newTaskId: string } | { taskOfTab: number };
-type OpenPage = Extract<SavedPage, { state: "open" }>;
 
 export function moveTab(
   tasks: readonly SavedTask[],
@@ -103,7 +107,9 @@ function settle(tabId: number, tasks: readonly SavedTask[]): SavedTask[] {
   return tasks.map((task) => ({
     ...task,
     pages: task.pages.map((page) =>
-      isTab(page, tabId) ? { ...page, waitsFor: undefined } : page,
+      isTab(page, tabId)
+        ? { ...page, waitsFor: undefined, fromSearch: undefined }
+        : page,
     ),
   }));
 }
@@ -128,6 +134,6 @@ function taskOfTab(
   return tasks.find((task) => openTabIds(task).includes(tabId));
 }
 
-function isTab(page: SavedPage, tabId: number): page is OpenPage {
+export function isTab(page: SavedPage, tabId: number): page is OpenPage {
   return page.state === "open" && page.tabId === tabId;
 }

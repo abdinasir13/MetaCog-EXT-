@@ -8,6 +8,8 @@ import {
 } from "../../src/domain/graph.ts";
 import { stopSimplifyingAfterFiveSeconds } from "../time-limit.ts";
 
+const results = "https://duckduckgo.com/?q=night+trains";
+
 test("no tabs give an empty graph", () => {
   const graphPage = "chrome-extension://metacog/newtab.html";
 
@@ -136,7 +138,11 @@ test.each([
     id: "task:7",
   },
   {
-    node: { searchId: "search:7", title: "night trains" } as const,
+    node: {
+      searchId: "search:7",
+      title: "night trains",
+      address: results,
+    } as const,
     id: "search:7",
   },
   { node: { tabId: 7, title: "Night trains" }, id: 7 },
@@ -151,9 +157,15 @@ test("selecting a tab's node goes to that tab", () => {
   expect(tabToSelect({ tabId: 7, title: "Night trains" })).toBe(7);
 });
 
+test("selecting a search goes to the tab that shows its results page", () => {
+  const search = { title: "night trains", address: results, openTabId: 7 };
+
+  expect(tabToSelect({ searchId: "search:7", ...search })).toBe(7);
+});
+
 test.each([
   { taskId: "task:7", title: "Trip to Oslo", tabCount: 1 },
-  { searchId: "search:7", title: "night trains" },
+  { searchId: "search:7", title: "night trains", address: results },
 ] as const)("selecting $title, which isn't a tab, goes to no tab", (node) => {
   expect(tabToSelect(node)).toBeUndefined();
 });

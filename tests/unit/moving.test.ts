@@ -175,6 +175,32 @@ test.each([
   ]);
 });
 
+test("a moved page leaves its search behind, and joining tasks doesn't change which search a page is from", () => {
+  const fromSearch = "https://duckduckgo.com/?q=night+trains";
+  const open = (tabId: number, title: string) =>
+    ({
+      state: "open",
+      tabId,
+      title,
+      address: `https://${title}.example/`,
+      fromSearch,
+    }) as const;
+  const tasks = [
+    { id: "trip", name: "Trip", pages: [open(1, "trains"), open(2, "hotels")] },
+    { id: "bees", name: "Bees", pages: [open(3, "honey")] },
+  ];
+  const searches = (changed: readonly SavedTask[]) =>
+    changed.map(({ pages }) => pages.map((page) => page.fromSearch));
+
+  expect(searches(moveTab(tasks, 1, { taskOfTab: 3 }))).toEqual([
+    [fromSearch],
+    [fromSearch, undefined],
+  ]);
+  expect(searches(joinTasks(tasks, 1, 3))).toEqual([
+    [fromSearch, fromSearch, fromSearch],
+  ]);
+});
+
 function task(
   id: string,
   pages: SavedPage[],

@@ -1,11 +1,17 @@
 import { joinTasks, moveTab, type MoveTarget } from "./moving.ts";
-import type { SavedTask } from "./saved-tasks.ts";
+import {
+  openTabIds,
+  removeTabs,
+  toOpen,
+  type SavedTask,
+} from "./saved-tasks.ts";
 import { isObject } from "./session.ts";
 
 export type TaskChange =
   | { how: "renamed"; taskId: string; name: string }
   | { how: "moved"; tabId: number; to: MoveTarget }
-  | { how: "joined"; tabId: number; otherTabId: number };
+  | { how: "joined"; tabId: number; otherTabId: number }
+  | { how: "search reopened"; tabId: number; taskId: string; address: string };
 
 export function changeTasks(
   tasks: readonly SavedTask[],
@@ -24,6 +30,12 @@ export function isTaskChange(value: unknown): value is TaskChange {
     case "joined":
       return (
         Number.isInteger(value.tabId) && Number.isInteger(value.otherTabId)
+      );
+    case "search reopened":
+      return (
+        Number.isInteger(value.tabId) &&
+        typeof value.taskId === "string" &&
+        typeof value.address === "string"
       );
     default:
       return false;
@@ -48,7 +60,24 @@ function changeTask(
       return moveTab(tasks, change.tabId, change.to);
     case "joined":
       return joinTasks(tasks, change.tabId, change.otherTabId);
+    case "search reopened":
+      return reopenSearch(tasks, change);
   }
+}
+
+function reopenSearch(
+  tasks: readonly SavedTask[],
+  { tabId, taskId, address }: Extract<TaskChange, { how: "search reopened" }>,
+): SavedTask[] {
+  const task = tasks.find(({ id }) => id === taskId);
+  if (!task || openTabIds(task).includes(tabId)) return [...tasks];
+  const page = toOpen({ id: tabId, title: "", address });
+  const matched = tasks.find((other) => openTabIds(other).includes(tabId));
+  const wasKept = matched !== undefined && matched.waitsFor !== "grouping";
+  const how = wasKept ? "window closed" : "closed";
+  return removeTabs(tasks, new Map([[tabId, { how }]])).map((other) =>
+    other.id === taskId ? { ...other, pages: [...other.pages, page] } : other,
+  );
 }
 
 function renameTask(

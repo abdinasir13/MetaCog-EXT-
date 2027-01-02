@@ -5,9 +5,15 @@ export type TaskNode = {
   title: string;
   tabCount: number;
 };
-export type SearchNode = { searchId: `search:${string}`; title: string };
 export type InTask = { inTask?: TaskNode["taskId"] };
-export type TabNode = { tabId: number; title: string } & InTask;
+export type SearchNode = {
+  searchId: `search:${string}`;
+  title: string;
+  address: string;
+  openTabId?: number;
+} & InTask;
+export type InSearch = { inSearch?: SearchNode["searchId"] };
+export type TabNode = { tabId: number; title: string } & InTask & InSearch;
 export type GraphNode = TaskNode | SearchNode | TabNode;
 export type NodeId =
   TaskNode["taskId"] | SearchNode["searchId"] | TabNode["tabId"];
@@ -48,9 +54,15 @@ export function taskOf(
   return node.inTask;
 }
 
+export function parentOf(
+  node: WithId<NodeId> & InTask & InSearch,
+): SearchNode["searchId"] | TaskNode["taskId"] | undefined {
+  return node.inSearch ?? node.inTask;
+}
+
 export function tabToSelect(node: GraphNode): number | undefined {
-  if ("taskId" in node || "searchId" in node) return undefined;
-  return node.tabId;
+  if ("taskId" in node) return undefined;
+  return "searchId" in node ? node.openTabId : node.tabId;
 }
 
 type BrowserTab = {

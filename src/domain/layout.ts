@@ -1,8 +1,10 @@
 import { forceCollide, forceSimulation, forceX, forceY } from "d3-force";
 import {
   nodeId,
+  parentOf,
   taskOf,
   type GraphNode,
+  type InSearch,
   type InTask,
   type NodeId,
   type WithId,
@@ -19,7 +21,7 @@ export type Layout<Node = GraphNode> = {
   rowHeight: number;
 };
 
-type JoinedNode = WithId<NodeId> & InTask;
+type JoinedNode = WithId<NodeId> & InTask & InSearch;
 
 type Circle = Point & { radius: number };
 
@@ -142,8 +144,8 @@ export function isOnTitle(
 export function linesToTabs({ nodes }: Layout): { from: Point; to: Point }[] {
   const byId = new Map(nodes.map((node) => [nodeId(node), node]));
   return nodes.flatMap((to) => {
-    const inTask = taskOf(to);
-    const from = inTask && byId.get(inTask);
+    const parent = parentOf(to);
+    const from = parent && byId.get(parent);
     return from ? [{ from, to }] : [];
   });
 }
@@ -297,18 +299,32 @@ function findPlaces(
       findPlace(middleOf(tabPlaces) ?? (isFirstTask ? center : undefined)),
     );
   }
-  const tabsOfSmallestTaskFirst = unplaced
+  const searchOrder = new Map(
+    nodes.filter(isSearchNode).map((node, index) => [nodeId(node), index]),
+  );
+  const orderInTask = (node: JoinedNode) =>
+    searchOrder.get(node.inSearch ?? nodeId(node)) ?? -1;
+  const inPlacingOrder = unplaced
     .filter((node) => taskOf(node))
-    .sort((a, b) => tabsIn(taskOf(a)).length - tabsIn(taskOf(b)).length);
-  for (const tab of tabsOfSmallestTaskFirst) {
-    const inTask = taskOf(tab);
-    take(tab, findPlace(inTask && places.get(inTask)));
+    .sort(
+      (a, b) =>
+        tabsIn(taskOf(a)).length - tabsIn(taskOf(b)).length ||
+        orderInTask(a) - orderInTask(b) ||
+        Number(isSearchNode(b)) - Number(isSearchNode(a)),
+    );
+  for (const tab of inPlacingOrder) {
+    const parent = parentOf(tab);
+    take(tab, findPlace(parent && places.get(parent)));
   }
   return nodes.map((node) => places.get(nodeId(node)) ?? candidates[0]);
 }
 
 function isTask(node: JoinedNode): boolean {
   return "taskId" in node;
+}
+
+function isSearchNode(node: JoinedNode): boolean {
+  return "searchId" in node;
 }
 
 function spacesNeeded(nodes: readonly JoinedNode[]): number {

@@ -1,8 +1,17 @@
 import { expect, test } from "vitest";
-import { isTyped } from "../../src/domain/page-visit.ts";
+import { isBackOrForward, isTyped } from "../../src/domain/page-visit.ts";
 
 const page = "https://rail.example/";
 const search = "https://duckduckgo.com/?q=trains";
+
+test.each([
+  [["forward_back"], true],
+  [["from_address_bar", "forward_back"], true],
+  [["client_redirect"], false],
+  [[], false],
+])("a visit with the details %j goes back or forward: %s", (details, goes) => {
+  expect(isBackOrForward({ details })).toBe(goes);
+});
 
 test.each([
   ["typing an address", "typed", [], page, true],

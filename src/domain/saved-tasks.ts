@@ -1,9 +1,15 @@
 import type { OpenTab } from "./graph.ts";
+import { searchText } from "./search.ts";
 import { isObject } from "./session.ts";
 
-export type SavedPage = { title: string; address: string } & (
+export type SavedPage = {
+  title: string;
+  address: string;
+  fromSearch?: string;
+} & (
   { state: "open"; tabId: number; waitsFor?: "grouping" } | { state: "kept" }
 );
+export type OpenPage = Extract<SavedPage, { state: "open" }>;
 export type SavedTask = {
   id: string;
   name: string;
@@ -52,7 +58,7 @@ export function matchTabs(
     ...task,
     pages: task.pages.map((page) => {
       const tab = tabOfPage.get(page);
-      return tab ? { ...page, ...toOpen(tab) } : page;
+      return tab ? showTab(page, tab) : page;
     }),
   }));
 }
@@ -101,16 +107,26 @@ function hasSameAddress(page: SavedPage, tab: OpenTab): boolean {
   return page.state === "kept" && page.address === tab.address;
 }
 
-export function toOpen({
-  id,
-  title,
-  address,
-}: OpenTab): Extract<SavedPage, { state: "open" }> {
+export function toOpen({ id, title, address }: OpenTab): OpenPage {
   return { state: "open", tabId: id, title, address };
 }
 
-function toKept({ title, address }: SavedPage): SavedPage {
-  return { state: "kept", title, address };
+export function showTab(page: SavedPage, tab: OpenTab): SavedPage {
+  const leavesSearch = isSearch(page) && page.address !== tab.address;
+  const cameFrom = leavesSearch ? page.address : page.fromSearch;
+  return {
+    ...page,
+    ...toOpen(tab),
+    fromSearch: isSearch(tab) ? undefined : cameFrom,
+  };
+}
+
+export function isSearch({ address }: Pick<OpenTab, "address">): boolean {
+  return searchText(address) !== undefined;
+}
+
+function toKept({ title, address, fromSearch }: SavedPage): SavedPage {
+  return { state: "kept", title, address, fromSearch };
 }
 
 export function openTabIds({ pages }: SavedTask): number[] {
@@ -145,6 +161,7 @@ function isSavedPage(value: unknown): value is SavedPage {
     isObject(value) &&
     typeof value.title === "string" &&
     typeof value.address === "string" &&
+    (value.fromSearch === undefined || typeof value.fromSearch === "string") &&
     (value.state === "kept" ||
       (value.state === "open" &&
         Number.isInteger(value.tabId) &&
