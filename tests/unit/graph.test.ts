@@ -68,7 +68,12 @@ test("a loaded tab keeps its title and address", () => {
   const tabs = [{ id: 7, title: "Night trains", url: "https://a.test/" }];
 
   expect(toOpenTabs(tabs)).toEqual([
-    { id: 7, title: "Night trains", address: "https://a.test/" },
+    {
+      id: 7,
+      title: "Night trains",
+      address: "https://a.test/",
+      isLoading: false,
+    },
   ]);
 });
 
@@ -78,7 +83,7 @@ test("a tab going to another page keeps the address it still shows", () => {
   ];
 
   expect(toOpenTabs(tabs)).toEqual([
-    { id: 7, title: "", address: "https://a.test/" },
+    { id: 7, title: "", address: "https://a.test/", isLoading: false },
   ]);
 });
 
@@ -88,13 +93,15 @@ test.each([{ url: "" }, {}])(
     const tabs = [{ id: 7, ...shown, pendingUrl: "https://b.test/" }];
 
     expect(toOpenTabs(tabs)).toEqual([
-      { id: 7, title: "", address: "https://b.test/" },
+      { id: 7, title: "", address: "https://b.test/", isLoading: false },
     ]);
   },
 );
 
 test("a tab with no title or address is still an open tab", () => {
-  expect(toOpenTabs([{ id: 7 }])).toEqual([{ id: 7, title: "", address: "" }]);
+  expect(toOpenTabs([{ id: 7 }])).toEqual([
+    { id: 7, title: "", address: "", isLoading: false },
+  ]);
 });
 
 test("a tab without an ID is left out, because nothing could select it", () => {
@@ -104,8 +111,23 @@ test("a tab without an ID is left out, because nothing could select it", () => {
   ];
 
   expect(toOpenTabs(tabs)).toEqual([
-    { id: 0, title: "Night trains", address: "https://b.test/" },
+    {
+      id: 0,
+      title: "Night trains",
+      address: "https://b.test/",
+      isLoading: false,
+    },
   ]);
+});
+
+test.each([
+  { status: "loading", isLoading: true },
+  { status: "complete", isLoading: false },
+  { status: "unloaded", isLoading: false },
+])("a tab that Chrome calls $status is loading: $isLoading", (tab) => {
+  const [{ isLoading }] = toOpenTabs([{ id: 7, status: tab.status }]);
+
+  expect(isLoading).toBe(tab.isLoading);
 });
 
 test.each([

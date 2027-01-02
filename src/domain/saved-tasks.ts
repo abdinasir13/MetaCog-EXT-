@@ -8,6 +8,7 @@ export type SavedTask = {
   id: string;
   name: string;
   pages: readonly SavedPage[];
+  waitsFor?: "grouping" | "next tab";
 };
 export type GoneTab =
   { how: "closed" | "window closed" } | { how: "replaced"; newTabId: number };
@@ -58,10 +59,17 @@ export function removeTabs(
   tasks: readonly SavedTask[],
   goneTabs: ReadonlyMap<number, GoneTab>,
 ): SavedTask[] {
+  const replacements = new Set(
+    tasks.flatMap(openTabIds).flatMap((tabId) => {
+      const gone = goneTabs.get(tabId);
+      return gone?.how === "replaced" ? [gone.newTabId] : [];
+    }),
+  );
   return tasks
     .map((task) => ({
       ...task,
       pages: task.pages.flatMap((page) => {
+        if (page.state === "open" && replacements.has(page.tabId)) return [];
         const gone =
           page.state === "open" ? goneTabs.get(page.tabId) : undefined;
         switch (gone?.how) {
@@ -99,10 +107,12 @@ function toKept({ title, address }: SavedPage): SavedPage {
   return { state: "kept", title, address };
 }
 
+export function openTabIds({ pages }: SavedTask): number[] {
+  return pages.flatMap((page) => (page.state === "open" ? [page.tabId] : []));
+}
+
 function sharesTab(tasks: readonly SavedTask[]): boolean {
-  const tabIds = tasks.flatMap(({ pages }) =>
-    pages.flatMap((page) => (page.state === "open" ? [page.tabId] : [])),
-  );
+  const tabIds = tasks.flatMap(openTabIds);
   return new Set(tabIds).size < tabIds.length;
 }
 
@@ -113,7 +123,10 @@ function isSavedTask(value: unknown): value is SavedTask {
     typeof value.name === "string" &&
     Array.isArray(value.pages) &&
     value.pages.length > 0 &&
-    value.pages.every(isSavedPage)
+    value.pages.every(isSavedPage) &&
+    (value.waitsFor === undefined ||
+      value.waitsFor === "grouping" ||
+      value.waitsFor === "next tab")
   );
 }
 

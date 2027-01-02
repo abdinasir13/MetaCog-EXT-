@@ -11,18 +11,30 @@ export function groupTabs(
   howAlike: HowAlike,
   closeEnough: number,
 ): Task[] {
-  return tabs.reduce<Task[]>((tasks, tab, index) => {
-    const task = taskForTab(tab, tasks, howAlike, closeEnough);
-    const changed = { tabIds: [...(task?.tabIds ?? []), tab.id] };
-    const grouped = task
-      ? tasks.with(tasks.indexOf(task), changed)
-      : [...tasks, changed];
-    const unmatched = taskOfUnmatchedTab(tabs[index - 1], grouped);
-    const { joined, remaining } = unmatched
-      ? joinTasks(changed, unmatched, grouped)
-      : { joined: changed, remaining: grouped };
-    return joinSimilarTasks(joined, remaining, howAlike, closeEnough);
-  }, []);
+  return tabs.reduce<Task[]>(
+    (tasks, tab, index) =>
+      addTab(tab, tabs[index - 1], tasks, howAlike, closeEnough),
+    [],
+  );
+}
+
+export function addTab(
+  tab: TabToGroup,
+  previousTab: TabToGroup | undefined,
+  tasks: readonly Task[],
+  howAlike: HowAlike,
+  closeEnough: number,
+): Task[] {
+  const task = taskForTab(tab, tasks, howAlike, closeEnough);
+  const changed = { tabIds: [...(task?.tabIds ?? []), tab.id] };
+  const grouped = task
+    ? tasks.with(tasks.indexOf(task), changed)
+    : [...tasks, changed];
+  const unmatched = taskOfUnmatchedTab(previousTab, grouped);
+  const { joined, remaining } = unmatched
+    ? joinTasks(changed, unmatched, grouped)
+    : { joined: changed, remaining: grouped };
+  return joinSimilarTasks(joined, remaining, howAlike, closeEnough);
 }
 
 export function taskForTab<T extends Task>(

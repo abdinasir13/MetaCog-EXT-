@@ -96,6 +96,7 @@ test.each([
   ["has no pages", task({ pages: [] })],
   ["has a page without a title", withPage({ title: undefined })],
   ["has a page without an address", withPage({ address: 7 })],
+  ["waits for something unknown", { ...task({}), waitsFor: "lunch" }],
   ["has a page in an unknown state", withPage({ state: "lost" })],
   ["has an open page without a tab", withPage({ state: "open" })],
   [
@@ -382,6 +383,26 @@ test("a tab that Chrome gives a new id while it's open stays in its task", () =>
         keptPage("https://hotel.example/"),
       ],
     },
+  ]);
+});
+
+test("a tab's new id that was seen before Chrome reported the change ends up only in its old task", () => {
+  const trains = task({
+    id: "trains",
+    pages: [openPage(7, "https://rail.example/", "Trains")],
+  });
+  const started = task({
+    id: "started",
+    pages: [openPage(9, "https://rail.example/", "Trains")],
+  });
+
+  const tasks = removeTabs(
+    [trains, started],
+    new Map([[7, { how: "replaced", newTabId: 9 }]]),
+  );
+
+  expect(tasks).toEqual([
+    { ...trains, pages: [openPage(9, "https://rail.example/", "Trains")] },
   ]);
 });
 

@@ -7,19 +7,22 @@ import {
   onTabGone,
   onTabsChanged,
 } from "./browser-tabs.ts";
-import { tabsOnGraph } from "./domain/graph.ts";
-import { createOnDeviceModel } from "./on-device-model.ts";
+import { closeEnough, createOnDeviceModel } from "./on-device-model.ts";
 import { createTaskSaver } from "./task-saver.ts";
-
-const saver = createTaskSaver({
-  loadTasks,
-  saveTasks,
-  listTabs: async () => tabsOnGraph(await listOpenTabs(), graphPage),
-});
 
 const onDeviceModel = createOnDeviceModel(async (address) => {
   const file = await fetch(address);
   return new Uint8Array(await file.arrayBuffer());
+});
+
+const saver = createTaskSaver({
+  loadTasks,
+  saveTasks,
+  listTabs: listOpenTabs,
+  graphPage,
+  newTaskId: () => crypto.randomUUID(),
+  comparePages: onDeviceModel.comparePages,
+  closeEnough,
 });
 
 onExtensionStarted(() => void saver.update());

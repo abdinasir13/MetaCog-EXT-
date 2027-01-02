@@ -1,4 +1,5 @@
 import { mkdtemp, rm } from "node:fs/promises";
+import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import {
@@ -27,10 +28,11 @@ declare global {
 
 type Profile = {
   launchBrowser: (...flags: string[]) => Promise<BrowserContext>;
+  launchBrowserWithoutMetacog: () => Promise<BrowserContext>;
   outsideRequests: string[];
 };
 
-const extensionPath = resolve("dist");
+export const extensionPath = resolve("dist");
 const ownAddress = /^(chrome:\/\/newtab\/|chrome-extension:\/\/)/;
 
 export { expect };
@@ -46,25 +48,29 @@ export const test = base.extend<{
     const folder = await mkdtemp(join(tmpdir(), "metacog-"));
     const launched: BrowserContext[] = [];
     const outsideRequests: string[] = [];
+    const launch = async (...flags: string[]) => {
+      const context = await chromium.launchPersistentContext(folder, {
+        channel: "chromium",
+        headless,
+        viewport: null,
+        ignoreDefaultArgs: ["--disable-extensions"],
+        args: [...browserFlags, ...flags],
+      });
+      launched.push(context);
+      recordOutsideRequests(context, outsideRequests);
+      await context.addInitScript(recordDrawing);
+      return context;
+    };
     await use({
       outsideRequests,
-      launchBrowser: async (...flags) => {
-        const context = await chromium.launchPersistentContext(folder, {
-          channel: "chromium",
-          headless,
-          viewport: null,
-          args: [
-            `--disable-extensions-except=${extensionPath}`,
-            `--load-extension=${extensionPath}`,
-            ...browserFlags,
-            ...flags,
-          ],
-        });
-        launched.push(context);
-        recordOutsideRequests(context, outsideRequests);
-        await context.addInitScript(recordDrawing);
-        return context;
-      },
+      launchBrowser: (...flags) =>
+        launch(
+          `--disable-extensions-except=${extensionPath}`,
+          `--load-extension=${extensionPath}`,
+          ...flags,
+        ),
+      launchBrowserWithoutMetacog: () =>
+        launch("--enable-unsafe-extension-debugging"),
     });
     for (const context of launched) await context.close();
     await rm(folder, { recursive: true, force: true, maxRetries: 5 });
@@ -140,6 +146,34 @@ export async function stopBackgroundCode(
   await devTools.send("ServiceWorker.enable");
   await devTools.send("ServiceWorker.stopAllWorkers");
   await stopped;
+}
+
+export async function startMadeUpSite(
+  beforeReply: (title: string) => Promise<void> = () => Promise.resolve(),
+): Promise<
+  Disposable & { pageTitled: (title: string, host?: string) => string }
+> {
+  const server = createServer(({ url = "" }, response) => {
+    const title = decodeURIComponent(url.slice(1));
+    response.setHeader("content-type", "text/html");
+    void beforeReply(title).then(() => response.end(`<title>${title}</title>`));
+  });
+  await new Promise<void>((started) => {
+    server.listen(0, "127.0.0.1", started);
+  });
+  const address = server.address();
+  if (address === null || typeof address === "string") {
+    throw new Error("The made-up site has no port");
+  }
+  const port = String(address.port);
+  return {
+    pageTitled: (title, host = "127.0.0.1") =>
+      `http://${host}:${port}/${encodeURIComponent(title)}`,
+    [Symbol.dispose]: () => {
+      server.close();
+      server.closeAllConnections();
+    },
+  };
 }
 
 function recordOutsideRequests(

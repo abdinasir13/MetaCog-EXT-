@@ -1,5 +1,9 @@
 import type { TextFrom } from "../../src/domain/page-text.ts";
-import { sameSiteBonus, textFrom } from "../../src/on-device-model.ts";
+import {
+  closeEnough,
+  sameSiteBonus,
+  textFrom,
+} from "../../src/on-device-model.ts";
 import type { TypicalRemoved } from "./typical.ts";
 
 export const chosen: {
@@ -13,5 +17,5 @@ export const chosen: {
   textFrom,
   typicalRemoved: "average and 8 directions",
   sameSiteBonus,
-  closeEnough: 0.12,
+  closeEnough,
 };

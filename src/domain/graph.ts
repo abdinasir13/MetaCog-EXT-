@@ -1,4 +1,5 @@
 export type OpenTab = { id: number; title: string; address: string };
+export type ListedTab = OpenTab & { isLoading: boolean };
 export type TaskNode = { taskId: `task:${string}`; title: string };
 export type SearchNode = { searchId: `search:${string}`; title: string };
 export type TabNode = { tabId: number; title: string };
@@ -19,10 +20,10 @@ export function buildGraph(
   }));
 }
 
-export function tabsOnGraph(
-  tabs: readonly OpenTab[],
+export function tabsOnGraph<T extends OpenTab>(
+  tabs: readonly T[],
   graphPage: string,
-): OpenTab[] {
+): T[] {
   return tabs.filter(
     ({ address }) => address !== graphPage && !browserNewTabPage.test(address),
   );
@@ -46,12 +47,20 @@ type BrowserTab = {
   title?: string;
   url?: string;
   pendingUrl?: string;
+  status?: string;
 };
 
-export function toOpenTabs(tabs: readonly BrowserTab[]): OpenTab[] {
-  return tabs.flatMap(({ id, title, url, pendingUrl }) =>
+export function toOpenTabs(tabs: readonly BrowserTab[]): ListedTab[] {
+  return tabs.flatMap(({ id, title, url, pendingUrl, status }) =>
     id === undefined
       ? []
-      : [{ id, title: title ?? "", address: url || (pendingUrl ?? "") }],
+      : [
+          {
+            id,
+            title: title ?? "",
+            address: url || (pendingUrl ?? ""),
+            isLoading: status === "loading",
+          },
+        ],
   );
 }
