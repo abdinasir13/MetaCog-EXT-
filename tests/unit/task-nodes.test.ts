@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { SavedPage, SavedTask } from "../../src/domain/saved-tasks.ts";
-import { addTasks } from "../../src/domain/task-nodes.ts";
+import { addTasks, savedTaskId } from "../../src/domain/task-nodes.ts";
 
 test("each task gives one named node, and its tabs say which task they're in", () => {
   const tabNodes = [
@@ -20,6 +20,15 @@ test("each task gives one named node, and its tabs say which task they're in", (
     { taskId: "task:a", title: "Trip to Vienna", tabCount: 2 },
     { taskId: "task:b", title: "Fix the bike", tabCount: 1 },
   ]);
+});
+
+test("a task's node leads back to the saved task", () => {
+  const [node] = addTasks(
+    [{ tabId: 1, title: "Night trains" }],
+    [task({ id: "a", pages: [open(1)] })],
+  ).filter((node) => "taskId" in node);
+
+  expect(savedTaskId(node.taskId)).toBe("a");
 });
 
 test("a tab that isn't saved in a task yet still has its node", () => {

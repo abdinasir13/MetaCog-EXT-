@@ -1,5 +1,16 @@
-import { nodeId, type GraphNode, type TabNode } from "./graph.ts";
+import {
+  nodeId,
+  type GraphNode,
+  type TabNode,
+  type TaskNode,
+} from "./graph.ts";
 import { openTabIds, type SavedTask } from "./saved-tasks.ts";
+
+const taskIdStart = "task:";
+
+export function savedTaskId(taskId: TaskNode["taskId"]): string {
+  return taskId.slice(taskIdStart.length);
+}
 
 export function addTasks(
   tabNodes: readonly TabNode[],
@@ -9,7 +20,7 @@ export function addTasks(
   const taskNodes = tasks
     .filter(({ waitsFor }) => waitsFor !== "grouping")
     .map((task) => ({
-      taskId: `task:${task.id}` as const,
+      taskId: `${taskIdStart}${task.id}` as const,
       title: task.name,
       tabIds: openTabIds(task).filter((tabId) => shown.has(tabId)),
     }))

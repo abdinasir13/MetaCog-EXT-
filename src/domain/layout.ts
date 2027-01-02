@@ -131,6 +131,14 @@ export function nodeAt(layout: Layout, point: Point): PlacedNode | undefined {
     .at(0);
 }
 
+export function isOnTitle(
+  layout: Layout,
+  node: PlacedNode,
+  point: Point,
+): boolean {
+  return point.x > node.x + nodeRadius(node, layout.radius);
+}
+
 export function linesToTabs({ nodes }: Layout): { from: Point; to: Point }[] {
   const byId = new Map(nodes.map((node) => [nodeId(node), node]));
   return nodes.flatMap((to) => {
