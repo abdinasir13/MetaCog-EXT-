@@ -1,4 +1,4 @@
-import { loadTasks, saveTasks } from "./browser-storage.ts";
+import { loadTasks, saveCanGroup, saveTasks } from "./browser-storage.ts";
 import {
   graphPage,
   listOpenTabs,
@@ -18,6 +18,7 @@ const onDeviceModel = createOnDeviceModel(async (address) => {
 const saver = createTaskSaver({
   loadTasks,
   saveTasks,
+  saveCanGroup,
   listTabs: listOpenTabs,
   graphPage,
   newTaskId: () => crypto.randomUUID(),

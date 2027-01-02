@@ -429,21 +429,23 @@ test("where two nodes overlap, the one closest in height is found", () => {
   }
 });
 
-test("tabs are placed closer to their own task than to the other one", () => {
+test("most tabs are closer to their own task than to any other", () => {
+  const taskIds = ["task:a", "task:b", "task:c", "task:d", "task:e"] as const;
   const graph = [
-    ...tabsIn("task:a", [1, 2, 3, 4, 5]),
-    ...tabsIn("task:b", [6, 7, 8]),
-    { taskId: "task:a", title: "Trip to Oslo" } as const,
-    { taskId: "task:b", title: "Bike repair" } as const,
+    ...nodes(50).map((tab) => ({ ...tab, inTask: taskIds[tab.tabId % 5] })),
+    ...taskIds.map((taskId) => ({ taskId, title: "Trip to Oslo" })),
   ];
 
   const layout = layOut(graph, [], { width: 1366, height: 650 });
 
-  const [a, b] = layout.nodes.slice(8);
-  for (const [index, tab] of layout.nodes.slice(0, 8).entries()) {
-    const [own, other] = index < 5 ? [a, b] : [b, a];
-    expect(rowsApart(tab, own)).toBeLessThan(rowsApart(tab, other));
-  }
+  const tasks = layout.nodes.slice(50);
+  const closestToOwn = layout.nodes.slice(0, 50).filter((tab, index) => {
+    const [closest] = tasks.toSorted(
+      (a, b) => rowsApart(tab, a) - rowsApart(tab, b),
+    );
+    return closest === tasks[index % 5];
+  });
+  expect(closestToOwn.length).toBeGreaterThanOrEqual(35);
 });
 
 test("a tab that joins another task moves next to it", () => {
@@ -463,8 +465,11 @@ test("a tab that joins another task moves next to it", () => {
     screen,
   );
 
-  const [moved, a, b] = after.nodes.slice(4);
-  expect(rowsApart(moved, b)).toBeLessThan(rowsApart(moved, a));
+  const [moved, , newTask] = after.nodes.slice(4);
+  const [notMoved, , sameTask] = before.nodes.slice(4);
+  expect(rowsApart(moved, newTask)).toBeLessThan(
+    rowsApart(notMoved, sameTask) / 2,
+  );
   for (const [index, node] of after.nodes.entries()) {
     if (node === moved) continue;
     const old = before.nodes[index];

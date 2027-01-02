@@ -40,16 +40,15 @@ const taskNameHeight = 12;
 const simulationSteps = 25;
 const placesPerNode = 4;
 const fewestPlaces = 100;
-const closestPlaces = 0.8;
+const closestPlaces = 0.75;
+const spacesAroundTask = 8;
 
 export function layOut<Node extends GraphNode>(
   nodes: readonly Node[],
   previous: readonly (Point & JoinedNode)[],
   size: Size,
 ): Layout<Node> {
-  const isNamed = nodes.map((node) => "taskId" in node);
-  const nameCount = isNamed.filter(Boolean).length;
-  const grid = gridFor(nodes.length + nameCount, size);
+  const grid = gridFor(spacesNeeded(nodes), size);
   const before = new Map(previous.map((point) => [nodeId(point), point]));
   const kept = nodes.map((node) => {
     const point = before.get(nodeId(node));
@@ -58,7 +57,7 @@ export function layOut<Node extends GraphNode>(
       : undefined;
   });
   const places = findPlaces(nodes, kept, grid.columns, grid.rows);
-  const points = spreadOut(places, grid, isNamed).map((place) =>
+  const points = spreadOut(places, grid, nodes.map(isTask)).map((place) =>
     toScreen(grid, place),
   );
   return {
@@ -70,7 +69,7 @@ export function layOut<Node extends GraphNode>(
         points,
         grid.radius,
         size.width,
-        "taskId" in node ? taskNameHeight : titleHeight,
+        isTask(node) ? taskNameHeight : titleHeight,
       ),
     })),
     radius: grid.radius,
@@ -140,7 +139,7 @@ export function linesToTabs({ nodes }: Layout): { from: Point; to: Point }[] {
 }
 
 export function nodeRadius(node: GraphNode, radius: number): number {
-  return "taskId" in node ? radius * taskRadiusScale : radius;
+  return isTask(node) ? radius * taskRadiusScale : radius;
 }
 
 export function gridFor(count: number, size: Size): Grid {
@@ -179,7 +178,10 @@ export function spreadOut(
   const bodies = places.map((place) => ({ ...place, anchor: place }));
   const names = bodies
     .filter((_, index) => hasNameBeside[index])
-    .map((owner) => ({ ...nameBeside(owner), anchor: owner }));
+    .map((owner) => {
+      const place = nameBeside(owner);
+      return { ...place, anchor: place, owner };
+    });
   const simulation = forceSimulation([...bodies, ...names])
     .stop()
     .force(
@@ -197,7 +199,7 @@ export function spreadOut(
       body.x = clamp(body.x, 0.5, columns - 0.5);
       body.y = clamp(body.y, 0.5, rows - 0.5);
     }
-    for (const name of names) Object.assign(name, nameBeside(name.anchor));
+    for (const name of names) Object.assign(name, nameBeside(name.owner));
   }
   return bodies.map(({ x, y }) => ({ x, y }));
 }
@@ -224,13 +226,18 @@ function findPlaces(
 ): Point[] {
   const share = Math.min(
     1,
-    Math.sqrt(kept.length / (filledShare * columns * rows)),
+    Math.sqrt(
+      (nodes.length + nodes.filter(isTask).length * spacesAroundTask) /
+        (filledShare * columns * rows),
+    ),
   );
   const candidates = Array.from(
     { length: fewestPlaces + kept.length * placesPerNode },
     (_, index) => ({
-      x: columns * (0.5 + (fraction(index * 0.7548777) - 0.5) * share),
-      y: rows * (0.5 + (fraction(index * 0.5698403) - 0.5) * share),
+      x:
+        columns / 2 +
+        (fraction(index * 0.7548777) - 0.5) * (columns - 1) * share,
+      y: rows / 2 + (fraction(index * 0.5698403) - 0.5) * (rows - 1) * share,
     }),
   );
   const distances = candidates.map(() => Infinity);
@@ -238,7 +245,7 @@ function findPlaces(
   const take = (node: JoinedNode, place: Point) => {
     places.set(nodeId(node), place);
     const taken = [place];
-    if ("taskId" in node) taken.push(nameBeside(place));
+    if (isTask(node)) taken.push(nameBeside(place));
     candidates.forEach((candidate, index) => {
       distances[index] = Math.min(
         distances[index],
@@ -266,7 +273,7 @@ function findPlaces(
     const tabPlaces = tabsIn(nodeId(node)).flatMap(
       (tab) => places.get(nodeId(tab)) ?? [],
     );
-    const isFirstTask = places.size === 0 && "taskId" in node;
+    const isFirstTask = places.size === 0 && isTask(node);
     const center = { x: columns / 2, y: rows / 2 };
     take(
       node,
@@ -281,6 +288,14 @@ function findPlaces(
     take(tab, findPlace(inTask && places.get(inTask)));
   }
   return nodes.map((node) => places.get(nodeId(node)) ?? candidates[0]);
+}
+
+function isTask(node: JoinedNode): boolean {
+  return "taskId" in node;
+}
+
+function spacesNeeded(nodes: readonly JoinedNode[]): number {
+  return nodes.length + nodes.filter(isTask).length;
 }
 
 function nameBeside({ x, y }: Point): Point {
