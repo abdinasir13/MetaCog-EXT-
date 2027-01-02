@@ -1,24 +1,26 @@
+import { nodeId, type NodeId, type WithId } from "./graph.ts";
 import type { Point, Size } from "./layout.ts";
 
 export type Direction = "left" | "right" | "up" | "down";
-type NodePoint = Point & { tabId: number };
+type NodePoint<Id = NodeId> = Point & WithId<Id>;
 
-export function nextNode(
-  nodes: readonly NodePoint[],
-  fromTabId: number,
+export function nextNode<Id extends NodeId>(
+  nodes: readonly NodePoint<Id>[],
+  fromId: Id,
   direction: Direction,
   rowHeight: number,
-): number | undefined {
+): Id | undefined {
   const rows = splitIntoRows(
     [...nodes].sort((a, b) => a.y - b.y),
     rowHeight,
-  ).map((row) => row.sort((a, b) => a.x - b.x || a.tabId - b.tabId));
+  ).map((row) => row.sort((a, b) => a.x - b.x || compareIds(a, b)));
   const ordered = rows.flat();
-  const index = ordered.findIndex(({ tabId }) => tabId === fromTabId);
-  if (index === -1) return ordered.at(0)?.tabId;
+  const ids = ordered.map((node) => nodeId(node));
+  const index = ids.indexOf(fromId);
+  if (index === -1) return ids.at(0);
   const from = ordered[index];
-  const following = ordered[(index + 1) % ordered.length].tabId;
-  const preceding = ordered[(index || ordered.length) - 1].tabId;
+  const following = ids[(index + 1) % ids.length];
+  const preceding = ids[(index || ids.length) - 1];
   const fromRow = rows.findIndex((row) => row.includes(from));
 
   switch (direction) {
@@ -36,28 +38,37 @@ export function nextNode(
 export function entryNode(
   nodes: readonly NodePoint[],
   previous: readonly NodePoint[],
-  entryTabId: number | undefined,
+  entryId: NodeId | undefined,
   size: Size,
-): number | undefined {
-  const isEntry = ({ tabId }: NodePoint) => tabId === entryTabId;
-  if (nodes.some(isEntry)) return entryTabId;
+): NodeId | undefined {
+  const isEntry = (node: NodePoint) => nodeId(node) === entryId;
+  if (nodes.some(isEntry)) return entryId;
   const center = { x: size.width / 2, y: size.height / 2 };
   return nearestNode(nodes, previous.find(isEntry) ?? center);
 }
 
-export function nearestNode(
-  nodes: readonly NodePoint[],
+export function nearestNode<Id extends NodeId>(
+  nodes: readonly NodePoint<Id>[],
   point: Point,
-): number | undefined {
-  const distance = (node: NodePoint) =>
+): Id | undefined {
+  const distance = (node: Point) =>
     Math.hypot(node.x - point.x, node.y - point.y);
-  return [...nodes].sort((a, b) => distance(a) - distance(b)).at(0)?.tabId;
+  return [...nodes]
+    .sort((a, b) => distance(a) - distance(b))
+    .map((node) => nodeId(node))
+    .at(0);
 }
 
-function splitIntoRows(
-  fromTopToBottom: readonly NodePoint[],
+function compareIds(a: NodePoint, b: NodePoint): number {
+  return String(nodeId(a)).localeCompare(String(nodeId(b)), "en", {
+    numeric: true,
+  });
+}
+
+function splitIntoRows<At extends Point>(
+  fromTopToBottom: readonly At[],
   rowHeight: number,
-): NodePoint[][] {
+): At[][] {
   const nodes = [...fromTopToBottom];
   if (nodes.length < 2 || nodes[nodes.length - 1].y - nodes[0].y < rowHeight) {
     return [nodes];

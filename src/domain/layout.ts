@@ -1,11 +1,12 @@
 import { forceCollide, forceSimulation, forceX, forceY } from "d3-force";
-import type { TabNode } from "./graph.ts";
+import { nodeId, type GraphNode, type NodeId, type WithId } from "./graph.ts";
 
 export type Point = { x: number; y: number };
 export type Size = { width: number; height: number };
-export type PlacedNode = TabNode & Point & { titleWidth: number };
-export type Layout = {
-  nodes: PlacedNode[];
+export type PlacedNode<Node = GraphNode> = Node &
+  Point & { titleWidth: number };
+export type Layout<Node = GraphNode> = {
+  nodes: PlacedNode<Node>[];
   radius: number;
   titleOffset: number;
   rowHeight: number;
@@ -29,15 +30,15 @@ const simulationSteps = 25;
 const placesPerNode = 4;
 const fewestPlaces = 100;
 
-export function layOut(
-  nodes: readonly TabNode[],
-  previous: readonly (Point & { tabId: number })[],
+export function layOut<Node extends GraphNode>(
+  nodes: readonly Node[],
+  previous: readonly (Point & WithId<NodeId>)[],
   size: Size,
-): Layout {
+): Layout<Node> {
   const grid = gridFor(nodes.length, size);
-  const before = new Map(previous.map((point) => [point.tabId, point]));
-  const kept = nodes.map(({ tabId }) => {
-    const point = before.get(tabId);
+  const before = new Map(previous.map((point) => [nodeId(point), point]));
+  const kept = nodes.map((node) => {
+    const point = before.get(nodeId(node));
     return point && toGrid(grid, point);
   });
   const places = findPlaces(kept, grid.columns, grid.rows);
@@ -54,35 +55,34 @@ export function layOut(
   };
 }
 
-export function updateLayout(
+export function updateLayout<Node extends GraphNode>(
   layout: Layout,
-  nodes: readonly TabNode[],
+  nodes: readonly Node[],
   size: Size,
-): Layout {
-  const titles = new Map(nodes.map(({ tabId, title }) => [tabId, title]));
-  const sameTabs =
-    nodes.length === layout.nodes.length &&
-    layout.nodes.every(({ tabId }) => titles.has(tabId));
-  if (!sameTabs) return layOut(nodes, layout.nodes, size);
-  return {
-    ...layout,
-    nodes: layout.nodes.map((node) => ({
-      ...node,
-      title: titles.get(node.tabId) ?? node.title,
-    })),
-  };
+): Layout<Node> {
+  const byId = new Map(nodes.map((node) => [nodeId(node), node]));
+  const updated = layout.nodes.flatMap((placed) => {
+    const node = byId.get(nodeId(placed));
+    const { x, y, titleWidth } = placed;
+    return node ? [{ ...node, x, y, titleWidth }] : [];
+  });
+  const sameNodes =
+    updated.length === nodes.length && updated.length === layout.nodes.length;
+  return sameNodes
+    ? { ...layout, nodes: updated }
+    : layOut(nodes, layout.nodes, size);
 }
 
-export function resizeLayout(
+export function resizeLayout<Node extends GraphNode>(
   layout: Layout,
-  nodes: readonly TabNode[],
+  nodes: readonly Node[],
   from: Size,
   to: Size,
-): Layout {
-  const scaled = layout.nodes.map(({ tabId, x, y }) => ({
-    tabId,
-    x: (x * to.width) / from.width,
-    y: (y * to.height) / from.height,
+): Layout<Node> {
+  const scaled = layout.nodes.map((node) => ({
+    ...node,
+    x: (node.x * to.width) / from.width,
+    y: (node.y * to.height) / from.height,
   }));
   return layOut(nodes, scaled, to);
 }

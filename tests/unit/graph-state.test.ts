@@ -77,6 +77,31 @@ test.each([
   },
 );
 
+test("when the focused tab closes, focus can go to a task", () => {
+  const task = { taskId: "task:1", title: "Trip to Oslo" } as const;
+  const tab = { tabId: 1, title: "Night trains" };
+  const place = { x: 100, y: 100, titleWidth: 100 };
+  const state: GraphState = {
+    graph: [task, tab],
+    layout: {
+      nodes: [
+        { ...task, ...place },
+        { ...tab, ...place },
+      ],
+      radius: 5,
+      titleOffset: 11,
+      rowHeight: 40,
+    },
+    entryTabId: 1,
+  };
+
+  const update = updateGraph(state, [task], size, true);
+
+  expect(update?.state.layout.nodes).toMatchObject([task]);
+  expect(update?.state.entryTabId).toBe("task:1");
+  expect(update?.tabIdToFocus).toBe("task:1");
+});
+
 test("closing another tab leaves focus where it is", () => {
   const state = stateWith({
     nodes: [

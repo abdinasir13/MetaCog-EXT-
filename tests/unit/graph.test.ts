@@ -1,6 +1,11 @@
 import * as fc from "fast-check";
 import { expect, test } from "vitest";
-import { buildGraph, toOpenTabs } from "../../src/domain/graph.ts";
+import {
+  buildGraph,
+  nodeId,
+  tabToSelect,
+  toOpenTabs,
+} from "../../src/domain/graph.ts";
 import { stopSimplifyingAfterFiveSeconds } from "../time-limit.ts";
 
 test("no tabs give an empty graph", () => {
@@ -101,6 +106,31 @@ test("a tab without an ID is left out, because nothing could select it", () => {
   expect(toOpenTabs(tabs)).toEqual([
     { id: 0, title: "Night trains", address: "https://b.test/" },
   ]);
+});
+
+test.each([
+  { node: { taskId: "task:7", title: "Trip to Oslo" } as const, id: "task:7" },
+  {
+    node: { searchId: "search:7", title: "night trains" } as const,
+    id: "search:7",
+  },
+  { node: { tabId: 7, title: "Night trains" }, id: 7 },
+])(
+  "a task, a search, and a tab numbered 7 have different IDs: $id",
+  ({ node, id }) => {
+    expect(nodeId(node)).toBe(id);
+  },
+);
+
+test("selecting a tab's node goes to that tab", () => {
+  expect(tabToSelect({ tabId: 7, title: "Night trains" })).toBe(7);
+});
+
+test.each([
+  { taskId: "task:7", title: "Trip to Oslo" },
+  { searchId: "search:7", title: "night trains" },
+] as const)("selecting $title, which isn't a tab, goes to no tab", (node) => {
+  expect(tabToSelect(node)).toBeUndefined();
 });
 
 test("every tab except the extension's own pages gets exactly one titled node", async () => {

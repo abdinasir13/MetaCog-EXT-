@@ -6,6 +6,7 @@ import {
   resizeLayout,
   updateLayout,
 } from "../../src/domain/layout.ts";
+import type { GraphNode } from "../../src/domain/graph.ts";
 
 test("no tabs give an empty layout", () => {
   const screen = { width: 1366, height: 650 };
@@ -130,6 +131,27 @@ test("a new title changes no positions", () => {
   });
 });
 
+test("new titles go to the right nodes when the tabs are in another order", () => {
+  const screen = { width: 1366, height: 650 };
+  const first = { tabId: 1, title: "Loading" };
+  const second = { tabId: 2, title: "Loading" };
+  const before = layOut([first, second], [], screen);
+
+  const after = updateLayout(
+    before,
+    [
+      { ...second, title: "Night trains" },
+      { ...first, title: "Bike repair" },
+    ],
+    screen,
+  );
+
+  expect(after.nodes).toEqual([
+    { ...before.nodes[0], title: "Bike repair" },
+    { ...before.nodes[1], title: "Night trains" },
+  ]);
+});
+
 test("replacing a tab with another gives the new one a place", () => {
   const screen = { width: 1366, height: 650 };
   const kept = { tabId: 0, title: "Kept" };
@@ -140,6 +162,94 @@ test("replacing a tab with another gives the new one a place", () => {
   const after = updateLayout(before, [kept, opened], screen);
 
   expect(after.nodes.map(({ tabId }) => tabId)).toEqual([0, 9]);
+});
+
+test("closing most of 300 tabs makes the nodes that are left larger", () => {
+  const screen = { width: 1366, height: 650 };
+  const before = layOut(nodes(300), [], screen);
+
+  const after = updateLayout(before, nodes(5), screen);
+
+  expect(after.nodes.map(({ tabId }) => tabId)).toEqual([0, 1, 2, 3, 4]);
+  expect(after.radius).toBeGreaterThan(before.radius);
+});
+
+test("a task, a search, and a tab with the same number keep their own places", () => {
+  const before = [
+    { tabId: 1, x: 300, y: 200 },
+    { searchId: "search:1", x: 600, y: 300 },
+    { taskId: "task:1", x: 900, y: 450 },
+  ] as const;
+  const nodes: GraphNode[] = [
+    { taskId: "task:1", title: "Trip to Oslo" },
+    { searchId: "search:1", title: "night trains" },
+    { tabId: 1, title: "Night trains" },
+  ];
+
+  const layout = layOut(nodes, before, { width: 1366, height: 650 });
+
+  expect(layout.nodes.map(({ title }) => title)).toEqual([
+    "Trip to Oslo",
+    "night trains",
+    "Night trains",
+  ]);
+  expect(layout.nodes.map(({ x }) => Math.round(x))).toEqual([900, 600, 300]);
+});
+
+test("renaming a task changes no positions", () => {
+  const screen = { width: 1366, height: 650 };
+  const task = { taskId: "task:1", title: "night trains" } as const;
+  const tab = { tabId: 1, title: "Night trains" };
+  const before = layOut<GraphNode>([task, tab], [], screen);
+
+  const after = updateLayout<GraphNode>(
+    before,
+    [{ ...task, title: "Trip to Oslo" }, tab],
+    screen,
+  );
+
+  expect(after.nodes).toEqual([
+    { ...before.nodes[0], title: "Trip to Oslo" },
+    before.nodes[1],
+  ]);
+});
+
+test("a task doesn't take over the node of a tab with the same number", () => {
+  const screen = { width: 1366, height: 650 };
+  const before = layOut(nodes(2), [], screen);
+  const withTask: GraphNode[] = [
+    { tabId: 0, title: "Page 0" },
+    { taskId: "task:1", title: "Trip to Oslo" },
+  ];
+
+  const after = updateLayout(before, withTask, screen);
+
+  expect(after.nodes).toMatchObject(withTask);
+  expect(after.nodes[1]).not.toHaveProperty("tabId");
+});
+
+test("a larger graph keeps tasks, searches, and tabs in the same part of it", () => {
+  const screen = { width: 1000, height: 500 };
+  const larger = { width: 2000, height: 1000 };
+  const mixed: GraphNode[] = [
+    { taskId: "task:1", title: "Trip to Oslo" },
+    { searchId: "search:1", title: "night trains" },
+    { tabId: 1, title: "Night trains" },
+  ];
+  const before = layOut(mixed, [], screen);
+
+  const after = resizeLayout(before, mixed, screen, larger);
+
+  for (const [index, { x, y }] of after.nodes.entries()) {
+    expect(x / larger.width).toBeCloseTo(
+      before.nodes[index].x / screen.width,
+      1,
+    );
+    expect(y / larger.height).toBeCloseTo(
+      before.nodes[index].y / screen.height,
+      1,
+    );
+  }
 });
 
 test("a few tabs get larger nodes than 300 tabs", () => {
