@@ -1,8 +1,10 @@
 import {
+  addVectors,
   loadTasks,
   loadVectors,
+  removeVectors,
+  saveCanGroup,
   saveTasks,
-  saveVectors,
 } from "./browser-storage.ts";
 import {
   graphPage,
@@ -20,12 +22,13 @@ const onDeviceModel = createOnDeviceModel(
     const file = await fetch(address);
     return new Uint8Array(await file.arrayBuffer());
   },
-  { load: loadVectors, save: saveVectors },
+  { load: loadVectors, add: addVectors, remove: removeVectors },
 );
 
 const saver = createTaskSaver({
   loadTasks,
   saveTasks,
+  saveCanGroup,
   listTabs: listOpenTabs,
   graphPage,
   newTaskId: () => crypto.randomUUID(),

@@ -62,25 +62,19 @@ test("when a file can't be read, the error surfaces and the next comparison trie
 });
 
 test("a page whose vector is saved isn't read again", async () => {
-  const { saves, savedVectors } = rememberSaves();
-  await createOnDeviceModel(readFile, savedVectors).comparePages([bees]);
-  const [[beesText, beesVector]] = saves[0];
-  const trainsText = "Night trains to Vienna rail night";
-  const restarted = createOnDeviceModel(readFile, {
-    ...savedVectors,
-    load: () =>
-      Promise.resolve(
-        new Map([
-          [beesText, beesVector],
-          [trainsText, beesVector],
-        ]),
-      ),
-  });
+  const first = rememberVectors();
+  await createOnDeviceModel(readFile, first.savedVectors).comparePages([bees]);
+  const [[beesText, beesVector]] = first.saved;
+  const second = rememberVectors([
+    [beesText, beesVector],
+    ["Night trains to Vienna rail night", beesVector],
+  ]);
+  const restarted = createOnDeviceModel(readFile, second.savedVectors);
 
   const howAlike = await restarted.comparePages([trains, bees]);
 
   expect(howAlike(0, 1)).toBeCloseTo(1);
-  expect(saves).toHaveLength(1);
+  expect(second.timesAdded()).toBe(0);
 });
 
 test("vectors are saved while pages are still being read", async () => {
@@ -88,35 +82,41 @@ test("vectors are saved while pages are still being read", async () => {
     ...trains,
     title: `Night train ${String(i)}`,
   }));
-  const { saves, savedVectors } = rememberSaves();
+  const { saved, savedVectors, timesAdded } = rememberVectors();
 
   await createOnDeviceModel(readFile, savedVectors).comparePages(pages);
 
-  expect(saves[0].size).toBeLessThan(pages.length);
-  expect(saves.at(-1)?.size).toBe(pages.length);
+  expect(saved.size).toBe(pages.length);
+  expect(timesAdded()).toBeGreaterThan(1);
 });
 
-test("the vector of a page that's no longer compared is forgotten", async () => {
-  const { saves, savedVectors } = rememberSaves();
+test("the vector of a page that's no longer compared is removed", async () => {
+  const { saved, savedVectors } = rememberVectors();
   const model = createOnDeviceModel(readFile, savedVectors);
 
   await model.comparePages([trains, bees]);
   await model.comparePages([bees, sleeper]);
 
-  expect([...(saves.at(-1)?.keys() ?? [])].toSorted()).toEqual([
+  expect([...saved.keys()]).toEqual([
     "How bees make honey garden bees",
     "sleeper train tickets",
   ]);
 });
 
-function rememberSaves() {
-  const saves: Map<string, Float32Array>[] = [];
+function rememberVectors(before: readonly [string, Float32Array][] = []) {
+  const saved = new Map(before);
+  let timesAdded = 0;
   const savedVectors: SavedVectors = {
-    load: () => Promise.resolve(new Map()),
-    save: (vectors) => {
-      saves.push(new Map(vectors));
+    load: () => Promise.resolve(new Map(saved)),
+    add: (vectors) => {
+      timesAdded += 1;
+      for (const [text, vector] of vectors) saved.set(text, vector);
+      return Promise.resolve();
+    },
+    remove: (texts) => {
+      for (const text of texts) saved.delete(text);
       return Promise.resolve();
     },
   };
-  return { saves, savedVectors };
+  return { saved, savedVectors, timesAdded: () => timesAdded };
 }

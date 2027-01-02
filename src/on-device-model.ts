@@ -24,14 +24,16 @@ export type ReadFile = (address: URL) => Promise<Uint8Array>;
 
 export type SavedVectors = {
   load: () => Promise<Map<string, Float32Array>>;
-  save: (vectors: ReadonlyMap<string, Float32Array>) => Promise<void>;
+  add: (vectors: ReadonlyMap<string, Float32Array>) => Promise<void>;
+  remove: (texts: readonly string[]) => Promise<void>;
 };
 
 export function createOnDeviceModel(
   readFile: ReadFile,
   savedVectors: SavedVectors = {
     load: () => Promise.resolve(new Map()),
-    save: () => Promise.resolve(),
+    add: () => Promise.resolve(),
+    remove: () => Promise.resolve(),
   },
 ) {
   let loading: ReturnType<typeof load> | undefined;
@@ -45,13 +47,16 @@ export function createOnDeviceModel(
       },
     );
     const texts = textsOf(pages, textFrom);
-    for (const text of known.keys()) {
-      if (!texts.includes(text)) known.delete(text);
-    }
+    const gone = [...known.keys()].filter((text) => !texts.includes(text));
+    for (const text of gone) known.delete(text);
+    if (gone.length > 0) void savedVectors.remove(gone);
     const unread = texts.filter((text) => !known.has(text));
     for (let i = 0; i < unread.length; i += textsReadPerSave) {
-      await readTexts(unread.slice(i, i + textsReadPerSave));
-      void savedVectors.save(known);
+      const batch = unread.slice(i, i + textsReadPerSave);
+      const vectors = await readTexts(batch);
+      void savedVectors.add(
+        new Map(batch.map((text, i) => [text, vectors[i]])),
+      );
     }
     const vectors = await readTexts(texts);
     return addSameSite(howAlikeVectors(vectors, typical), pages, sameSiteBonus);

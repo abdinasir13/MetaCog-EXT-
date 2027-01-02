@@ -1,11 +1,15 @@
-import { isObject } from "./domain/session.ts";
+const keyStart = "vector of ";
+
+export function vectorKey(text: string): string {
+  return keyStart + text;
+}
 
 export function toSavedVectors(
   vectors: ReadonlyMap<string, Float32Array>,
 ): Record<string, string> {
   return Object.fromEntries(
     Array.from(vectors, ([text, { buffer, byteOffset, byteLength }]) => [
-      text,
+      vectorKey(text),
       btoa(
         String.fromCharCode(...new Uint8Array(buffer, byteOffset, byteLength)),
       ),
@@ -13,11 +17,14 @@ export function toSavedVectors(
   );
 }
 
-export function fromSavedVectors(saved: unknown): Map<string, Float32Array> {
-  if (!isObject(saved)) return new Map();
+export function fromSavedVectors(
+  saved: Record<string, unknown>,
+): Map<string, Float32Array> {
   return new Map(
-    Object.entries(saved).flatMap(([text, numbers]) =>
-      typeof numbers === "string" ? [[text, toVector(numbers)]] : [],
+    Object.entries(saved).flatMap(([key, numbers]) =>
+      key.startsWith(keyStart) && typeof numbers === "string"
+        ? [[key.slice(keyStart.length), toVector(numbers)]]
+        : [],
     ),
   );
 }

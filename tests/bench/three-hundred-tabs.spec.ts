@@ -58,6 +58,12 @@ test("with 300 loaded tabs, the graph is usable within 1 second", async ({
       { timeout: 120_000, intervals: [1000] },
     )
     .toBe(tabCount);
+  await expect
+    .poll(() => metacog.evaluate(countGroupedTabs), {
+      timeout: 120_000,
+      intervals: [1000],
+    })
+    .toBe(tabCount);
   await metacog.waitForTimeout(5000);
 
   const timesMs: number[] = [];
@@ -77,11 +83,14 @@ test("with 300 loaded tabs, the graph is usable within 1 second", async ({
       .toBe(tabCount);
     const usable = await page.evaluate(() => globalThis.latestDrawing);
     if (!usable) throw new Error("The graph wasn't drawn");
+    expect(usable.lines).toHaveLength(tabCount);
+    expect(usable.taskCircles.length).toBeGreaterThan(0);
     timesMs.push(Math.round(usable.drawnAtMs - openedAtMs));
 
     await page.waitForTimeout(500);
     const later = await page.evaluate(() => globalThis.latestDrawing);
     expect(later?.circles).toEqual(usable.circles);
+    expect(later?.taskCircles).toEqual(usable.taskCircles);
     expect(
       await page.evaluate(() => innerWidth),
       "The test window was minimized",
@@ -151,19 +160,19 @@ test.describe("grouping", () => {
       )
       .toBe(tabCount);
     const memory = recordExtensionMemory(devTools, "install");
-    const title = await metacog.locator("button").nth(200).textContent();
-    const circle = await metacog.evaluate(
-      () => globalThis.latestDrawing?.circles[200],
-    );
-    if (!circle) throw new Error("The graph wasn't drawn");
-    await metacog.mouse.click(circle.x, circle.y);
+    const node = metacog.locator("button").nth(200);
+    const title = await node.textContent();
+    await node.press("Enter");
     await expect.poll(() => activeTitle(metacog)).toBe(title);
     expect(
-      await countGrouped(metacog),
+      await metacog.evaluate(countGroupedTabs),
       "Grouping ended before the graph was tried",
     ).toBeLessThan(tabCount);
     await expect
-      .poll(() => countGrouped(metacog), { timeout: 120_000, intervals: [100] })
+      .poll(() => metacog.evaluate(countGroupedTabs), {
+        timeout: 120_000,
+        intervals: [100],
+      })
       .toBe(tabCount);
     const installMs = Math.round(performance.now() - installedAtMs);
 
@@ -203,6 +212,16 @@ test.describe("grouping", () => {
   });
 });
 
+async function countGroupedTabs(): Promise<number> {
+  type Saved = { tasks: { pages: unknown[]; waitsFor?: string }[] };
+  const { tasks: saved } = await chrome.storage.local.get<{ tasks?: Saved }>(
+    "tasks",
+  );
+  return (saved?.tasks ?? [])
+    .filter(({ waitsFor }) => waitsFor !== "grouping")
+    .reduce((count, { pages }) => count + pages.length, 0);
+}
+
 async function showNewTabPromptInAnotherWindow(page: Page): Promise<void> {
   await page.evaluate(async () => {
     const otherWindow = await chrome.windows.create({ state: "minimized" });
@@ -240,17 +259,6 @@ async function activeTitle(metacog: Page): Promise<string | undefined> {
       currentWindow: true,
     });
     return tab.title;
-  });
-}
-
-async function countGrouped(metacog: Page): Promise<number> {
-  return metacog.evaluate(async () => {
-    const { tasks } = await chrome.storage.local.get<{ tasks?: Saved }>(
-      "tasks",
-    );
-    return (tasks?.tasks ?? [])
-      .filter(({ waitsFor }) => waitsFor !== "grouping")
-      .flatMap(({ pages }) => pages).length;
   });
 }
 
