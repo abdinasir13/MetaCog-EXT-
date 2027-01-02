@@ -9,6 +9,7 @@ import {
   listOpenTabs,
   onTabsChanged,
   selectTab,
+  sendTaskChange,
 } from "./browser-tabs.ts";
 import { draw } from "./drawing.ts";
 import { nextNode, type Direction } from "./domain/focus.ts";
@@ -18,6 +19,7 @@ import {
   tabToSelect,
   type GraphNode,
   type NodeId,
+  type TaskNode,
 } from "./domain/graph.ts";
 import {
   enterNode,
@@ -29,21 +31,31 @@ import {
   updateViews,
   type Views,
 } from "./domain/views.ts";
-import { addTasks } from "./domain/task-nodes.ts";
+import { changeTasks, type TaskChange } from "./domain/task-changes.ts";
+import { addTasks, savedTaskId } from "./domain/task-nodes.ts";
 import { graphMessage } from "./domain/graph-message.ts";
-import { listenForEscape, listenForInput } from "./input.ts";
-import { nodeAt, type Size } from "./domain/layout.ts";
+import { listenForEscape, listenForInput, listenForName } from "./input.ts";
+import {
+  isOnTitle,
+  nodeAt,
+  titleOffsetOf,
+  type Point,
+  type Size,
+} from "./domain/layout.ts";
 import { createNodeButtons } from "./node-buttons.ts";
 import { oneAtATime, oncePerFrame } from "./scheduling.ts";
 
 function startGraph(
   canvas: HTMLCanvasElement,
   pen: CanvasRenderingContext2D,
+  nameBox: HTMLInputElement,
   status: HTMLElement,
 ): void {
   const buttons = createNodeButtons(canvas);
   let views = startViews({ width: 1, height: 1 });
   let pointedId: NodeId | undefined;
+  let renamedId: TaskNode["taskId"] | undefined;
+  const unsavedChanges: TaskChange[] = [];
 
   const requestDraw = oncePerFrame(() => {
     draw(pen, {
@@ -57,12 +69,14 @@ function startGraph(
   }, requestAnimationFrame);
 
   const readTabs = oneAtATime(async () => {
+    const changes = [...unsavedChanges];
     const [canGroup, tasks, tabs] = await Promise.all([
       loadCanGroup(),
       readCurrentTasks(),
       listOpenTabs(),
     ]);
-    showGraph(addTasks(buildGraph(tabs, graphPage), tasks));
+    const changed = changeTasks(tasks, changes);
+    showGraph(addTasks(buildGraph(tabs, graphPage), changed));
     showMessage(canGroup);
   });
 
@@ -83,6 +97,7 @@ function startGraph(
     buttons.update(shown.graph, shown.entryTabId, views.opened?.taskId);
     if (idToFocus !== undefined) buttons.focus(idToFocus);
     if (views.opened?.taskId !== before.opened?.taskId) point(undefined);
+    placeNameBox();
     requestDraw();
   }
 
@@ -100,12 +115,16 @@ function startGraph(
     const { width, height } = views.size;
     if (newSize.width !== width || newSize.height !== height) {
       views = resizeViews(views, newSize);
+      placeNameBox();
     }
     requestDraw();
   }
 
-  function point(id: NodeId | undefined): void {
-    canvas.style.cursor = id === undefined ? "default" : "pointer";
+  function point(id: NodeId | undefined, at?: Point): void {
+    const canRename = id !== undefined && isOnOpenTaskName(id, at);
+    const cursor = canRename ? "text" : "pointer";
+    canvas.style.cursor = id === undefined ? "default" : cursor;
+    canvas.title = canRename ? "Rename (F2)" : "";
     if (id === pointedId) return;
     pointedId = id;
     requestDraw();
@@ -125,7 +144,71 @@ function startGraph(
     if (id !== undefined) buttons.focus(id);
   }
 
-  function select(id: NodeId): void {
+  function isOnOpenTaskName(id: NodeId, at: Point | undefined): boolean {
+    const { layout } = shownView(views);
+    const node = layout.nodes.find((node) => nodeId(node) === id);
+    return (
+      id === views.opened?.taskId &&
+      node !== undefined &&
+      at !== undefined &&
+      isOnTitle(layout, node, at)
+    );
+  }
+
+  function startRenaming(id: NodeId): void {
+    const node = views.graph.find((node) => nodeId(node) === id);
+    if (!node || !("taskId" in node)) return;
+    enter(id);
+    renamedId = node.taskId;
+    nameBox.value = node.title;
+    nameBox.hidden = false;
+    placeNameBox();
+    nameBox.focus({ preventScroll: true });
+    nameBox.select();
+  }
+
+  function placeNameBox(): void {
+    if (renamedId === undefined) return;
+    const { layout } = shownView(views);
+    const node = layout.nodes.find((node) => nodeId(node) === renamedId);
+    if (!node) {
+      finishRenaming();
+      return;
+    }
+    const { offsetWidth, offsetHeight } = nameBox;
+    const left = node.x + titleOffsetOf(node, layout);
+    const top = node.y - offsetHeight / 2;
+    const { width, height } = views.size;
+    nameBox.style.left = `${String(Math.max(0, Math.min(left, width - offsetWidth)))}px`;
+    nameBox.style.top = `${String(Math.max(0, Math.min(top, height - offsetHeight)))}px`;
+  }
+
+  function finishRenaming(name?: string): void {
+    const taskId = renamedId;
+    if (taskId === undefined) return;
+    renamedId = undefined;
+    if (document.activeElement === nameBox) buttons.focus(taskId);
+    nameBox.hidden = true;
+    if (name === undefined) return;
+    void changeTask({ how: "renamed", taskId: savedTaskId(taskId), name });
+  }
+
+  async function changeTask(change: TaskChange): Promise<void> {
+    unsavedChanges.push(change);
+    void readTabs();
+    try {
+      await sendTaskChange(change);
+    } finally {
+      unsavedChanges.splice(unsavedChanges.indexOf(change), 1);
+      void readTabs();
+    }
+  }
+
+  function select(id: NodeId, at?: Point): void {
+    if (isOnOpenTaskName(id, at)) {
+      startRenaming(id);
+      return;
+    }
     const node = views.graph.find((node) => nodeId(node) === id);
     if (!node) return;
     if ("taskId" in node) {
@@ -152,10 +235,12 @@ function startGraph(
     onPoint: point,
     onSelect: select,
     onSelectNothing: leave,
+    onRename: startRenaming,
     onFocus: enter,
     onBlur: requestDraw,
     onArrow: moveFocus,
   });
+  listenForName(nameBox, { onSave: finishRenaming, onCancel: finishRenaming });
   listenForEscape(window, leave);
   addEventListener("resize", resize);
 
@@ -176,8 +261,9 @@ function fitCanvas(canvas: HTMLCanvasElement): Size {
 
 const canvas = document.querySelector("canvas");
 const pen = canvas?.getContext("2d");
+const nameBox = document.querySelector("input");
 const status = document.querySelector<HTMLElement>("[role=status]");
-if (!canvas || !pen || !status) {
+if (!canvas || !pen || !nameBox || !status) {
   throw new Error("The graph can't be drawn. Reload this page.");
 }
-startGraph(canvas, pen, status);
+startGraph(canvas, pen, nameBox, status);

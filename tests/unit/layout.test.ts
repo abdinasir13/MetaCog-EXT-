@@ -1,6 +1,7 @@
 import * as fc from "fast-check";
 import { expect, test } from "vitest";
 import {
+  isOnTitle,
   layOut,
   linesToTabs,
   nodeAt,
@@ -199,6 +200,19 @@ test("a task, a search, and a tab with the same number keep their own places", (
     "Night trains",
   ]);
   expect(layout.nodes.map(({ x }) => Math.round(x))).toEqual([900, 600, 300]);
+});
+
+test("a task's name is beside its circle, not on it", () => {
+  const layout = layOut<GraphNode>(
+    [{ taskId: "task:1", title: "night trains", tabCount: 1 }],
+    [],
+    { width: 1366, height: 650 },
+  );
+  const [task] = layout.nodes;
+  const edge = task.x + nodeRadius(task, layout.radius);
+
+  expect(isOnTitle(layout, task, { x: edge, y: task.y })).toBe(false);
+  expect(isOnTitle(layout, task, { x: edge + 1, y: task.y })).toBe(true);
 });
 
 test("renaming a task changes no positions", () => {

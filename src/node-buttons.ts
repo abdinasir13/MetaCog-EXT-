@@ -28,6 +28,7 @@ export function createNodeButtons(canvas: HTMLCanvasElement): NodeButtons {
         button.tabIndex = id === entryId ? 0 : -1;
         if ("taskId" in node) {
           const { tabCount } = node;
+          button.ariaKeyShortcuts = "F2";
           button.ariaRoleDescription = "task";
           button.ariaExpanded = String(id === openedTaskId);
           button.ariaDescription = `${String(tabCount)} open ${tabCount === 1 ? "tab" : "tabs"}`;

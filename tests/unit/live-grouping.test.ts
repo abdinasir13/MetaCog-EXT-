@@ -290,6 +290,82 @@ test("with random events that repeat or come out of order, every open tab is in 
   );
 });
 
+test("a task keeps the name someone typed when a tab joins it", () => {
+  const [old, added] = [tab(7), tab(8)];
+  const named = { ...task("trip", [openPage(old)]), ...typed("Oslo") };
+  const tasks = placeTabs([named], [old, added], () => "new");
+
+  const grouped = groupTab(added, tasks, [old, added], () => 1, 0.5);
+
+  expect(grouped).toEqual([
+    { ...named, pages: [openPage(old), openPage(added)] },
+  ]);
+});
+
+test.each([
+  ["older", typed("Oslo"), {}],
+  ["newer", {}, typed("Oslo")],
+])(
+  "when two tasks join, a name typed for the %s one stays",
+  (_, older, newer) => {
+    const tabs = [tab(7), tab(8), tab(9)];
+    const tasks = placeTabs(
+      [
+        { ...task("a", [openPage(tabs[0])]), ...older },
+        { ...task("b", [openPage(tabs[1])]), ...newer },
+      ],
+      tabs,
+      () => "new",
+    );
+
+    const grouped = groupTab(tabs[2], tasks, tabs, () => 1, 0.5);
+
+    expect(grouped).toMatchObject([{ id: "a", ...typed("Oslo") }]);
+    expect(grouped.map(sortedTabIds)).toEqual([[7, 8, 9]]);
+  },
+);
+
+test("two tasks with typed names never join on their own", () => {
+  const tabs = [tab(7), tab(8), tab(9)];
+  const tasks = placeTabs(
+    [
+      { ...task("a", [openPage(tabs[0])]), ...typed("Oslo") },
+      { ...task("b", [openPage(tabs[1])]), ...typed("Rome") },
+    ],
+    tabs,
+    () => "new",
+  );
+
+  const grouped = groupTab(tabs[2], tasks, tabs, () => 1, 0.5);
+
+  expect(grouped.map(({ name }) => name)).toEqual(["Oslo", "Rome"]);
+  expect(grouped.map(sortedTabIds)).toEqual([[7, 9], [8]]);
+});
+
+test("a renamed page that matched nothing stays out of another renamed task, and stops waiting", () => {
+  const tabs = [tab(7), tab(8), tab(9), tab(10)];
+  const alike = (a: number, b: number) =>
+    [a, b].every((id) => id === 7 || id === 9) ? 1 : 0;
+  const tasks = placeTabs(
+    [
+      { ...task("a", [openPage(tabs[0])]), ...typed("Oslo") },
+      {
+        ...task("b", [openPage(tabs[1])]),
+        ...typed("Rome"),
+        waitsFor: "next tab",
+      },
+    ],
+    tabs,
+    countedIds(),
+  );
+
+  const afterNext = groupTab(tabs[2], tasks, tabs, alike, 0.5);
+  const afterAnother = groupTab(tabs[3], afterNext, tabs, alike, 0.5);
+
+  expect(afterNext.slice(0, 2).map(sortedTabIds)).toEqual([[7, 9], [8]]);
+  expect(afterAnother.map(sortedTabIds)).toEqual([[7, 9], [8], [10]]);
+});
+
 function tab(id: number, fields: Partial<ListedTab> = {}): ListedTab {
   return {
     id,
@@ -306,6 +382,10 @@ function openPage({ id, title, address }: ListedTab): SavedPage {
 
 function task(id: string, pages: SavedPage[]): SavedTask {
   return { id, name: id, pages };
+}
+
+function typed(name: string): Pick<SavedTask, "name" | "namedBy"> {
+  return { name, namedBy: "user" };
 }
 
 function countedIds(): () => string {

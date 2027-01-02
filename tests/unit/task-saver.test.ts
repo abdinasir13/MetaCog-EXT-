@@ -225,6 +225,55 @@ test("whether tabs can be grouped is saved when the model fails, and again once 
   expect(browser.canGroup).toEqual([false, true]);
 });
 
+test("a new name is saved by the time the change is reported done", async () => {
+  const trains = task([openPage(7, "Trains")]);
+  const browser = madeUpBrowser({
+    tasks: [trains],
+    tabs: [tab(7, "Trains")],
+  });
+  const saver = createTaskSaver(browser);
+
+  await saver.changeTask({ how: "renamed", taskId: "task", name: "Oslo" });
+
+  expect(browser.saved).toEqual([
+    [{ ...trains, name: "Oslo", namedBy: "user" }],
+  ]);
+});
+
+test("a name typed while a tab is being grouped is kept, even if its task joins another", async () => {
+  const browser = madeUpBrowser({
+    tasks: [
+      task([openPage(7, "Trains")]),
+      { ...task([openPage(8, "Trains to Oslo")]), id: "newer" },
+    ],
+    tabs: [
+      tab(7, "Trains"),
+      tab(8, "Trains to Oslo"),
+      tab(9, "Trains to Rome"),
+    ],
+  });
+  let renaming: Promise<void> | undefined;
+  const saver = createTaskSaver({
+    ...browser,
+    comparePages: (pages) => {
+      renaming ??= saver.changeTask({
+        how: "renamed",
+        taskId: "newer",
+        name: "Holiday",
+      });
+      return browser.comparePages(pages);
+    },
+  });
+
+  await saver.update();
+  await renaming;
+
+  expect(browser.saved.at(-1)).toMatchObject([
+    { id: "task", name: "Holiday", namedBy: "user" },
+  ]);
+  expect(browser.saved.at(-1)?.map(openTabIds)).toEqual([[7, 8, 9]]);
+});
+
 function madeUpBrowser({
   tasks,
   tabs,

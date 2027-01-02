@@ -18,6 +18,26 @@ canvas {
   min-height: 0;
 }
 
+input {
+  position: absolute;
+  box-sizing: border-box;
+  width: 240px;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid #f7fafd;
+  border-radius: 7px;
+  outline: none;
+  background: #122030;
+  color: #f7fafd;
+  color-scheme: dark;
+  font:
+    600 14px/1.5 Inter,
+    "Segoe UI Variable Text",
+    "Segoe UI",
+    system-ui,
+    sans-serif;
+}
+
 [role="status"] {
   margin: 0;
   color: #f7fafd;
