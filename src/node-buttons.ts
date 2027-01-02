@@ -23,6 +23,7 @@ export function createNodeButtons(canvas: HTMLCanvasElement): NodeButtons {
         if (button.textContent !== node.title) button.textContent = node.title;
         button.tabIndex = id === entryId ? 0 : -1;
         if (buttons.has(id)) continue;
+        if ("taskId" in node) button.ariaRoleDescription = "task";
         buttons.set(id, button);
         canvas.append(button);
       }

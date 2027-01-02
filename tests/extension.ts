@@ -12,11 +12,22 @@ import {
 
 type Circle = { x: number; y: number; radius: number; filled: boolean };
 type Title = { x: number; y: number; text: string };
-type Drawing = { circles: Circle[]; titles: Title[]; drawnAtMs: number };
+type Point = { x: number; y: number };
+type Drawing = {
+  circles: Circle[];
+  titles: Title[];
+  taskCircles: Circle[];
+  taskNames: Title[];
+  lines: { from: Point; to: Point }[];
+  drawnAtMs: number;
+};
 
 type PenMethods = {
+  font: string;
   clearRect: (x: number, y: number, width: number, height: number) => void;
   beginPath: () => void;
+  moveTo: (x: number, y: number) => void;
+  lineTo: (x: number, y: number) => void;
   arc: (x: number, y: number, radius: number, from: number, to: number) => void;
   fill: () => void;
   fillText: (text: string, x: number, y: number) => void;
@@ -133,6 +144,34 @@ export async function openTabs(
   );
 }
 
+export async function openGroupedTabs(
+  page: Page,
+  tabs: Parameters<typeof openTabs>[1],
+): Promise<void> {
+  await openTabs(page, tabs);
+  await page.evaluate(async () => {
+    type Saved = { pages: { state: string }[]; waitsFor?: string }[];
+    const isGroupedAndDrawn = async () => {
+      const { tasks: saved } = await chrome.storage.local.get<{
+        tasks?: { tasks: Saved };
+      }>("tasks");
+      const open = (saved?.tasks ?? []).filter(({ pages }) =>
+        pages.some(({ state }) => state === "open"),
+      );
+      const { circles, taskCircles, lines } = globalThis.latestDrawing ?? {};
+      return (
+        open.length > 0 &&
+        open.every(({ waitsFor }) => waitsFor !== "grouping") &&
+        taskCircles?.length === open.length &&
+        lines?.length === circles?.length
+      );
+    };
+    while (!(await isGroupedAndDrawn())) {
+      await new Promise(requestAnimationFrame);
+    }
+  });
+}
+
 export async function stopBackgroundCode(
   context: BrowserContext,
   page: Page,
@@ -193,15 +232,27 @@ export function recordDrawing(): void {
   const original = {
     clearRect: pen.clearRect,
     beginPath: pen.beginPath,
+    moveTo: pen.moveTo,
+    lineTo: pen.lineTo,
     arc: pen.arc,
     fill: pen.fill,
     fillText: pen.fillText,
   };
-  let drawing: Drawing = { circles: [], titles: [], drawnAtMs: 0 };
+  const startDrawing = (): Drawing => ({
+    circles: [],
+    titles: [],
+    taskCircles: [],
+    taskNames: [],
+    lines: [],
+    drawnAtMs: 0,
+  });
+  const isForTask = (pen: PenMethods) => /^(600|bold) /.test(pen.font);
+  let drawing = startDrawing();
   let circleInPath: Circle | undefined;
+  let lineStart: Point = { x: 0, y: 0 };
 
   pen.clearRect = function (...area) {
-    drawing = { circles: [], titles: [], drawnAtMs: 0 };
+    drawing = startDrawing();
     const current = drawing;
     original.clearRect.apply(this, area);
     requestAnimationFrame(() => {
@@ -213,10 +264,19 @@ export function recordDrawing(): void {
     circleInPath = undefined;
     original.beginPath.call(this);
   };
+  pen.moveTo = function (x, y) {
+    lineStart = { x, y };
+    original.moveTo.call(this, x, y);
+  };
+  pen.lineTo = function (x, y) {
+    drawing.lines.push({ from: lineStart, to: { x, y } });
+    original.lineTo.call(this, x, y);
+  };
   pen.arc = function (...arc) {
     const [x, y, radius] = arc;
     circleInPath = { x, y, radius, filled: false };
-    drawing.circles.push(circleInPath);
+    const { circles, taskCircles } = drawing;
+    (isForTask(this) ? taskCircles : circles).push(circleInPath);
     original.arc.apply(this, arc);
   };
   pen.fill = function () {
@@ -224,7 +284,8 @@ export function recordDrawing(): void {
     original.fill.call(this);
   };
   pen.fillText = function (text, x, y) {
-    drawing.titles.push({ x, y, text });
+    const { titles, taskNames } = drawing;
+    (isForTask(this) ? taskNames : titles).push({ x, y, text });
     original.fillText.call(this, text, x, y);
   };
 

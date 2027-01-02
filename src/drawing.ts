@@ -1,6 +1,12 @@
-import type { NodeId } from "./domain/graph.ts";
+import type { GraphNode, NodeId } from "./domain/graph.ts";
 import { highlights } from "./domain/highlight.ts";
-import type { Layout, PlacedNode, Size } from "./domain/layout.ts";
+import {
+  linesToTabs,
+  nodeRadius,
+  type Layout,
+  type PlacedNode,
+  type Size,
+} from "./domain/layout.ts";
 import {
   fitTitle,
   fullTitleRoom,
@@ -16,9 +22,13 @@ const colors = {
   title: "#f7fafd",
   titleOutline: "#1422318c",
   glow: "#f2f6fa21",
+  line: "#f2f6fa66",
 };
-const titleFont =
-  '400 12px Inter, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif';
+const fontFamily =
+  'Inter, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif';
+const titleFont = `400 12px ${fontFamily}`;
+const taskNameFont = `600 14px ${fontFamily}`;
+const lineWidth = 1.5;
 const glowWidth = 5;
 const ringGap = 3;
 const ringWidth = 2;
@@ -36,7 +46,6 @@ export function draw(pen: CanvasRenderingContext2D, scene: Scene): void {
   const { layout, size, pixelRatio } = scene;
   pen.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
   pen.clearRect(0, 0, size.width, size.height);
-  pen.font = titleFont;
   pen.textBaseline = "middle";
   pen.lineJoin = "round";
 
@@ -46,14 +55,32 @@ export function draw(pen: CanvasRenderingContext2D, scene: Scene): void {
     scene.focusedId,
     scene.windowHasFocus,
   );
+  drawLines(pen, layout);
   for (const node of layout.nodes) drawNode(pen, node, layout);
   for (const { node, glow, ring } of highlighted) {
+    pen.font = fontOf(node);
+    const radius = nodeRadius(node, layout.radius);
     if (cutTitle(pen, node) !== node.title) {
       drawFullTitle(pen, node, layout, size);
     }
-    if (glow) drawGlow(pen, node, layout.radius);
-    if (ring) drawRing(pen, node, layout.radius);
+    if (glow) drawGlow(pen, node, radius);
+    if (ring) drawRing(pen, node, radius);
   }
+}
+
+function drawLines(pen: CanvasRenderingContext2D, layout: Layout): void {
+  pen.strokeStyle = colors.line;
+  pen.lineWidth = lineWidth;
+  pen.beginPath();
+  for (const { from, to } of linesToTabs(layout)) {
+    pen.moveTo(from.x, from.y);
+    pen.lineTo(to.x, to.y);
+  }
+  pen.stroke();
+}
+
+function fontOf(node: GraphNode): string {
+  return "taskId" in node ? taskNameFont : titleFont;
 }
 
 function drawNode(
@@ -61,7 +88,8 @@ function drawNode(
   node: PlacedNode,
   { radius, titleOffset }: Layout,
 ): void {
-  fillCircle(pen, node, radius, colors.node);
+  pen.font = fontOf(node);
+  fillCircle(pen, node, nodeRadius(node, radius), colors.node);
   const title = cutTitle(pen, node);
   if (title) drawTitle(pen, title, node.x + titleOffset, node.y);
 }

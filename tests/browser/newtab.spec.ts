@@ -1,4 +1,4 @@
-import { expect, openTabs, pageTitled, test } from "../extension.ts";
+import { expect, openGroupedTabs, pageTitled, test } from "../extension.ts";
 
 test("a new tab shows the graph page", async ({ metacog }) => {
   await expect(metacog).toHaveTitle("MetaCog");
@@ -23,7 +23,9 @@ test("MetaCog contacts no other site while tabs are opened, selected, and closed
   metacog,
   outsideRequests,
 }) => {
-  await openTabs(metacog, { thisWindow: ["Bike repair", "Night trains"] });
+  await openGroupedTabs(metacog, {
+    thisWindow: ["Bike repair", "Night trains"],
+  });
   await expect
     .poll(() =>
       metacog.evaluate(() =>
@@ -56,7 +58,7 @@ test("MetaCog contacts no other site while tabs are opened, selected, and closed
 test("five tabs in two windows give exactly five titled nodes", async ({
   metacog,
 }) => {
-  await openTabs(metacog, {
+  await openGroupedTabs(metacog, {
     thisWindow: ["Bike repair", "Night trains"],
     otherWindow: ["Garden plans", "Paint colors", "Soup recipes"],
   });
@@ -83,7 +85,7 @@ test("five tabs in two windows give exactly five titled nodes", async ({
 test("selecting a node goes to its tab in another window", async ({
   metacog,
 }) => {
-  await openTabs(metacog, {
+  await openGroupedTabs(metacog, {
     thisWindow: ["Bike repair"],
     otherWindow: ["Garden plans", "Paint colors"],
   });
@@ -121,7 +123,7 @@ test("selecting a node goes to its tab in another window", async ({
 
 test("pointing at a shortened title shows all of it", async ({ metacog }) => {
   const longTitle = "Every bus, tram, and ferry timetable ".repeat(3).trim();
-  await openTabs(metacog, { thisWindow: [longTitle] });
+  await openGroupedTabs(metacog, { thisWindow: [longTitle] });
   await expect
     .poll(() =>
       metacog.evaluate(() =>
@@ -148,7 +150,7 @@ test("focusing a shortened title with the keyboard shows all of it", async ({
   metacog,
 }) => {
   const longTitle = "Every bus, tram, and ferry timetable ".repeat(3).trim();
-  await openTabs(metacog, { thisWindow: [longTitle] });
+  await openGroupedTabs(metacog, { thisWindow: [longTitle] });
   await expect
     .poll(() =>
       metacog.evaluate(() =>
@@ -172,7 +174,7 @@ test("focusing a shortened title with the keyboard shows all of it", async ({
 test("moving from a node to empty space removes the glow and the hand cursor", async ({
   metacog,
 }) => {
-  await openTabs(metacog, { thisWindow: ["Bike repair"] });
+  await openGroupedTabs(metacog, { thisWindow: ["Bike repair"] });
   await expect
     .poll(() =>
       metacog.evaluate(() =>
@@ -206,7 +208,7 @@ test("moving from a node to empty space removes the glow and the hand cursor", a
 test("moving the pointer within a node doesn't redraw the graph", async ({
   metacog,
 }) => {
-  await openTabs(metacog, { thisWindow: ["Bike repair"] });
+  await openGroupedTabs(metacog, { thisWindow: ["Bike repair"] });
   await expect
     .poll(() =>
       metacog.evaluate(() =>
@@ -255,7 +257,7 @@ test("moving the pointer within a node doesn't redraw the graph", async ({
 });
 
 test("the pointer leaving the graph removes the glow", async ({ metacog }) => {
-  await openTabs(metacog, { thisWindow: ["Bike repair"] });
+  await openGroupedTabs(metacog, { thisWindow: ["Bike repair"] });
   await expect
     .poll(() =>
       metacog.evaluate(() =>
@@ -286,7 +288,7 @@ test("the pointer leaving the graph removes the glow", async ({ metacog }) => {
 test("making the window smaller keeps every node inside the graph", async ({
   metacog,
 }) => {
-  await openTabs(metacog, {
+  await openGroupedTabs(metacog, {
     thisWindow: [
       "Bike repair",
       "Garden plans",
@@ -334,7 +336,7 @@ test("making the window smaller keeps every node inside the graph", async ({
 test("a node with no room for its title is drawn without one", async ({
   metacog,
 }) => {
-  await openTabs(metacog, { thisWindow: ["Bike repair"] });
+  await openGroupedTabs(metacog, { thisWindow: ["Bike repair"] });
   await expect
     .poll(() =>
       metacog.evaluate(() =>
@@ -394,7 +396,9 @@ test("a tab that is still loading shows the address it is going to", async ({
 test("opening and closing a tab redraws within 500 ms without a reload", async ({
   metacog,
 }) => {
-  await openTabs(metacog, { thisWindow: ["Bike repair", "Night trains"] });
+  await openGroupedTabs(metacog, {
+    thisWindow: ["Bike repair", "Night trains"],
+  });
   await expect
     .poll(() =>
       metacog.evaluate(() =>
@@ -447,7 +451,7 @@ test("opening and closing a tab redraws within 500 ms without a reload", async (
 test("the keyboard alone reaches every node and selects one in another window", async ({
   metacog,
 }) => {
-  await openTabs(metacog, {
+  await openGroupedTabs(metacog, {
     thisWindow: ["Bike repair", "Night trains"],
     otherWindow: ["Garden plans", "Paint colors", "Soup recipes"],
   });
@@ -522,7 +526,7 @@ test("each arrow key moves focus in its own direction", async ({ metacog }) => {
     metacog.evaluate(() => globalThis.latestDrawing?.titles ?? []);
 
   await metacog.setViewportSize(oneColumn);
-  await openTabs(metacog, {
+  await openGroupedTabs(metacog, {
     thisWindow: ["Bike repair", "Night trains", "Paint colors"],
   });
   await expect
@@ -557,7 +561,7 @@ test("each arrow key moves focus in its own direction", async ({ metacog }) => {
 });
 
 test("the ring disappears when focus leaves the graph", async ({ metacog }) => {
-  await openTabs(metacog, { thisWindow: ["Bike repair"] });
+  await openGroupedTabs(metacog, { thisWindow: ["Bike repair"] });
   await expect
     .poll(() =>
       metacog.evaluate(() =>
@@ -589,7 +593,7 @@ test("the ring disappears when focus leaves the graph", async ({ metacog }) => {
 test("the ring is hidden while the window isn't focused", async ({
   metacog,
 }) => {
-  await openTabs(metacog, { thisWindow: ["Bike repair"] });
+  await openGroupedTabs(metacog, { thisWindow: ["Bike repair"] });
   await expect
     .poll(() =>
       metacog.evaluate(() =>
@@ -626,7 +630,9 @@ test("the ring is hidden while the window isn't focused", async ({
 });
 
 test("the Tab key's stop follows the focused node", async ({ metacog }) => {
-  await openTabs(metacog, { thisWindow: ["Bike repair", "Night trains"] });
+  await openGroupedTabs(metacog, {
+    thisWindow: ["Bike repair", "Night trains"],
+  });
   await expect
     .poll(() =>
       metacog.evaluate(() =>
@@ -650,7 +656,9 @@ test("the Tab key's stop follows the focused node", async ({ metacog }) => {
 });
 
 test("the graph is one stop for the Tab key", async ({ metacog }) => {
-  await openTabs(metacog, { thisWindow: ["Bike repair", "Night trains"] });
+  await openGroupedTabs(metacog, {
+    thisWindow: ["Bike repair", "Night trains"],
+  });
   await expect
     .poll(() =>
       metacog.evaluate(() =>
@@ -672,7 +680,7 @@ test("closing the focused node's tab moves focus to another node", async ({
   metacog,
 }) => {
   const opened = ["Bike repair", "Night trains", "Paint colors"];
-  await openTabs(metacog, { thisWindow: opened });
+  await openGroupedTabs(metacog, { thisWindow: opened });
   await expect
     .poll(() =>
       metacog.evaluate(() =>
@@ -724,7 +732,7 @@ test("closing a tab leaves focus alone when no node has it", async ({
   metacog,
 }) => {
   const opened = ["Bike repair", "Night trains"];
-  await openTabs(metacog, { thisWindow: opened });
+  await openGroupedTabs(metacog, { thisWindow: opened });
   await expect
     .poll(() =>
       metacog.evaluate(() =>

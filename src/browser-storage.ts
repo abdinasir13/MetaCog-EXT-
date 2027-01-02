@@ -11,9 +11,26 @@ export async function saveTasks(tasks: readonly SavedTask[]): Promise<void> {
   });
 }
 
-async function browserRunId(): Promise<string> {
+export async function readCurrentTasks(): Promise<SavedTask[]> {
+  const [{ tasks }, browserRunId] = await Promise.all([
+    chrome.storage.local.get("tasks"),
+    savedBrowserRunId(),
+  ]);
+  return browserRunId === undefined ? [] : fromSaved(tasks, browserRunId);
+}
+
+export function onTasksSaved(listener: () => void): void {
+  chrome.storage.local.onChanged.addListener(listener);
+}
+
+async function savedBrowserRunId(): Promise<string | undefined> {
   const { browserRunId } = await chrome.storage.session.get("browserRunId");
-  if (typeof browserRunId === "string") return browserRunId;
+  return typeof browserRunId === "string" ? browserRunId : undefined;
+}
+
+async function browserRunId(): Promise<string> {
+  const savedId = await savedBrowserRunId();
+  if (savedId !== undefined) return savedId;
   const newId = crypto.randomUUID();
   await chrome.storage.session.set({ browserRunId: newId });
   return newId;

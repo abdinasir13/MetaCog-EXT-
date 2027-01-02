@@ -1,3 +1,4 @@
+import { onTasksSaved, readCurrentTasks } from "./browser-storage.ts";
 import {
   graphPage,
   listOpenTabs,
@@ -14,6 +15,7 @@ import {
   type GraphNode,
   type NodeId,
 } from "./domain/graph.ts";
+import { addTasks } from "./domain/task-nodes.ts";
 import { listenForInput } from "./input.ts";
 import { layOut, nodeAt, resizeLayout, type Size } from "./domain/layout.ts";
 import { createNodeButtons } from "./node-buttons.ts";
@@ -44,7 +46,11 @@ function startGraph(
   }, requestAnimationFrame);
 
   const readTabs = oneAtATime(async () => {
-    showGraph(buildGraph(await listOpenTabs(), graphPage));
+    const [tabs, tasks] = await Promise.all([
+      listOpenTabs(),
+      readCurrentTasks(),
+    ]);
+    showGraph(addTasks(buildGraph(tabs, graphPage), tasks));
   });
 
   function focusedId(): NodeId | undefined {
@@ -114,6 +120,7 @@ function startGraph(
 
   resize();
   onTabsChanged(() => void readTabs());
+  onTasksSaved(() => void readTabs());
   void readTabs();
 }
 
