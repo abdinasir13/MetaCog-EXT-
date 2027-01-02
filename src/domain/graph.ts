@@ -7,15 +7,19 @@ export function buildGraph(
   tabs: readonly OpenTab[],
   graphPage: string,
 ): TabNode[] {
-  return tabs
-    .filter(
-      ({ address }) =>
-        address !== graphPage && !browserNewTabPage.test(address),
-    )
-    .map(({ id, title, address }) => ({
-      tabId: id,
-      title: title.trim() || address || "Untitled tab",
-    }));
+  return tabsOnGraph(tabs, graphPage).map(({ id, title, address }) => ({
+    tabId: id,
+    title: title.trim() || address || "Untitled tab",
+  }));
+}
+
+export function tabsOnGraph(
+  tabs: readonly OpenTab[],
+  graphPage: string,
+): OpenTab[] {
+  return tabs.filter(
+    ({ address }) => address !== graphPage && !browserNewTabPage.test(address),
+  );
 }
 
 type BrowserTab = {
