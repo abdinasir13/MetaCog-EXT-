@@ -3,6 +3,7 @@ import { highlights } from "./domain/highlight.ts";
 import {
   linesToTabs,
   nodeRadius,
+  titleOffsetOf,
   type Layout,
   type PlacedNode,
   type Size,
@@ -19,6 +20,7 @@ const colors = {
   titlePanel: "#122030",
   titlePanelEdge: "#ffffff30",
   node: "#f2f6fa",
+  count: "#101c28",
   title: "#f7fafd",
   titleOutline: "#1422318c",
   glow: "#f2f6fa21",
@@ -28,6 +30,7 @@ const fontFamily =
   'Inter, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif';
 const titleFont = `400 12px ${fontFamily}`;
 const taskNameFont = `600 14px ${fontFamily}`;
+const largestCountSize = 13;
 const lineWidth = 1.5;
 const glowWidth = 5;
 const ringGap = 3;
@@ -86,12 +89,34 @@ function fontOf(node: GraphNode): string {
 function drawNode(
   pen: CanvasRenderingContext2D,
   node: PlacedNode,
-  { radius, titleOffset }: Layout,
+  layout: Layout,
 ): void {
+  const radius = nodeRadius(node, layout.radius);
   pen.font = fontOf(node);
-  fillCircle(pen, node, nodeRadius(node, radius), colors.node);
+  fillCircle(pen, node, radius, colors.node);
   const title = cutTitle(pen, node);
-  if (title) drawTitle(pen, title, node.x + titleOffset, node.y);
+  if (title)
+    drawTitle(pen, title, node.x + titleOffsetOf(node, layout), node.y);
+  if ("taskId" in node) drawTabCount(pen, node, node.tabCount, radius);
+}
+
+function drawTabCount(
+  pen: CanvasRenderingContext2D,
+  { x, y }: PlacedNode,
+  tabCount: number,
+  radius: number,
+): void {
+  const count = String(tabCount);
+  const size = Math.min(
+    largestCountSize,
+    radius * 1.1,
+    (radius * 2.6) / count.length,
+  );
+  pen.font = `650 ${String(size)}px ${fontFamily}`;
+  pen.textAlign = "center";
+  pen.fillStyle = colors.count;
+  pen.fillText(count, x, y);
+  pen.textAlign = "start";
 }
 
 function cutTitle(pen: CanvasRenderingContext2D, node: PlacedNode): string {
@@ -108,7 +133,15 @@ function drawFullTitle(
     textWidth(pen, text),
   );
   const width = textWidth(pen, title);
-  const place = placeFullTitle(node, width, layout, size);
+  const place = placeFullTitle(
+    node,
+    width,
+    {
+      radius: nodeRadius(node, layout.radius),
+      titleOffset: titleOffsetOf(node, layout),
+    },
+    size,
+  );
   const panel = titlePanel(place, width);
 
   pen.fillStyle = colors.titlePanel;

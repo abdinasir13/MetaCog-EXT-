@@ -78,7 +78,11 @@ test.each([
 );
 
 test("when the focused tab closes, focus can go to a task", () => {
-  const task = { taskId: "task:1", title: "Trip to Oslo" } as const;
+  const task = {
+    taskId: "task:1",
+    title: "Trip to Oslo",
+    tabCount: 1,
+  } as const;
   const tab = { tabId: 1, title: "Night trains" };
   const place = { x: 100, y: 100, titleWidth: 100 };
   const state: GraphState = {

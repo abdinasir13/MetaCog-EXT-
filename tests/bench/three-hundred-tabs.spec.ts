@@ -79,26 +79,46 @@ test("with 300 loaded tabs, the graph is usable within 1 second", async ({
     });
     const page = await opening;
     await expect
-      .poll(() => page.evaluate(() => globalThis.latestDrawing?.circles.length))
+      .poll(() =>
+        page.evaluate(() =>
+          globalThis.latestDrawing?.tabCounts.reduce(
+            (sum, { text }) => sum + Number(text),
+            0,
+          ),
+        ),
+      )
       .toBe(tabCount);
     const usable = await page.evaluate(() => globalThis.latestDrawing);
     if (!usable) throw new Error("The graph wasn't drawn");
-    expect(usable.lines).toHaveLength(tabCount);
-    expect(usable.taskCircles.length).toBeGreaterThan(0);
+    expect(usable.circles).toEqual([]);
+    expect(usable.tabCounts).toHaveLength(usable.taskCircles.length);
     timesMs.push(Math.round(usable.drawnAtMs - openedAtMs));
 
     await page.waitForTimeout(500);
     const later = await page.evaluate(() => globalThis.latestDrawing);
-    expect(later?.circles).toEqual(usable.circles);
     expect(later?.taskCircles).toEqual(usable.taskCircles);
     expect(
       await page.evaluate(() => innerWidth),
       "The test window was minimized",
     ).toBeGreaterThan(0);
 
-    const button = page.locator("button").nth(run * 70);
+    const taskIndex = run % usable.taskCircles.length;
+    const task = usable.taskCircles[taskIndex];
+    const tabsInTask = Number(usable.tabCounts[taskIndex].text);
+    await page.mouse.click(task.x, task.y);
+    await expect
+      .poll(() => page.evaluate(() => globalThis.latestDrawing?.circles.length))
+      .toBe(tabsInTask);
+    const opened = await page.evaluate(() => globalThis.latestDrawing);
+    if (!opened) throw new Error("The task wasn't drawn");
+    expect(opened.lines).toHaveLength(tabsInTask);
+
+    const tabIndex = (run * 70) % tabsInTask;
+    const button = page
+      .locator("button:not([aria-roledescription])")
+      .nth(tabIndex);
     const title = await button.textContent();
-    const circle = usable.circles[run * 70];
+    const circle = opened.circles[tabIndex];
     await page.mouse.click(circle.x, circle.y);
     await expect
       .poll(() =>

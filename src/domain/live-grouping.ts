@@ -1,5 +1,11 @@
 import type { ListedTab, OpenTab } from "./graph.ts";
-import { addTab, type HowAlike, type TabToGroup } from "./grouping.ts";
+import {
+  addTab,
+  type HowAlike,
+  type TabToGroup,
+  type Task,
+} from "./grouping.ts";
+import { areSeparated, separationsOf } from "./moving.ts";
 import { nameTask } from "./naming.ts";
 import { matchTabs, openTabIds, type SavedTask } from "./saved-tasks.ts";
 import { searchText } from "./search.ts";
@@ -50,6 +56,10 @@ export function groupTab(
   howAlike: HowAlike,
   closeEnough: number,
 ): SavedTask[] {
+  const isUngrouped = tasks.some(
+    (task) => waitsForGrouping(task) && openTabIds(task).includes(tab.id),
+  );
+  if (!isUngrouped) return [...tasks];
   const listed = new Set(tabs.map(({ id }) => id));
   const openTasks = tasks
     .filter((task) => !waitsForGrouping(task))
@@ -57,12 +67,15 @@ export function groupTab(
       tabIds: openTabIds(task).filter((tabId) => listed.has(tabId)),
     }))
     .filter(({ tabIds }) => tabIds.length > 0);
+  const previousTab = tabWaitingForNext(tasks, tabs);
   const found = addTab(
     toTabToGroup(tab),
-    tabWaitingForNext(tasks, tabs),
+    previousTab,
     openTasks,
     howAlike,
     closeEnough,
+    (task, otherTask) =>
+      mayJoin(savedTasksOf(task, tasks), savedTasksOf(otherTask, tasks)),
   ).find(({ tabIds }) => tabIds.includes(tab.id));
   if (!found) return [...tasks];
 
@@ -70,16 +83,51 @@ export function groupTab(
     openTabIds(task).some((tabId) => found.tabIds.includes(tabId)),
   );
   const matchedNothing = found.tabIds.length === 1 && !isSearch(tab);
+  const typedName = joining.find(({ namedBy }) => namedBy === "user")?.name;
+  const separations = separationsOf(joining, tasks);
   const joined: SavedTask = {
     id: joining[0].id,
-    name: nameTask(found, tabs, howAlike),
+    name: typedName ?? nameTask(found, tabs, howAlike),
+    ...(typedName !== undefined && { namedBy: "user" }),
     pages: joining.flatMap(({ pages }) => pages),
+    ...(separations.length > 0 && { keptApartFrom: separations }),
     ...(matchedNothing && { waitsFor: "next tab" }),
   };
   return tasks.flatMap((task) => {
     if (task === joining[0]) return [joined];
-    return joining.includes(task) ? [] : [task];
+    if (joining.includes(task)) return [];
+    return [
+      isTaskOf(previousTab, task) ? { ...task, waitsFor: undefined } : task,
+    ];
   });
+}
+
+function mayJoin(
+  tasks: readonly SavedTask[],
+  otherTasks: readonly SavedTask[],
+): boolean {
+  const wouldLoseName = [tasks, otherTasks].every((group) =>
+    group.some(({ namedBy }) => namedBy === "user"),
+  );
+  return (
+    !wouldLoseName &&
+    !tasks.some((task) =>
+      otherTasks.some((otherTask) => areSeparated(task, otherTask)),
+    )
+  );
+}
+
+function savedTasksOf(
+  { tabIds }: Task,
+  savedTasks: readonly SavedTask[],
+): SavedTask[] {
+  return savedTasks.filter((task) =>
+    openTabIds(task).some((tabId) => tabIds.includes(tabId)),
+  );
+}
+
+function isTaskOf(tab: TabToGroup | undefined, task: SavedTask): boolean {
+  return tab !== undefined && openTabIds(task).includes(tab.id);
 }
 
 function startTask(tab: OpenTab, id: string): SavedTask {

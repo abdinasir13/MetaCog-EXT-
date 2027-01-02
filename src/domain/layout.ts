@@ -21,6 +21,8 @@ export type Layout<Node = GraphNode> = {
 
 type JoinedNode = WithId<NodeId> & InTask;
 
+type Circle = Point & { radius: number };
+
 type Grid = {
   cell: Size;
   radius: number;
@@ -32,7 +34,7 @@ const largestCell = { width: 240, height: 40 };
 const filledShare = 0.7;
 const largestRadius = 7.7;
 const smallestRadius = 3;
-const taskRadiusScale = 1.3;
+const taskRadiusScale = 1.7;
 const titleGap = 6;
 const margin = 12;
 const titleHeight = 16;
@@ -66,9 +68,11 @@ export function layOut<Node extends GraphNode>(
       ...node,
       ...points[index],
       titleWidth: roomForTitle(
-        points[index],
-        points,
-        grid.radius,
+        { ...points[index], radius: nodeRadius(node, grid.radius) },
+        points.map((point, other) => ({
+          ...point,
+          radius: nodeRadius(nodes[other], grid.radius),
+        })),
         size.width,
         isTask(node) ? taskNameHeight : titleHeight,
       ),
@@ -113,21 +117,26 @@ export function resizeLayout<Node extends GraphNode>(
   return layOut(nodes, scaled, to);
 }
 
-export function nodeAt(
-  { nodes, radius, titleOffset }: Layout,
-  point: Point,
-): PlacedNode | undefined {
-  return nodes
+export function nodeAt(layout: Layout, point: Point): PlacedNode | undefined {
+  return layout.nodes
     .filter((node) => {
-      const reach = Math.max(nodeRadius(node, radius), titleHeight / 2);
+      const reach = Math.max(nodeRadius(node, layout.radius), titleHeight / 2);
       return (
         Math.abs(point.y - node.y) <= reach &&
         point.x >= node.x - reach &&
-        point.x <= node.x + titleOffset + node.titleWidth
+        point.x <= node.x + titleOffsetOf(node, layout) + node.titleWidth
       );
     })
     .sort((a, b) => Math.abs(point.y - a.y) - Math.abs(point.y - b.y))
     .at(0);
+}
+
+export function isOnTitle(
+  layout: Layout,
+  node: PlacedNode,
+  point: Point,
+): boolean {
+  return point.x > node.x + nodeRadius(node, layout.radius);
 }
 
 export function linesToTabs({ nodes }: Layout): { from: Point; to: Point }[] {
@@ -141,6 +150,13 @@ export function linesToTabs({ nodes }: Layout): { from: Point; to: Point }[] {
 
 export function nodeRadius(node: GraphNode, radius: number): number {
   return isTask(node) ? radius * taskRadiusScale : radius;
+}
+
+export function titleOffsetOf(
+  node: GraphNode,
+  { radius, titleOffset }: Pick<Layout, "radius" | "titleOffset">,
+): number {
+  return titleOffset + nodeRadius(node, radius) - radius;
 }
 
 export function gridFor(count: number, size: Size): Grid {
@@ -325,17 +341,16 @@ function nearestPoint(points: readonly Point[], to: Point): Point {
 }
 
 function roomForTitle(
-  node: Point,
-  others: readonly Point[],
-  radius: number,
+  node: Circle,
+  others: readonly Circle[],
   graphWidth: number,
   height: number,
 ): number {
-  const start = node.x + radius + titleGap;
+  const start = node.x + node.radius + titleGap;
   const end = others
     .filter((other) => other.x > node.x && Math.abs(other.y - node.y) < height)
     .reduce(
-      (nearest, other) => Math.min(nearest, other.x - radius - titleGap),
+      (nearest, other) => Math.min(nearest, other.x - other.radius - titleGap),
       graphWidth - titleGap,
     );
   return clamp(end - start, 0, largestCell.width);
