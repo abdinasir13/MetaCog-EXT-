@@ -1,6 +1,10 @@
 export type OpenTab = { id: number; title: string; address: string };
 export type ListedTab = OpenTab & { isLoading: boolean };
-export type TaskNode = { taskId: `task:${string}`; title: string };
+export type TaskNode = {
+  taskId: `task:${string}`;
+  title: string;
+  tabCount: number;
+};
 export type SearchNode = { searchId: `search:${string}`; title: string };
 export type InTask = { inTask?: TaskNode["taskId"] };
 export type TabNode = { tabId: number; title: string } & InTask;

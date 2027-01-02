@@ -12,7 +12,6 @@ import {
 } from "./browser-tabs.ts";
 import { draw } from "./drawing.ts";
 import { nextNode, type Direction } from "./domain/focus.ts";
-import { updateGraph, type GraphState } from "./domain/graph-state.ts";
 import {
   buildGraph,
   nodeId,
@@ -20,10 +19,20 @@ import {
   type GraphNode,
   type NodeId,
 } from "./domain/graph.ts";
+import {
+  enterNode,
+  leaveTask,
+  openTask,
+  resizeViews,
+  shownView,
+  startViews,
+  updateViews,
+  type Views,
+} from "./domain/views.ts";
 import { addTasks } from "./domain/task-nodes.ts";
 import { graphMessage } from "./domain/graph-message.ts";
-import { listenForInput } from "./input.ts";
-import { layOut, nodeAt, resizeLayout, type Size } from "./domain/layout.ts";
+import { listenForEscape, listenForInput } from "./input.ts";
+import { nodeAt, type Size } from "./domain/layout.ts";
 import { createNodeButtons } from "./node-buttons.ts";
 import { oneAtATime, oncePerFrame } from "./scheduling.ts";
 
@@ -33,18 +42,13 @@ function startGraph(
   status: HTMLElement,
 ): void {
   const buttons = createNodeButtons(canvas);
-  let size: Size = { width: 0, height: 0 };
-  let state: GraphState = {
-    graph: [],
-    layout: layOut([], [], { width: 1, height: 1 }),
-    entryTabId: undefined,
-  };
+  let views = startViews({ width: 1, height: 1 });
   let pointedId: NodeId | undefined;
 
   const requestDraw = oncePerFrame(() => {
     draw(pen, {
-      layout: state.layout,
-      size,
+      layout: shownView(views).layout,
+      size: views.size,
       pixelRatio: devicePixelRatio,
       pointedId,
       focusedId: focusedId(),
@@ -67,17 +71,23 @@ function startGraph(
   }
 
   function showGraph(nodes: readonly GraphNode[]): void {
-    const hadFocus = focusedId() !== undefined;
-    const update = updateGraph(state, nodes, size, hadFocus);
-    if (!update) return;
-    state = update.state;
-    buttons.update(state.graph, state.entryTabId);
-    if (update.tabIdToFocus !== undefined) buttons.focus(update.tabIdToFocus);
+    const update = updateViews(views, nodes, focusedId() !== undefined);
+    showViews(update.views, update.idToFocus);
+  }
+
+  function showViews(next: Views, idToFocus?: NodeId): void {
+    const before = views;
+    views = next;
+    const shown = shownView(views);
+    if (shown === shownView(before)) return;
+    buttons.update(shown.graph, shown.entryTabId, views.opened?.taskId);
+    if (idToFocus !== undefined) buttons.focus(idToFocus);
+    if (views.opened?.taskId !== before.opened?.taskId) point(undefined);
     requestDraw();
   }
 
   function showMessage(canGroup: boolean): void {
-    const message = graphMessage(state.graph.length, canGroup);
+    const message = graphMessage(views.graph.length, canGroup);
     const text = message?.text ?? "";
     if (status.textContent === text) return;
     status.textContent = text;
@@ -87,10 +97,9 @@ function startGraph(
 
   function resize(): void {
     const newSize = fitCanvas(canvas);
-    if (newSize.width !== size.width || newSize.height !== size.height) {
-      const { layout, graph } = state;
-      state = { ...state, layout: resizeLayout(layout, graph, size, newSize) };
-      size = newSize;
+    const { width, height } = views.size;
+    if (newSize.width !== width || newSize.height !== height) {
+      views = resizeViews(views, newSize);
     }
     requestDraw();
   }
@@ -103,13 +112,13 @@ function startGraph(
   }
 
   function enter(id: NodeId | undefined): void {
-    state = { ...state, entryTabId: id };
-    buttons.update(state.graph, id);
+    views = enterNode(views, id);
+    buttons.update(shownView(views).graph, id, views.opened?.taskId);
     requestDraw();
   }
 
   function moveFocus(direction: Direction): void {
-    const { entryTabId, layout } = state;
+    const { entryTabId, layout } = shownView(views);
     if (entryTabId === undefined) return;
     const { nodes, rowHeight } = layout;
     const id = nextNode(nodes, entryTabId, direction, rowHeight);
@@ -117,23 +126,37 @@ function startGraph(
   }
 
   function select(id: NodeId): void {
-    const node = state.graph.find((node) => nodeId(node) === id);
-    const tabId = node && tabToSelect(node);
+    const node = views.graph.find((node) => nodeId(node) === id);
+    if (!node) return;
+    if ("taskId" in node) {
+      if (views.opened) leave();
+      else showViews(openTask(views, node.taskId));
+      return;
+    }
+    const tabId = tabToSelect(node);
     if (tabId !== undefined) void selectTab(tabId);
+  }
+
+  function leave(): void {
+    if (!views.opened) return;
+    const update = leaveTask(views, focusedId() !== undefined);
+    showViews(update.views, update.idToFocus);
   }
 
   listenForInput(canvas, {
     tabAt: (at) => {
-      const node = nodeAt(state.layout, at);
+      const node = nodeAt(shownView(views).layout, at);
       return node && nodeId(node);
     },
     tabOf: buttons.idOf,
     onPoint: point,
     onSelect: select,
+    onSelectNothing: leave,
     onFocus: enter,
     onBlur: requestDraw,
     onArrow: moveFocus,
   });
+  listenForEscape(window, leave);
   addEventListener("resize", resize);
 
   resize();

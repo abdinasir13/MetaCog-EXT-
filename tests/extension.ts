@@ -18,6 +18,7 @@ type Drawing = {
   titles: Title[];
   taskCircles: Circle[];
   taskNames: Title[];
+  tabCounts: Title[];
   lines: { from: Point; to: Point }[];
   drawnAtMs: number;
 };
@@ -167,17 +168,29 @@ export async function openGroupedTabs(
       const open = (saved?.tasks ?? []).filter(({ pages }) =>
         pages.some(({ state }) => state === "open"),
       );
-      const { circles, taskCircles, lines } = globalThis.latestDrawing ?? {};
+      const { circles, taskCircles } = globalThis.latestDrawing ?? {};
       return (
         open.length > 0 &&
         open.every(({ waitsFor }) => waitsFor !== "grouping") &&
         taskCircles?.length === open.length &&
-        lines?.length === circles?.length
+        circles?.length === 0
       );
     };
     while (!(await isGroupedAndDrawn())) {
       await new Promise(requestAnimationFrame);
     }
+  });
+}
+
+export async function openTheTask(page: Page): Promise<void> {
+  await page
+    .locator("button[aria-roledescription=task]")
+    .evaluate((button: HTMLButtonElement) => {
+      button.click();
+    });
+  await page.waitForFunction(() => {
+    const { circles, lines } = globalThis.latestDrawing ?? {};
+    return circles?.length && lines?.length === circles.length;
   });
 }
 
@@ -252,9 +265,11 @@ export function recordDrawing(): void {
     titles: [],
     taskCircles: [],
     taskNames: [],
+    tabCounts: [],
     lines: [],
     drawnAtMs: 0,
   });
+  const isTabCount = (pen: PenMethods) => pen.font.startsWith("650 ");
   const isForTask = (pen: PenMethods) => /^(600|bold) /.test(pen.font);
   let drawing = startDrawing();
   let circleInPath: Circle | undefined;
@@ -293,8 +308,9 @@ export function recordDrawing(): void {
     original.fill.call(this);
   };
   pen.fillText = function (text, x, y) {
-    const { titles, taskNames } = drawing;
-    (isForTask(this) ? taskNames : titles).push({ x, y, text });
+    const { titles, taskNames, tabCounts } = drawing;
+    const namesOrTitles = isForTask(this) ? taskNames : titles;
+    (isTabCount(this) ? tabCounts : namesOrTitles).push({ x, y, text });
     original.fillText.call(this, text, x, y);
   };
 

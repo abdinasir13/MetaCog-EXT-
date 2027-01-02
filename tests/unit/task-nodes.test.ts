@@ -17,8 +17,8 @@ test("each task gives one named node, and its tabs say which task they're in", (
     { tabId: 1, title: "Night trains", inTask: "task:a" },
     { tabId: 2, title: "Bike repair", inTask: "task:b" },
     { tabId: 3, title: "Sleeper tickets", inTask: "task:a" },
-    { taskId: "task:a", title: "Trip to Vienna" },
-    { taskId: "task:b", title: "Fix the bike" },
+    { taskId: "task:a", title: "Trip to Vienna", tabCount: 2 },
+    { taskId: "task:b", title: "Fix the bike", tabCount: 1 },
   ]);
 });
 
@@ -26,6 +26,23 @@ test("a tab that isn't saved in a task yet still has its node", () => {
   const tabNodes = [{ tabId: 1, title: "Night trains" }];
 
   expect(addTasks(tabNodes, [])).toEqual(tabNodes);
+});
+
+test("a tab still waiting to be grouped has its own node and no task, unlike one waiting for the next tab", () => {
+  const tabNodes = [
+    { tabId: 1, title: "Night trains" },
+    { tabId: 2, title: "Inbox" },
+  ];
+  const tasks = [
+    task({ id: "a", pages: [open(1)], waitsFor: "grouping" }),
+    task({ id: "b", name: "Inbox", pages: [open(2)], waitsFor: "next tab" }),
+  ];
+
+  expect(addTasks(tabNodes, tasks)).toEqual([
+    { tabId: 1, title: "Night trains" },
+    { tabId: 2, title: "Inbox", inTask: "task:b" },
+    { taskId: "task:b", title: "Inbox", tabCount: 1 },
+  ]);
 });
 
 test("a task whose pages are all kept isn't shown", () => {
@@ -42,7 +59,7 @@ test("a task with open and kept pages is joined to its open tabs", () => {
 
   expect(addTasks(tabNodes, tasks)).toEqual([
     { tabId: 1, title: "Night trains", inTask: "task:a" },
-    { taskId: "task:a", title: "Trip to Vienna" },
+    { taskId: "task:a", title: "Trip to Vienna", tabCount: 1 },
   ]);
 });
 
