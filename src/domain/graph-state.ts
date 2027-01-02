@@ -1,18 +1,18 @@
 import { entryNode } from "./focus.ts";
-import type { TabNode } from "./graph.ts";
+import type { GraphNode, NodeId } from "./graph.ts";
 import { updateLayout, type Layout, type Size } from "./layout.ts";
 
 export type GraphState = {
-  graph: readonly TabNode[];
+  graph: readonly GraphNode[];
   layout: Layout;
-  entryTabId: number | undefined;
+  entryTabId: NodeId | undefined;
 };
 
-type GraphUpdate = { state: GraphState; tabIdToFocus: number | undefined };
+type GraphUpdate = { state: GraphState; tabIdToFocus: NodeId | undefined };
 
 export function updateGraph(
   state: GraphState,
-  graph: readonly TabNode[],
+  graph: readonly GraphNode[],
   size: Size,
   hadFocus: boolean,
 ): GraphUpdate | undefined {

@@ -40,6 +40,17 @@ test("a node that is pointed at and focused has both", () => {
   ]);
 });
 
+test("a task and a tab with the same number are highlighted separately", () => {
+  const place = { x: 0, y: 0, titleWidth: 100 };
+  const task = { taskId: "task:1", title: "Trip to Oslo", ...place } as const;
+  const tab = nodeFor(1);
+
+  expect(highlights([task, tab], "task:1", 1, true)).toEqual([
+    { node: task, glow: true, ring: false },
+    { node: tab, glow: false, ring: true },
+  ]);
+});
+
 test("without window focus there is no ring, but the pointer still makes a glow", () => {
   const [pointed, focused] = [nodeFor(1), nodeFor(2)];
 

@@ -1,37 +1,38 @@
-import type { TabNode } from "./domain/graph.ts";
+import { nodeId, type GraphNode, type NodeId } from "./domain/graph.ts";
 
 export type NodeButtons = {
-  update: (nodes: readonly TabNode[], entryTabId: number | undefined) => void;
-  focus: (tabId: number) => void;
-  tabIdOf: (target: EventTarget | null) => number | undefined;
+  update: (nodes: readonly GraphNode[], entryId: NodeId | undefined) => void;
+  focus: (id: NodeId) => void;
+  idOf: (target: EventTarget | null) => NodeId | undefined;
 };
 
 export function createNodeButtons(canvas: HTMLCanvasElement): NodeButtons {
-  const buttons = new Map<number, HTMLButtonElement>();
+  const buttons = new Map<NodeId, HTMLButtonElement>();
 
   return {
-    update(nodes, entryTabId) {
-      const open = new Set(nodes.map(({ tabId }) => tabId));
-      for (const [tabId, button] of buttons) {
-        if (open.has(tabId)) continue;
-        buttons.delete(tabId);
+    update(nodes, entryId) {
+      const shown = new Set(nodes.map((node) => nodeId(node)));
+      for (const [id, button] of buttons) {
+        if (shown.has(id)) continue;
+        buttons.delete(id);
         button.remove();
       }
-      for (const { tabId, title } of nodes) {
-        const button = buttons.get(tabId) ?? document.createElement("button");
-        if (button.textContent !== title) button.textContent = title;
-        button.tabIndex = tabId === entryTabId ? 0 : -1;
-        if (buttons.has(tabId)) continue;
-        buttons.set(tabId, button);
+      for (const node of nodes) {
+        const id = nodeId(node);
+        const button = buttons.get(id) ?? document.createElement("button");
+        if (button.textContent !== node.title) button.textContent = node.title;
+        button.tabIndex = id === entryId ? 0 : -1;
+        if (buttons.has(id)) continue;
+        buttons.set(id, button);
         canvas.append(button);
       }
     },
-    focus(tabId) {
-      buttons.get(tabId)?.focus({ preventScroll: true });
+    focus(id) {
+      buttons.get(id)?.focus({ preventScroll: true });
     },
-    tabIdOf(target) {
-      for (const [tabId, button] of buttons) {
-        if (button === target) return tabId;
+    idOf(target) {
+      for (const [id, button] of buttons) {
+        if (button === target) return id;
       }
       return undefined;
     },

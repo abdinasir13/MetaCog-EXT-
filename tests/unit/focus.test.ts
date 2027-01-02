@@ -1,6 +1,7 @@
 import * as fc from "fast-check";
 import { expect, test } from "vitest";
 import { entryNode, nextNode } from "../../src/domain/focus.ts";
+import { nodeId, type NodeId } from "../../src/domain/graph.ts";
 import { stopSimplifyingAfterFiveSeconds } from "../time-limit.ts";
 
 test.each([
@@ -157,6 +158,26 @@ test("the first entry node is the one nearest the center", () => {
   expect(entryNode(nodes, [], undefined, { width: 90, height: 50 })).toBe(2);
 });
 
+test("when the entry node's tab closes, a task nearest its old place takes over", () => {
+  const tab = { tabId: 1, x: 10, y: 10 };
+  const task = { taskId: "task:1", x: 20, y: 10 } as const;
+  const search = { searchId: "search:1", x: 50, y: 50 } as const;
+  const before = [tab, task, search];
+
+  expect(
+    entryNode([search, task], before, 1, { width: 100, height: 100 }),
+  ).toBe("task:1");
+});
+
+test("a task stays the entry node while tabs close around it", () => {
+  const task = { taskId: "task:1", x: 10, y: 10 } as const;
+  const tab = { tabId: 1, x: 50, y: 50 };
+
+  expect(
+    entryNode([task], [task, tab], "task:1", { width: 100, height: 100 }),
+  ).toBe("task:1");
+});
+
 test("with no tabs there is no entry node", () => {
   const before = [{ tabId: 1, x: 10, y: 10 }];
 
@@ -193,6 +214,42 @@ test("the arrow keys can reach every node from any node", async () => {
         expect(reached.size).toBe(nodes.length);
       },
     ),
+    { plugins: [stopSimplifyingAfterFiveSeconds] },
+  );
+});
+
+test("the right arrow visits every task, search, and tab, even in the same place", async () => {
+  const at = { x: fc.nat(3), y: fc.nat(50) };
+  const number = fc.nat(20);
+  const anyNode = fc.oneof(
+    fc.record({
+      ...at,
+      taskId: number.map((n) => `task:${String(n)}` as const),
+    }),
+    fc.record({
+      ...at,
+      searchId: number.map((n) => `search:${String(n)}` as const),
+    }),
+    fc.record({ ...at, tabId: number }),
+  );
+  const anyNodes = fc.uniqueArray(anyNode, {
+    minLength: 1,
+    maxLength: 60,
+    selector: (node) => nodeId(node),
+  });
+
+  await fc.assert(
+    fc.property(anyNodes, (nodes) => {
+      const start = nodeId(nodes[0]);
+      const reached = new Set<NodeId>([start]);
+      let current: NodeId | undefined = start;
+      for (let press = 1; press < nodes.length; press += 1) {
+        current = nextNode<NodeId>(nodes, current ?? start, "right", 20);
+        if (current !== undefined) reached.add(current);
+      }
+
+      expect(reached).toEqual(new Set(nodes.map((node) => nodeId(node))));
+    }),
     { plugins: [stopSimplifyingAfterFiveSeconds] },
   );
 });
