@@ -26,6 +26,7 @@ export function createNodeButtons(canvas: HTMLCanvasElement): NodeButtons {
         const button = buttons.get(id) ?? document.createElement("button");
         if (button.textContent !== node.title) button.textContent = node.title;
         button.tabIndex = id === entryId ? 0 : -1;
+        button.ariaHasPopup = "menu";
         if ("taskId" in node) {
           const { tabCount } = node;
           button.ariaKeyShortcuts = "F2";

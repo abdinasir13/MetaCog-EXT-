@@ -5,6 +5,7 @@ import {
   type TabToGroup,
   type Task,
 } from "./grouping.ts";
+import { areSeparated, separationsOf } from "./moving.ts";
 import { nameTask } from "./naming.ts";
 import { matchTabs, openTabIds, type SavedTask } from "./saved-tasks.ts";
 import { searchText } from "./search.ts";
@@ -55,6 +56,10 @@ export function groupTab(
   howAlike: HowAlike,
   closeEnough: number,
 ): SavedTask[] {
+  const isUngrouped = tasks.some(
+    (task) => waitsForGrouping(task) && openTabIds(task).includes(tab.id),
+  );
+  if (!isUngrouped) return [...tasks];
   const listed = new Set(tabs.map(({ id }) => id));
   const openTasks = tasks
     .filter((task) => !waitsForGrouping(task))
@@ -70,7 +75,7 @@ export function groupTab(
     howAlike,
     closeEnough,
     (task, otherTask) =>
-      !hasTypedName(task, tasks) || !hasTypedName(otherTask, tasks),
+      mayJoin(savedTasksOf(task, tasks), savedTasksOf(otherTask, tasks)),
   ).find(({ tabIds }) => tabIds.includes(tab.id));
   if (!found) return [...tasks];
 
@@ -79,11 +84,13 @@ export function groupTab(
   );
   const matchedNothing = found.tabIds.length === 1 && !isSearch(tab);
   const typedName = joining.find(({ namedBy }) => namedBy === "user")?.name;
+  const separations = separationsOf(joining, tasks);
   const joined: SavedTask = {
     id: joining[0].id,
     name: typedName ?? nameTask(found, tabs, howAlike),
     ...(typedName !== undefined && { namedBy: "user" }),
     pages: joining.flatMap(({ pages }) => pages),
+    ...(separations.length > 0 && { keptApartFrom: separations }),
     ...(matchedNothing && { waitsFor: "next tab" }),
   };
   return tasks.flatMap((task) => {
@@ -95,14 +102,27 @@ export function groupTab(
   });
 }
 
-function hasTypedName(
+function mayJoin(
+  tasks: readonly SavedTask[],
+  otherTasks: readonly SavedTask[],
+): boolean {
+  const wouldLoseName = [tasks, otherTasks].every((group) =>
+    group.some(({ namedBy }) => namedBy === "user"),
+  );
+  return (
+    !wouldLoseName &&
+    !tasks.some((task) =>
+      otherTasks.some((otherTask) => areSeparated(task, otherTask)),
+    )
+  );
+}
+
+function savedTasksOf(
   { tabIds }: Task,
   savedTasks: readonly SavedTask[],
-): boolean {
-  return savedTasks.some(
-    (task) =>
-      task.namedBy === "user" &&
-      openTabIds(task).some((tabId) => tabIds.includes(tabId)),
+): SavedTask[] {
+  return savedTasks.filter((task) =>
+    openTabIds(task).some((tabId) => tabIds.includes(tabId)),
   );
 }
 

@@ -7,6 +7,7 @@ import {
   placeTabs,
   tabsReadyToGroup,
 } from "../../src/domain/live-grouping.ts";
+import { joinTasks, moveTab } from "../../src/domain/moving.ts";
 import {
   openTabIds,
   removeTabs,
@@ -364,6 +365,117 @@ test("a renamed page that matched nothing stays out of another renamed task, and
 
   expect(afterNext.slice(0, 2).map(sortedTabIds)).toEqual([[7, 9], [8]]);
   expect(afterAnother.map(sortedTabIds)).toEqual([[7, 9], [8], [10]]);
+});
+
+test("two tasks a user separated never join on their own, and a third task that joins one stays apart from the other", () => {
+  const tabs = [tab(7), tab(8), tab(9), tab(10)];
+  const alike = (a: number, b: number) => (Math.min(a, b) === 7 ? 0.9 : 1);
+  const separated = moveTab(
+    [task("a", [openPage(tabs[0]), openPage(tabs[1])])],
+    8,
+    { newTaskId: "b" },
+  );
+
+  const tasks = tabs.slice(2).reduce((grouped, opened) => {
+    const placed = placeTabs(grouped, tabs, countedIds());
+    return groupTab(opened, placed, tabs, alike, 0.5);
+  }, separated);
+
+  expect(tasks.map(({ id }) => id)).toEqual(["a", "b"]);
+  expect(tasks.flatMap(openTabIds).toSorted((a, b) => a - b)).toEqual([
+    7, 8, 9, 10,
+  ]);
+});
+
+test("a tab the user moved before its turn to be grouped stays where it was put", () => {
+  const tabs = [tab(7), tab(8), tab(9)];
+  const tasks = placeTabs(
+    [task("a", [openPage(tabs[0])]), task("b", [openPage(tabs[1])])],
+    tabs,
+    () => "new",
+  );
+  const likeTheOther = (a: number, b: number) => (a + b === 16 ? 1 : 0);
+
+  const moved = moveTab(tasks, 9, { taskOfTab: 8 });
+
+  expect(groupTab(tabs[2], moved, tabs, likeTheOther, 0.5)).toEqual(moved);
+  expect(moved.map(sortedTabIds)).toEqual([[7], [8, 9]]);
+});
+
+test("with random moves and joins, grouping never reunites tabs the user separated, and never splits a task", async () => {
+  const randomEvent = fc.record({
+    change: fc.constantFrom("opens", "closes", "moves", "splits", "joins"),
+    id: fc.nat({ max: 8 }),
+    other: fc.nat({ max: 8 }),
+  });
+  await fc.assert(
+    fc.property(
+      fc.array(randomEvent, { maxLength: 40 }),
+      fc.array(fc.double({ min: -1, max: 1, noNaN: true }), {
+        minLength: 1,
+        maxLength: 20,
+      }),
+      (events, alike) => {
+        const howAlike = (a: number, b: number) =>
+          alike[(a * b + a + b) % alike.length];
+        const newTaskId = countedIds();
+        const open = new Map<number, ListedTab>();
+        let tasks: SavedTask[] = [];
+        let separated: [number, number][] = [];
+        const areTogether = (a: number, b: number) =>
+          tasks.some((task) =>
+            [a, b].every((id) => openTabIds(task).includes(id)),
+          );
+
+        for (const { change, id, other } of events) {
+          const neighbors = [...open.keys()].filter(
+            (tabId) => tabId !== id && areTogether(id, tabId),
+          );
+          switch (change) {
+            case "opens":
+              if (!open.has(id)) open.set(id, tab(id));
+              break;
+            case "closes":
+              open.delete(id);
+              tasks = removeTabs(tasks, new Map([[id, { how: "closed" }]]));
+              separated = separated.filter((pair) => !pair.includes(id));
+              break;
+            case "moves":
+              tasks = moveTab(tasks, id, { taskOfTab: other });
+              break;
+            case "splits":
+              tasks = moveTab(tasks, id, { newTaskId: newTaskId() });
+              break;
+            case "joins":
+              tasks = joinTasks(tasks, id, other);
+              break;
+          }
+          if (change !== "closes") {
+            separated.push(
+              ...neighbors.map((tabId): [number, number] => [id, tabId]),
+            );
+          }
+          separated = separated.filter(([a, b]) => !areTogether(a, b));
+          const together = tasks.map(openTabIds);
+
+          const tabs = [...open.values()];
+          tasks = placeTabs(tasks, tabs, newTaskId);
+          for (const ready of tabsReadyToGroup(tasks, tabs)) {
+            tasks = groupTab(ready, tasks, tabs, howAlike, 0.3);
+          }
+
+          expect(tasks.flatMap(openTabIds).toSorted((a, b) => a - b)).toEqual(
+            [...open.keys()].toSorted((a, b) => a - b),
+          );
+          expect(separated.filter(([a, b]) => areTogether(a, b))).toEqual([]);
+          for (const [first, ...rest] of together) {
+            expect(rest.every((tabId) => areTogether(first, tabId))).toBe(true);
+          }
+        }
+      },
+    ),
+    { numRuns: 1000, plugins: [stopSimplifyingAfterFiveSeconds] },
+  );
 });
 
 function tab(id: number, fields: Partial<ListedTab> = {}): ListedTab {
