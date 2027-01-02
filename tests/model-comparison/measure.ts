@@ -1,7 +1,7 @@
 import { stat } from "node:fs/promises";
 import { basename, join } from "node:path";
+import { downloadFiles } from "../../model/download.ts";
 import { candidateNamed, type HowAlike } from "./candidates.ts";
-import { download } from "./download.ts";
 import { pageText, textChoices, textsOf, type TextFrom } from "./page-text.ts";
 import { addSameSite } from "./same-site.ts";
 import { scoreSession, type Links } from "./scoring.ts";
@@ -25,7 +25,8 @@ const sessions = sessionsIn(new URL("../sessions/tuning/", import.meta.url));
 const limits = Array.from({ length: 99 }, (_, i) => (i + 1) / 100);
 
 const candidate = candidateNamed(process.argv[2]);
-const folder = await download(candidate);
+const folder = join(import.meta.dirname, "models", candidate.name);
+await downloadFiles(candidate.files, folder);
 const files = await Promise.all(
   candidate.files.map(({ url }) => stat(join(folder, basename(url)))),
 );

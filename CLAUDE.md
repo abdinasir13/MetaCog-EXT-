@@ -20,11 +20,12 @@ The spec wins over every other file. If anything contradicts it, say so and ask.
 |---|---|
 | `src/` | The extension's code |
 | `src/domain/` | The rules. Lint keeps them from using Chrome, the page, the clock, storage, or the network |
+| `model/` | The on-device model's download list, fingerprints, and license. `pnpm install` downloads the model into `model/gte-small/`, which Git ignores |
 | `public/manifest.json` | Permissions and security policy. Copied into `dist/` unchanged |
 | `tests/unit/` | Vitest tests. Only `*.test.ts` files in here run |
 | `tests/browser/` | Playwright tests of the built extension |
 | `tests/bench/` | The 300-tab speed test. `pnpm run bench` runs it |
-| `tests/model-comparison/` | The comparison that picked the on-device model. `pnpm run compare-models` runs it |
+| `tests/model-comparison/` | The comparison that picked the on-device model. `pnpm run compare-models` runs it. Also the accuracy check, `pnpm run check:accuracy` |
 | `tests/held-out-sessions/` | Made-up sessions that only score grouping. Never use them for tuning |
 | `lint/` | This repo's own ESLint rules, and the check that they still report. Files in `lint/canary/` break a rule on purpose |
 
@@ -116,7 +117,8 @@ After each review, follow [Learning from reviews](docs/coding_standard.md#learni
 1. Run `pnpm run check` for formatting, lint, the lint canary, types, and unit tests.
 2. Run `pnpm run build` to build the extension into `dist/`.
 3. Run `pnpm run test:e2e` for the browser tests.
-4. If drawing, grouping, or tab loading changed, run `pnpm run bench` for the 300-tab speed test.
+4. If grouping, the model, or a made-up session changed, run `pnpm run check:accuracy`.
+5. If drawing, grouping, or tab loading changed, run `pnpm run bench` for the 300-tab speed test.
 
 ### When a check fails
 

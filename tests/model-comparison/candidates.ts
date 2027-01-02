@@ -1,3 +1,5 @@
+import type { ModelFile } from "../../model/download.ts";
+import { gteSmallFiles } from "../../model/gte-small.ts";
 import { loadSentenceModel } from "./sentence-model.ts";
 import { loadStaticModel } from "./static-model.ts";
 import { compareWords } from "./words.ts";
@@ -11,7 +13,6 @@ export type CompareTexts = (
   texts: readonly string[],
   typical: Typical<string>,
 ) => Promise<HowAlike>;
-export type ModelFile = { url: string; sha256: string };
 export type Candidate = {
   name: string;
   files: readonly ModelFile[];
@@ -24,8 +25,6 @@ const miniLm =
   "https://huggingface.co/Xenova/all-MiniLM-L6-v2/resolve/751bff37182d3f1213fa05d7196b954e230abad9";
 const bgeSmall =
   "https://huggingface.co/Xenova/bge-small-en-v1.5/resolve/ea104dacec62c0de699686887e3f920caeb4f3e3";
-const gteSmall =
-  "https://huggingface.co/Xenova/gte-small/resolve/5927d1727bb12db490052a1b33265ad78058de08";
 
 export const candidates: readonly Candidate[] = [
   {
@@ -98,23 +97,7 @@ export const candidates: readonly Candidate[] = [
   },
   {
     name: "gte-small",
-    files: [
-      {
-        url: `${gteSmall}/onnx/model_quantized.onnx`,
-        sha256:
-          "18dec105109b6004369799ca4761fb8fb413c64172c02147bcfac186b5c5f6cb",
-      },
-      {
-        url: `${gteSmall}/tokenizer.json`,
-        sha256:
-          "da0e79933b9ed51798a3ae27893d3c5fa4a201126cef75586296df9b4d2c62a0",
-      },
-      {
-        url: `${gteSmall}/tokenizer_config.json`,
-        sha256:
-          "73687f47b47aedc8bfa8712f7e6616450058f1f1bb3d5e5861f8a92964d6467a",
-      },
-    ],
+    files: gteSmallFiles,
     load: (folder) => loadSentenceModel(folder, "mean"),
   },
 ];

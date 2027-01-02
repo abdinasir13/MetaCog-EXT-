@@ -2,15 +2,15 @@ import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
-import type { Candidate, ModelFile } from "./candidates.ts";
 
-const modelsFolder = join(import.meta.dirname, "models");
+export type ModelFile = { url: string; sha256: string };
 
-export async function download({ name, files }: Candidate): Promise<string> {
-  const folder = join(modelsFolder, name);
+export async function downloadFiles(
+  files: readonly ModelFile[],
+  folder: string,
+): Promise<void> {
   await mkdir(folder, { recursive: true });
   for (const file of files) await downloadFile(file, folder);
-  return folder;
 }
 
 async function downloadFile(file: ModelFile, folder: string): Promise<void> {
@@ -19,9 +19,16 @@ async function downloadFile(file: ModelFile, folder: string): Promise<void> {
     checkFingerprint(await readFile(path), file);
     return;
   }
-  const response = await fetch(file.url);
+  const response = await fetch(file.url).catch((cause: unknown) => {
+    throw new Error(
+      `Couldn't reach ${file.url}. Check the internet connection and try again`,
+      { cause },
+    );
+  });
   if (!response.ok) {
-    throw new Error(`${file.url} answered ${String(response.status)}`);
+    throw new Error(
+      `${file.url} answered ${String(response.status)}. Try again later`,
+    );
   }
   const bytes = new Uint8Array(await response.arrayBuffer());
   checkFingerprint(bytes, file);

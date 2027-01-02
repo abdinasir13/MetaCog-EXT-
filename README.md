@@ -20,6 +20,8 @@ A Chromium extension that shows open tabs as a graph, grouped into tasks by mean
    pnpm run build
    ```
 
+   `pnpm install` also downloads the 35 MB on-device model from Hugging Face into `model/gte-small/`, and stops if a file isn't the expected one. To download it again, delete that folder and run `pnpm run download-model`.
+
 4. In Chrome, open `chrome://extensions` and turn on **Developer mode**.
 5. Select **Load unpacked** and choose the `dist` folder inside `metacog`.
 6. Open a new tab. It shows a node for each open tab. With no other tabs open, the graph is empty. If Chrome asks whether to keep the change, choose **Keep it**.
@@ -45,13 +47,14 @@ Then run:
 
 ```sh
 pnpm run check
+pnpm run check:accuracy
 pnpm run build
 pnpm run test:e2e
 ```
 
 `pnpm install` also sets up a pre-commit hook. It checks formatting and lint on staged files, and types across the project when code is staged. If one fails, the commit is refused.
 
-`check` runs formatting, lint, the lint canary, types, and unit tests. `test:e2e` tests the built extension in Chromium.
+`check` runs formatting, lint, the lint canary, types, and unit tests. `check:accuracy` groups the made-up sessions with the on-device model, and fails if accuracy is below 65%. `test:e2e` tests the built extension in Chromium.
 
 `pnpm run bench` times the graph with 300 open tabs. It tests the built extension too, so build first. Results count only on the reference computer (spec section 5). Close other apps first, so they don't slow it down.
 

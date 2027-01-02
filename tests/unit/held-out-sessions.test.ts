@@ -76,7 +76,7 @@ test("no page address or real task is in both the held-out and tuning sessions",
   expect(inBothSets).toEqual([]);
 });
 
-test("only this test and the held-out score name the held-out sessions folder, which keeps it out of tuning", () => {
+test("only this test and the accuracy check name the held-out sessions folder, which keeps it out of tuning", () => {
   const files = execFileSync(
     "git",
     [
@@ -94,7 +94,7 @@ test("only this test and the held-out score name the held-out sessions folder, w
   );
 
   expect(files.trimEnd().split("\n")).toEqual([
-    "tests/model-comparison/score-held-out.ts",
+    "tests/model-comparison/check-accuracy.ts",
     "tests/unit/held-out-sessions.test.ts",
   ]);
 });

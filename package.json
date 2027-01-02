@@ -8,18 +8,19 @@
     "node": "24.24.0"
   },
   "scripts": {
-    "prepare": "lefthook install",
+    "prepare": "lefthook install && pnpm run download-model",
     "check": "pnpm run check:format && pnpm run check:lint && pnpm run check:canary && pnpm run check:types && pnpm run check:unit",
     "check:format": "prettier --check .",
     "check:lint": "eslint . --max-warnings 0",
     "check:canary": "node lint/canaries.ts",
     "check:types": "tsc",
     "check:unit": "vitest run --coverage",
+    "check:accuracy": "node --use-env-proxy tests/model-comparison/check-accuracy.ts",
     "build": "vite build",
     "test:e2e": "playwright test",
     "bench": "playwright test --config playwright.bench.config.ts",
     "compare-models": "node tests/model-comparison/compare.ts",
-    "score-held-out": "node tests/model-comparison/score-held-out.ts"
+    "download-model": "node --use-env-proxy model/install.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
