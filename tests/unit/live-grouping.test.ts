@@ -219,6 +219,97 @@ test("a typed page whose tab is already gone changes nothing", () => {
   ]);
 });
 
+const results = "https://duckduckgo.com/?q=night+trains";
+
+test("a page opened from a search in a new tab remembers the search, also once it's grouped", () => {
+  const holiday = task("holiday", [openPage(tab(1, { address: results }))]);
+  const tabs = [tab(1, { address: results }), tab(2, { address: "" })];
+  const loaded = [tabs[0], tab(2)];
+
+  const placed = placeArrivedTab(linked, [holiday], tabs, () => "unused");
+  const updated = placeTabs(placed, loaded, () => "unused");
+  const grouped = groupTab(loaded[1], updated, loaded, () => 0, 0.5);
+
+  expect(grouped).toMatchObject([
+    { pages: [{ tabId: 1 }, { tabId: 2, fromSearch: results }] },
+  ]);
+  expect(tabsReadyToGroup(grouped, loaded)).toEqual([]);
+});
+
+test("a page opened from a search remembers it even if the search's tab has since moved on, or wasn't saved yet", () => {
+  const [onResults, onPage] = [tab(1, { address: results }), tab(1)];
+
+  for (const [saved, listed] of [
+    [onResults, onPage],
+    [onPage, onResults],
+  ]) {
+    expect(
+      placeArrivedTab(
+        linked,
+        [task("holiday", [openPage(saved)])],
+        [listed, tab(2)],
+        () => "unused",
+      ),
+    ).toMatchObject([{ pages: [{}, { tabId: 2, fromSearch: results }] }]);
+  }
+});
+
+test("a tab opened from a search's page isn't one of the search's pages", () => {
+  const fromSearch = { ...openPage(tab(1)), fromSearch: results };
+
+  const [holiday] = placeArrivedTab(
+    linked,
+    [task("holiday", [fromSearch])],
+    [tab(1), tab(2)],
+    () => "unused",
+  );
+
+  expect(holiday.pages.map((page) => page.fromSearch)).toEqual([
+    results,
+    undefined,
+  ]);
+});
+
+test("a typed page forgets the search its tab came from", () => {
+  const fromSearch = { ...openPage(tab(1)), fromSearch: results };
+  const typedPage = tab(1, { address: "https://bees.example/" });
+
+  const tasks = placeArrivedTab(
+    { how: "typed", tabId: 1 },
+    [task("holiday", [fromSearch])],
+    [typedPage],
+    () => "new",
+  );
+
+  expect(tasks).toMatchObject([{ id: "new" }]);
+  expect(tasks[0].pages[0].fromSearch).toBeUndefined();
+});
+
+test("going back from a search to the page before it doesn't make that page the search's", () => {
+  const holiday = task("holiday", [openPage(tab(1, { address: results }))]);
+  const back = { how: "back or forward", tabId: 1 } as const;
+
+  const placed = placeArrivedTab(back, [holiday], [tab(1)], () => "unused");
+
+  expect(placeTabs(placed, [tab(1)], () => "unused")).toEqual([
+    task("holiday", [openPage(tab(1))]),
+  ]);
+});
+
+test("going back between two pages of a search keeps the page with the search", () => {
+  const second = tab(1, { address: "https://rail.example/2" });
+  const holiday = task("holiday", [
+    { ...openPage(second), fromSearch: results },
+  ]);
+  const back = { how: "back or forward", tabId: 1 } as const;
+
+  const tasks = placeArrivedTab(back, [holiday], [tab(1)], () => "unused");
+
+  expect(tasks).toMatchObject([
+    { pages: [{ address: tab(1).address, fromSearch: results }] },
+  ]);
+});
+
 test("a tab opened by a link joins the link's task before it has loaded", () => {
   const holiday = task("holiday", [openPage(tab(1))]);
   const opening = tab(2, { title: "", isLoading: true });

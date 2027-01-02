@@ -8,6 +8,7 @@ import {
   graphPage,
   listOpenTabs,
   onTabsChanged,
+  openTab,
   selectTab,
   sendTaskChange,
 } from "./browser-tabs.ts";
@@ -19,6 +20,7 @@ import {
   tabToSelect,
   type GraphNode,
   type NodeId,
+  type SearchNode,
   type TaskNode,
 } from "./domain/graph.ts";
 import {
@@ -31,6 +33,7 @@ import {
   updateViews,
   type Views,
 } from "./domain/views.ts";
+import { matchTabs } from "./domain/saved-tasks.ts";
 import { changeTasks, type TaskChange } from "./domain/task-changes.ts";
 import { addTasks, savedTaskId } from "./domain/task-nodes.ts";
 import { graphMessage } from "./domain/graph-message.ts";
@@ -85,7 +88,7 @@ function startGraph(
       readCurrentTasks(),
       listOpenTabs(),
     ]);
-    const changed = changeTasks(tasks, changes);
+    const changed = matchTabs(changeTasks(tasks, changes), tabs);
     showGraph(addTasks(buildGraph(tabs, graphPage), changed));
     showMessage(canGroup);
   });
@@ -228,6 +231,14 @@ function startGraph(
     }
     const tabId = tabToSelect(node);
     if (tabId !== undefined) void selectTab(tabId);
+    else if ("searchId" in node) void reopenSearch(node);
+  }
+
+  async function reopenSearch({ address, inTask }: SearchNode): Promise<void> {
+    const tabId = await openTab(address);
+    if (tabId === undefined || inTask === undefined) return;
+    const taskId = savedTaskId(inTask);
+    await changeTask({ how: "search reopened", tabId, taskId, address });
   }
 
   function openMenu(id: NodeId): void {

@@ -5,17 +5,19 @@ import {
   type TabToGroup,
   type Task,
 } from "./grouping.ts";
-import { areSeparated, separationsOf } from "./moving.ts";
+import { areSeparated, isTab, separationsOf } from "./moving.ts";
 import { nameTask } from "./naming.ts";
 import type { TabArrival } from "./page-visit.ts";
 import {
+  isSearch,
   matchTabs,
   openTabIds,
   removeTabs,
+  showTab,
   toOpen,
+  type SavedPage,
   type SavedTask,
 } from "./saved-tasks.ts";
-import { searchText } from "./search.ts";
 
 export function placeTabs(
   tasks: readonly SavedTask[],
@@ -51,7 +53,17 @@ export function placeArrivedTab(
     case "typed":
       return placeTabs(withoutTabs(tasks, [tab.id]), [tab], newTaskId);
     case "opened by link":
-      return placeLinkedTab(tab, arrival.fromTabId, tasks);
+      return placeLinkedTab(
+        tab,
+        arrival.fromTabId,
+        tasks,
+        tabs.find(({ id }) => id === arrival.fromTabId),
+      );
+    case "back or forward":
+      return replacePage(tasks, tab.id, (page) => ({
+        ...page,
+        ...toOpen(tab),
+      }));
   }
 }
 
@@ -117,11 +129,10 @@ export function groupTab(
     id: joining[0].id,
     name: typedName ?? nameTask(found, tabs, howAlike),
     ...(typedName !== undefined && { namedBy: "user" }),
-    pages: joining
-      .flatMap(({ pages }) => pages)
-      .map((page) =>
-        page.state === "open" && page.tabId === tab.id ? toOpen(tab) : page,
-      ),
+    pages: replacePage(joining, tab.id, (page) => ({
+      ...showTab(page, tab),
+      waitsFor: undefined,
+    })).flatMap(({ pages }) => pages),
     ...(separations.length > 0 && { keptApartFrom: separations }),
     ...(matchedNothing && { waitsFor: "next tab" }),
   };
@@ -138,6 +149,7 @@ function placeLinkedTab(
   tab: OpenTab,
   fromTabId: number,
   tasks: readonly SavedTask[],
+  fromTab: OpenTab | undefined,
 ): SavedTask[] {
   const isGrouped = tasks.some((task) => groupedTabIds(task).includes(tab.id));
   const source = tasks.find((task) => openTabIds(task).includes(fromTabId));
@@ -145,9 +157,12 @@ function placeLinkedTab(
     return [...tasks];
   }
   const { waitsFor, ...task } = source;
+  const fromPage = task.pages.find((page) => isTab(page, fromTabId));
+  const fromSearch = [fromTab, fromPage].find((page) => page && isSearch(page));
+  const opened = { ...toOpen(tab), fromSearch: fromSearch?.address };
   const joined: SavedTask = {
     ...task,
-    pages: [...task.pages, { ...toOpen(tab), waitsFor: "grouping" }],
+    pages: [...task.pages, { ...opened, waitsFor: "grouping" }],
     ...(waitsFor === "grouping" && { waitsFor }),
   };
   return withoutTabs(tasks, [tab.id]).map((other) =>
@@ -244,8 +259,15 @@ function toTabToGroup(tab: OpenTab): TabToGroup {
   return { id: tab.id, isSearch: isSearch(tab) };
 }
 
-function isSearch({ address }: OpenTab): boolean {
-  return searchText(address) !== undefined;
+function replacePage(
+  tasks: readonly SavedTask[],
+  tabId: number,
+  change: (page: SavedPage) => SavedPage,
+): SavedTask[] {
+  return tasks.map((task) => ({
+    ...task,
+    pages: task.pages.map((page) => (isTab(page, tabId) ? change(page) : page)),
+  }));
 }
 
 function waitsForGrouping({ waitsFor }: SavedTask): boolean {

@@ -74,10 +74,44 @@ test("the menu of the only task, or of its only tab, says that there are no othe
   });
 });
 
+test("a search whose results page is open can be moved like any other tab", () => {
+  const withSearch: GraphNode[] = [
+    { taskId: "task:trip", title: "Vienna trip", tabCount: 2 },
+    {
+      searchId: "search:trains",
+      title: "trains",
+      address: "https://duckduckgo.com/?q=trains",
+      inTask: "task:trip",
+      openTabId: 1,
+    },
+    { tabId: 2, title: "Hotels", inTask: "task:trip" },
+    { taskId: "task:bees", title: "Bees", tabCount: 1 },
+    { tabId: 4, title: "Honey", inTask: "task:bees" },
+  ];
+
+  expect(menuOf(withSearch, "search:trains", "new")).toMatchObject({
+    heading: "Move tab to",
+    items: [
+      {
+        label: "New task",
+        change: { how: "moved", tabId: 1, to: { newTaskId: "new" } },
+      },
+      {
+        label: "Bees",
+        change: { how: "moved", tabId: 1, to: { taskOfTab: 4 } },
+      },
+    ],
+  });
+});
+
 test("a node that has left the graph, or a search, has no menu", () => {
   const withSearch: GraphNode[] = [
     ...graph,
-    { searchId: "search:bees", title: "bees" },
+    {
+      searchId: "search:bees",
+      title: "bees",
+      address: "https://duckduckgo.com/?q=bees",
+    },
   ];
 
   expect(menuOf(withSearch, 99, "new")).toBeUndefined();

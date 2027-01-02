@@ -1,5 +1,6 @@
 import {
   nodeId,
+  tabToSelect,
   taskOf,
   type GraphNode,
   type NodeId,
@@ -19,7 +20,7 @@ export function menuOf(
   newTaskId: string,
 ): NodeMenu | undefined {
   const node = graph.find((node) => nodeId(node) === id);
-  if (!node || "searchId" in node) return undefined;
+  if (!node) return undefined;
   if ("taskId" in node) {
     const [tabId] = tabsIn(graph, node.taskId);
     return {
@@ -33,7 +34,8 @@ export function menuOf(
       whenEmpty: "There are no other tasks to join with",
     };
   }
-  const { tabId } = node;
+  const tabId = tabToSelect(node);
+  if (tabId === undefined) return undefined;
   const ownTask = taskOf(node);
   const isAlone = ownTask === undefined || tabsIn(graph, ownTask).length === 1;
   const newTask = {
@@ -73,6 +75,6 @@ function tabsIn(
   taskId: TaskNode["taskId"],
 ): number[] {
   return graph.flatMap((node) =>
-    "tabId" in node && taskOf(node) === taskId ? [node.tabId] : [],
+    taskOf(node) === taskId ? (tabToSelect(node) ?? []) : [],
   );
 }

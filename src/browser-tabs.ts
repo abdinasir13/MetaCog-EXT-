@@ -1,6 +1,10 @@
 import { toOpenTabs, type ListedTab } from "./domain/graph.ts";
 import type { PageToRead } from "./domain/page-text.ts";
-import { isTyped, type TabArrival } from "./domain/page-visit.ts";
+import {
+  isBackOrForward,
+  isTyped,
+  type TabArrival,
+} from "./domain/page-visit.ts";
 import type { GoneTab } from "./domain/saved-tasks.ts";
 import { isObject } from "./domain/session.ts";
 import { isTaskChange, type TaskChange } from "./domain/task-changes.ts";
@@ -37,6 +41,9 @@ export function onTabArrived(listener: (arrival: TabArrival) => void): void {
     if (isTyped({ address: url, reachedBy, details })) {
       listener({ how: "typed", tabId });
     }
+    if (isBackOrForward({ details })) {
+      listener({ how: "back or forward", tabId });
+    }
   });
   chrome.webNavigation.onCreatedNavigationTarget.addListener(
     ({ tabId, sourceTabId: fromTabId }) => {
@@ -53,6 +60,11 @@ export function onExtensionStarted(listener: () => void): void {
 export async function selectTab(tabId: number): Promise<void> {
   const tab = await chrome.tabs.update(tabId, { active: true });
   if (tab) await chrome.windows.update(tab.windowId, { focused: true });
+}
+
+export async function openTab(address: string): Promise<number | undefined> {
+  const { id } = await chrome.tabs.create({ url: address });
+  return id;
 }
 
 export async function sendTaskChange(taskChange: TaskChange): Promise<void> {
