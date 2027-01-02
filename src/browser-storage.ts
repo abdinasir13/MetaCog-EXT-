@@ -18,3 +18,18 @@ async function browserRunId(): Promise<string> {
   await chrome.storage.session.set({ browserRunId: newId });
   return newId;
 }
+
+export async function loadCanGroup(): Promise<boolean> {
+  const { canGroup } = await chrome.storage.session.get("canGroup");
+  return canGroup !== false;
+}
+
+export async function saveCanGroup(canGroup: boolean): Promise<void> {
+  await chrome.storage.session.set({ canGroup });
+}
+
+export function onCanGroupChanged(listener: () => void): void {
+  chrome.storage.session.onChanged.addListener((changes) => {
+    if ("canGroup" in changes) listener();
+  });
+}

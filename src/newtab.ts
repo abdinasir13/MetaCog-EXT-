@@ -1,3 +1,4 @@
+import { loadCanGroup, onCanGroupChanged } from "./browser-storage.ts";
 import {
   graphPage,
   listOpenTabs,
@@ -14,6 +15,7 @@ import {
   type GraphNode,
   type NodeId,
 } from "./domain/graph.ts";
+import { graphMessage } from "./domain/graph-message.ts";
 import { listenForInput } from "./input.ts";
 import { layOut, nodeAt, resizeLayout, type Size } from "./domain/layout.ts";
 import { createNodeButtons } from "./node-buttons.ts";
@@ -22,6 +24,7 @@ import { oneAtATime, oncePerFrame } from "./scheduling.ts";
 function startGraph(
   canvas: HTMLCanvasElement,
   pen: CanvasRenderingContext2D,
+  status: HTMLElement,
 ): void {
   const buttons = createNodeButtons(canvas);
   let size: Size = { width: 0, height: 0 };
@@ -44,7 +47,9 @@ function startGraph(
   }, requestAnimationFrame);
 
   const readTabs = oneAtATime(async () => {
+    const canGroup = await loadCanGroup();
     showGraph(buildGraph(await listOpenTabs(), graphPage));
+    showMessage(canGroup);
   });
 
   function focusedId(): NodeId | undefined {
@@ -59,6 +64,15 @@ function startGraph(
     buttons.update(state.graph, state.entryTabId);
     if (update.tabIdToFocus !== undefined) buttons.focus(update.tabIdToFocus);
     requestDraw();
+  }
+
+  function showMessage(canGroup: boolean): void {
+    const message = graphMessage(state.graph.length, canGroup);
+    const text = message?.text ?? "";
+    if (status.textContent === text) return;
+    status.textContent = text;
+    status.dataset.about = message?.about ?? "";
+    resize();
   }
 
   function resize(): void {
@@ -114,6 +128,7 @@ function startGraph(
 
   resize();
   onTabsChanged(() => void readTabs());
+  onCanGroupChanged(() => void readTabs());
   void readTabs();
 }
 
@@ -127,7 +142,8 @@ function fitCanvas(canvas: HTMLCanvasElement): Size {
 
 const canvas = document.querySelector("canvas");
 const pen = canvas?.getContext("2d");
-if (!canvas || !pen) {
+const status = document.querySelector<HTMLElement>("[role=status]");
+if (!canvas || !pen || !status) {
   throw new Error("The graph can't be drawn. Reload this page.");
 }
-startGraph(canvas, pen);
+startGraph(canvas, pen, status);

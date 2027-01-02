@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from "node:fs/promises";
+import { cp, mkdtemp, rm } from "node:fs/promises";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -39,13 +39,22 @@ export { expect };
 
 export const test = base.extend<{
   browserFlags: string[];
+  missingFile: string | undefined;
   profile: Profile;
   outsideRequests: string[];
   metacog: Page;
 }>({
   browserFlags: [[], { option: true }],
-  profile: async ({ headless, browserFlags }, use) => {
+  missingFile: [undefined, { option: true }],
+  profile: async ({ headless, browserFlags, missingFile }, use) => {
     const folder = await mkdtemp(join(tmpdir(), "metacog-"));
+    const buildPath = missingFile ? join(folder, "build") : extensionPath;
+    if (missingFile) {
+      await cp(extensionPath, buildPath, {
+        recursive: true,
+        filter: (path) => !path.endsWith(missingFile),
+      });
+    }
     const launched: BrowserContext[] = [];
     const outsideRequests: string[] = [];
     const launch = async (...flags: string[]) => {
@@ -65,8 +74,8 @@ export const test = base.extend<{
       outsideRequests,
       launchBrowser: (...flags) =>
         launch(
-          `--disable-extensions-except=${extensionPath}`,
-          `--load-extension=${extensionPath}`,
+          `--disable-extensions-except=${buildPath}`,
+          `--load-extension=${buildPath}`,
           ...flags,
         ),
       launchBrowserWithoutMetacog: () =>
