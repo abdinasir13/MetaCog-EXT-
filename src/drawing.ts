@@ -1,3 +1,4 @@
+import type { NodeId } from "./domain/graph.ts";
 import { highlights } from "./domain/highlight.ts";
 import type { Layout, PlacedNode, Size } from "./domain/layout.ts";
 import {
@@ -26,8 +27,8 @@ export type Scene = {
   layout: Layout;
   size: Size;
   pixelRatio: number;
-  pointedTabId: number | undefined;
-  focusedTabId: number | undefined;
+  pointedId: NodeId | undefined;
+  focusedId: NodeId | undefined;
   windowHasFocus: boolean;
 };
 
@@ -41,8 +42,8 @@ export function draw(pen: CanvasRenderingContext2D, scene: Scene): void {
 
   const highlighted = highlights(
     layout.nodes,
-    scene.pointedTabId,
-    scene.focusedTabId,
+    scene.pointedId,
+    scene.focusedId,
     scene.windowHasFocus,
   );
   for (const node of layout.nodes) drawNode(pen, node, layout);

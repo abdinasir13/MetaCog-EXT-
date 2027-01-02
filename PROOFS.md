@@ -14,8 +14,8 @@ Each row is a claim that is either true or false. Measures, such as the accuracy
 | Rank | Claim | Code | Lean difficulty | Status |
 |---|---|---|---|---|
 | 1 | **No overlap:** two runs are never in progress at once | [`oneAtATime`](src/scheduling.ts#L1) | Medium | `pending` |
-| 2 | **No missing tabs:** every tab gets exactly one node, except the browser's new-tab page and MetaCog's own | [`buildGraph`](src/domain/graph.ts#L6) | Easy | `pending` |
-| 3 | **Every node reachable:** pressing the right arrow repeatedly visits every node | [`nextNode`](src/domain/focus.ts#L6) | Medium | `pending` |
+| 2 | **No missing tabs:** every tab gets exactly one node, except the browser's new-tab page and MetaCog's own | [`buildGraph`](src/domain/graph.ts#L12) | Easy | `pending` |
+| 3 | **Every node reachable:** pressing the right arrow repeatedly visits every node | [`nextNode`](src/domain/focus.ts#L7) | Medium | `pending` |
 | 4 | **Titles fit:** a shortened title is never wider than its space | [`fitTitle`](src/domain/title.ts#L8) | Easy | `pending` |
 
 ## Details
@@ -39,9 +39,9 @@ Each row is a claim that is either true or false. Measures, such as the accuracy
 ### 3. Every node reachable
 
 - **Why it matters:** it supports S1's keyboard criterion, E8.
-- **Assumes:** tab IDs are unique, and the graph doesn't change between key presses. With a repeated ID, the arrow can get stuck.
-- **Tests today:** random graphs of up to 60 nodes, using all four arrows together.
-- **Tried:** 40,000 cases with the right arrow alone, half of them with `NaN` or infinite positions and row heights. Run again on 2027-01-01, after issue 101 changed how nodes are split into rows.
+- **Assumes:** node IDs are unique, and the graph doesn't change between key presses. With a repeated ID, the arrow can get stuck.
+- **Tests today:** random graphs of up to 60 nodes, using all four arrows together on tabs, and the right arrow alone on a mix of tasks, searches, and tabs.
+- **Tried:** 40,000 cases with the right arrow alone, half of them with `NaN` or infinite positions and row heights. Run again on 2027-01-01, after issue 101 changed how nodes are split into rows, and on 2027-01-02 with a mix of tasks, searches, and tabs, after issue 64 added them.
 
 ### 4. Titles fit
 
