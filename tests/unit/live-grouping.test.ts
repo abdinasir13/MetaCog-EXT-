@@ -3,7 +3,9 @@ import { expect, test } from "vitest";
 import type { ListedTab } from "../../src/domain/graph.ts";
 import { groupTabs } from "../../src/domain/grouping.ts";
 import {
+  groupedTabs,
   groupTab,
+  placeArrivedTab,
   placeTabs,
   tabsReadyToGroup,
 } from "../../src/domain/live-grouping.ts";
@@ -172,6 +174,139 @@ test("a page that matches nothing joins the next tab's task, even if that opens 
   expect(tasks[0]).not.toHaveProperty("waitsFor");
 });
 
+const typed = { how: "typed", tabId: 2 } as const;
+const linked = { how: "opened by link", tabId: 2, fromTabId: 1 } as const;
+const waiting = { waitsFor: "grouping" } as const;
+
+test("a typed page leaves its task and waits for grouping in a new one", () => {
+  const holiday = task("holiday", [openPage(tab(1)), openPage(tab(2))]);
+  const bees = tab(2, { title: "Bees" });
+
+  const tasks = placeArrivedTab(typed, [holiday], [tab(1), bees], () => "new");
+
+  expect(tasks).toEqual([
+    { ...holiday, pages: [openPage(tab(1))] },
+    { id: "new", name: "Bees", pages: [openPage(bees)], ...waiting },
+  ]);
+});
+
+test("a typed page that a task kept returns to that task", () => {
+  const { title, address } = tab(2);
+  const holiday = task("holiday", [openPage(tab(2, { address: "old:" }))]);
+  const bees = task("bees", [{ state: "kept", title, address }]);
+
+  const tasks = placeArrivedTab(typed, [holiday, bees], [tab(2)], () => "new");
+
+  expect(tasks).toEqual([{ ...bees, pages: [openPage(tab(2))] }]);
+});
+
+test("a typed page whose tab is already gone changes nothing", () => {
+  const holiday = task("holiday", [openPage(tab(2))]);
+
+  expect(placeArrivedTab(typed, [holiday], [], () => "new")).toEqual([holiday]);
+});
+
+test("a tab opened by a link joins the link's task before it has loaded", () => {
+  const holiday = task("holiday", [openPage(tab(1))]);
+  const opening = tab(2, { title: "", isLoading: true });
+  const tabs = [tab(1), opening];
+  const inOwnTask = placeTabs([holiday], tabs, () => "new");
+
+  for (const before of [[holiday], inOwnTask]) {
+    const tasks = placeArrivedTab(linked, before, tabs, () => "unused");
+
+    expect(tasks).toEqual([
+      {
+        ...holiday,
+        pages: [openPage(tab(1)), { ...openPage(opening), ...waiting }],
+      },
+    ]);
+    expect(placeArrivedTab(linked, tasks, tabs, () => "unused")).toEqual(tasks);
+    expect(placeTabs(tasks, tabs, () => "unused")).toEqual(tasks);
+    expect(tabsReadyToGroup(tasks, tabs)).toEqual([]);
+    expect(groupedTabs(tasks, tabs)).toEqual([tab(1)]);
+  }
+});
+
+test("a tab opened by a link stays in the link's task when it's like nothing there", () => {
+  const holiday = task("holiday", [openPage(tab(1))]);
+  const bees = task("bees", [openPage(tab(3))]);
+  const tabs = [tab(1), tab(3), tab(2)];
+  const placed = placeArrivedTab(linked, [holiday, bees], tabs, () => "unused");
+  expect(tabsReadyToGroup(placed, tabs)).toEqual([tab(2)]);
+  const howAlike = alikePairs({ "1,2": 0, "1,3": 0, "2,3": 0.9 });
+
+  const tasks = groupTab(tab(2), placed, tabs, howAlike, 0.5);
+
+  expect(tasks.map((task) => [task.id, task.pages])).toEqual([
+    ["holiday", [openPage(tab(1)), openPage(tab(2))]],
+    ["bees", [openPage(tab(3))]],
+  ]);
+});
+
+test("a tab opened by a link from a page in no task is grouped like any other", () => {
+  const tabs = [tab(2)];
+
+  const tasks = placeArrivedTab(linked, [], tabs, () => "unused");
+
+  expect(tasks).toEqual([]);
+});
+
+test("a link reported after its tab was grouped doesn't move the tab", () => {
+  const holiday = task("holiday", [openPage(tab(1))]);
+  const bees = task("bees", [openPage(tab(2))]);
+  const tabs = [tab(1), tab(2)];
+
+  const tasks = placeArrivedTab(linked, [holiday, bees], tabs, () => "unused");
+
+  expect(tasks).toEqual([holiday, bees]);
+});
+
+test("following a link from a page that matched nothing stops it waiting for the next tab", () => {
+  const alone: SavedTask = {
+    ...task("alone", [openPage(tab(1))]),
+    waitsFor: "next tab",
+  };
+
+  const tasks = placeArrivedTab(linked, [alone], [tab(1), tab(2)], () => "new");
+
+  expect(tasks.map(openTabIds)).toEqual([[1, 2]]);
+  expect(tasks[0]).not.toHaveProperty("waitsFor");
+});
+
+test("a tab opened by a link from a loading page follows that page to its task", () => {
+  const trains = task("trains", [openPage(tab(3))]);
+  const loading = [tab(3), tab(1, { isLoading: true }), tab(2)];
+  const placed = placeArrivedTab(
+    linked,
+    placeTabs([trains], [tab(3), loading[1]], () => "new"),
+    loading,
+    () => "unused",
+  );
+  expect(placed.map(openTabIds)).toEqual([[3], [1, 2]]);
+  expect(tabsReadyToGroup(placed, loading)).toEqual([]);
+  const tabs = [tab(3), tab(1), tab(2)];
+  expect(tabsReadyToGroup(placed, tabs)).toEqual([tab(1)]);
+
+  const tasks = groupTab(tab(1), placed, [tab(3), tab(1)], () => 0.9, 0.5);
+
+  expect(tasks.map(openTabIds)).toEqual([[3, 1, 2]]);
+  expect(tabsReadyToGroup(tasks, tabs)).toEqual([tab(2)]);
+});
+
+test("a tab opened by a link from a loading page isn't taken by a task that kept its address", () => {
+  const { title, address } = tab(2);
+  const bees = task("bees", [{ state: "kept", title, address }]);
+  const source: SavedTask = {
+    ...task("source", [openPage(tab(1)), { ...openPage(tab(2)), ...waiting }]),
+    ...waiting,
+  };
+
+  const tasks = placeTabs([bees, source], [tab(1), tab(2)], () => "new");
+
+  expect(tasks).toEqual([bees, source]);
+});
+
 test("in random sessions, grouping tabs one at a time gives the same tasks as grouping them together", async () => {
   await fc.assert(
     fc.property(
@@ -180,7 +315,15 @@ test("in random sessions, grouping tabs one at a time gives the same tasks as gr
         minLength: 1,
         maxLength: 60,
       }),
-      (searches, quarters) => {
+      fc.array(fc.option(fc.nat(), { nil: undefined }), {
+        minLength: 25,
+        maxLength: 25,
+      }),
+      (searches, quarters, links) => {
+        const linkedFrom = (id: number) => {
+          const link = links[id];
+          return id === 0 || link === undefined ? undefined : link % id;
+        };
         const tabs = searches.map((isSearch, id) =>
           tab(
             id,
@@ -194,7 +337,17 @@ test("in random sessions, grouping tabs one at a time gives the same tasks as gr
 
         const live = tabs.reduce<SavedTask[]>((tasks, opened, index) => {
           const open = tabs.slice(0, index + 1);
-          const placed = placeTabs(tasks, open, () => String(opened.id));
+          const fromTabId = linkedFrom(opened.id);
+          const linked =
+            fromTabId === undefined
+              ? tasks
+              : placeArrivedTab(
+                  { how: "opened by link", tabId: opened.id, fromTabId },
+                  tasks,
+                  open,
+                  () => "unused",
+                );
+          const placed = placeTabs(linked, open, () => String(opened.id));
           return groupTab(opened, placed, open, howAlike, 0.3);
         }, []);
 
@@ -202,6 +355,7 @@ test("in random sessions, grouping tabs one at a time gives the same tasks as gr
           tabs.map(({ id, address }) => ({
             id,
             isSearch: searchText(address) !== undefined,
+            linkedFromTabId: linkedFrom(id),
           })),
           howAlike,
           0.3,
@@ -218,11 +372,15 @@ test("in random sessions, grouping tabs one at a time gives the same tasks as gr
 test("with random events that repeat or come out of order, every open tab is in exactly one task", async () => {
   const randomEvent = fc.record({
     id: fc.nat({ max: 8 }),
+    fromTabId: fc.nat({ max: 8 }),
     change: fc.constantFrom(
       "opens",
       "loads",
       "blanks",
       "closes",
+      "typed",
+      "link opens",
+      "link reported late",
       "replaced",
       "replaced late",
     ),
@@ -241,7 +399,7 @@ test("with random events that repeat or come out of order, every open tab is in 
         const newTaskId = countedIds();
         const open = new Map<number, ListedTab>();
         let tasks: SavedTask[] = [];
-        for (const { id, change, site } of events) {
+        for (const { id, fromTabId, change, site } of events) {
           const address = `https://site-${String(site)}.example/`;
           if (change === "opens") {
             open.set(id, tab(id, { address, isLoading: true }));
@@ -253,6 +411,27 @@ test("with random events that repeat or come out of order, every open tab is in 
           if (change === "closes") {
             open.delete(id);
             tasks = removeTabs(tasks, new Map([[id, { how: "closed" }]]));
+          }
+          if (change === "typed" && open.has(id)) {
+            open.set(id, tab(id, { address, isLoading: true }));
+            tasks = placeArrivedTab(
+              { how: "typed", tabId: id },
+              tasks,
+              [...open.values()],
+              newTaskId,
+            );
+          }
+          const opensByLink = change === "link opens" && !open.has(id);
+          if (opensByLink) {
+            open.set(id, tab(id, { address, isLoading: true }));
+          }
+          if (opensByLink || change === "link reported late") {
+            tasks = placeArrivedTab(
+              { how: "opened by link", tabId: id, fromTabId },
+              tasks,
+              [...open.values()],
+              newTaskId,
+            );
           }
           const replaced = open.get(id);
           const newTabId = id + 20;
@@ -273,8 +452,11 @@ test("with random events that repeat or come out of order, every open tab is in 
           }
           const tabs = [...open.values()];
           tasks = placeTabs(tasks, tabs, newTaskId);
-          for (const ready of tabsReadyToGroup(tasks, tabs)) {
-            tasks = groupTab(ready, tasks, tabs, howAlike, 0.3);
+          for (let run = 0; run <= tabs.length; run += 1) {
+            for (const ready of tabsReadyToGroup(tasks, tabs)) {
+              const compared = [...groupedTabs(tasks, tabs), ready];
+              tasks = groupTab(ready, tasks, compared, howAlike, 0.3);
+            }
           }
 
           expect(tasks.flatMap(openTabIds).toSorted((a, b) => a - b)).toEqual(
@@ -300,7 +482,11 @@ function tab(id: number, fields: Partial<ListedTab> = {}): ListedTab {
   };
 }
 
-function openPage({ id, title, address }: ListedTab): SavedPage {
+function openPage({
+  id,
+  title,
+  address,
+}: ListedTab): Extract<SavedPage, { state: "open" }> {
   return { state: "open", tabId: id, title, address };
 }
 

@@ -4,6 +4,7 @@ import {
   listOpenTabs,
   onExtensionStarted,
   onPagesToCompare,
+  onTabArrived,
   onTabGone,
   onTabsChanged,
 } from "./browser-tabs.ts";
@@ -28,6 +29,7 @@ const saver = createTaskSaver({
 onExtensionStarted(() => void saver.update());
 onTabsChanged(() => void saver.update());
 onTabGone((tabId, gone) => void saver.removeTab(tabId, gone));
+onTabArrived((arrival) => void saver.addArrival(arrival));
 onPagesToCompare(async (pages) => {
   const howAlike = await onDeviceModel.comparePages(pages);
   return pages.map((_, page) =>

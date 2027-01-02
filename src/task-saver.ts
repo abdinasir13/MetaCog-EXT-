@@ -3,10 +3,12 @@ import type { HowAlike } from "./domain/grouping.ts";
 import {
   groupedTabs,
   groupTab,
+  placeArrivedTab,
   placeTabs,
   tabsReadyToGroup,
 } from "./domain/live-grouping.ts";
 import type { PageToRead } from "./domain/page-text.ts";
+import type { TabArrival } from "./domain/page-visit.ts";
 import {
   removeTabs,
   type GoneTab,
@@ -26,9 +28,11 @@ export function createTaskSaver(browser: {
   closeEnough: number;
 }) {
   const goneTabs = new Map<number, GoneTab>();
+  const arrivals: TabArrival[] = [];
 
   const update = oneAtATime(async () => {
     const saved = await browser.loadTasks();
+    const arrived = [...arrivals];
     const listed = await browser.listTabs();
     const openTabs = listed.filter(({ id }) => !goneTabs.has(id));
     const tabs = tabsOnGraph(openTabs, browser.graphPage);
@@ -36,21 +40,33 @@ export function createTaskSaver(browser: {
     for (const tab of openTabs) {
       if (!tabs.includes(tab)) leftTasks.set(tab.id, { how: "closed" });
     }
+    const withArrivals = arrived.reduce<readonly SavedTask[]>(
+      (tasks, arrival) =>
+        placeArrivedTab(arrival, tasks, openTabs, browser.newTaskId),
+      saved,
+    );
     const tasks = placeTabs(
-      removeTabs(saved, leftTasks),
+      removeTabs(withArrivals, leftTasks),
       tabs,
       browser.newTaskId,
     );
     if (JSON.stringify(tasks) !== JSON.stringify(saved)) {
       await browser.saveTasks(tasks);
     }
+    arrivals.splice(0, arrived.length);
 
-    const ready = tabsReadyToGroup(tasks, tabs);
-    if (ready.length === 0) return;
-    await browser.saveTasks(
-      await groupTabs(ready.slice(0, tabsGroupedPerSave), tasks, tabs),
+    const stillArriving = new Set(arrivals.map(({ tabId }) => tabId));
+    const ready = tabsReadyToGroup(tasks, tabs).filter(
+      ({ id }) => !stillArriving.has(id),
     );
-    if (ready.length > tabsGroupedPerSave) void update();
+    if (ready.length === 0) return;
+    const grouped = await groupTabs(
+      ready.slice(0, tabsGroupedPerSave),
+      tasks,
+      tabs,
+    );
+    await browser.saveTasks(grouped);
+    if (tabsReadyToGroup(grouped, tabs).length > 0) void update();
   });
 
   async function groupTabs(
@@ -76,5 +92,10 @@ export function createTaskSaver(browser: {
     return update();
   }
 
-  return { update, removeTab };
+  function addArrival(arrival: TabArrival): Promise<void> {
+    arrivals.push(arrival);
+    return update();
+  }
+
+  return { update, removeTab, addArrival };
 }

@@ -2,7 +2,7 @@ import type { OpenTab } from "./graph.ts";
 import { isObject } from "./session.ts";
 
 export type SavedPage = { title: string; address: string } & (
-  { state: "open"; tabId: number } | { state: "kept" }
+  { state: "open"; tabId: number; waitsFor?: "grouping" } | { state: "kept" }
 );
 export type SavedTask = {
   id: string;
@@ -50,7 +50,7 @@ export function matchTabs(
     ...task,
     pages: task.pages.map((page) => {
       const tab = tabOfPage.get(page);
-      return tab ? toOpen(tab) : page;
+      return tab ? { ...page, ...toOpen(tab) } : page;
     }),
   }));
 }
@@ -99,7 +99,11 @@ function hasSameAddress(page: SavedPage, tab: OpenTab): boolean {
   return page.state === "kept" && page.address === tab.address;
 }
 
-function toOpen({ id, title, address }: OpenTab): SavedPage {
+export function toOpen({
+  id,
+  title,
+  address,
+}: OpenTab): Extract<SavedPage, { state: "open" }> {
   return { state: "open", tabId: id, title, address };
 }
 
@@ -136,6 +140,8 @@ function isSavedPage(value: unknown): value is SavedPage {
     typeof value.title === "string" &&
     typeof value.address === "string" &&
     (value.state === "kept" ||
-      (value.state === "open" && Number.isInteger(value.tabId)))
+      (value.state === "open" &&
+        Number.isInteger(value.tabId) &&
+        (value.waitsFor === undefined || value.waitsFor === "grouping")))
   );
 }

@@ -7,7 +7,9 @@ import {
   expect,
   test as base,
   type BrowserContext,
+  type Frame,
   type Page,
+  type Request,
 } from "@playwright/test";
 
 type Circle = { x: number; y: number; radius: number; filled: boolean };
@@ -182,10 +184,20 @@ function recordOutsideRequests(
 ): void {
   context.on("request", (request) => {
     if (ownAddress.test(request.url())) return;
-    const sender = request.serviceWorker() ?? request.frame();
-    const isFromMetaCog = ownAddress.test(sender.url());
+    const sender = request.serviceWorker() ?? frameOf(request);
+    const isFromMetaCog = sender !== undefined && ownAddress.test(sender.url());
     if (isFromMetaCog) addresses.push(request.url());
   });
+}
+
+function frameOf(request: Request): Frame | undefined {
+  try {
+    return request.frame();
+  } catch (error) {
+    const isForTabStillOpening = request.isNavigationRequest();
+    if (isForTabStillOpening) return undefined;
+    throw error;
+  }
 }
 
 export function recordDrawing(): void {

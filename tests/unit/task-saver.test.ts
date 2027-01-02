@@ -206,6 +206,140 @@ test("a tab closed while it's being grouped leaves its task", async () => {
   expect(browser.saved.at(-1)?.map(openTabIds)).toEqual([[7]]);
 });
 
+test("a page typed in a tab is saved in the task it's like, and a followed link isn't", async () => {
+  const trains = task([openPage(7, "Trains"), openPage(8, "Trains to Rome")]);
+  const bees = { ...task([openPage(9, "Bees")]), id: "bees" };
+  const tabs = [tab(7, "Hotels"), tab(8, "Bees in Oslo"), tab(9, "Bees")];
+  const browser = madeUpBrowser({ tasks: [trains, bees], tabs });
+  const saver = createTaskSaver(browser);
+
+  await saver.addArrival({ how: "typed", tabId: 8 });
+
+  expect(browser.saved.at(-1)?.map(openTabIds)).toEqual([[7], [9, 8]]);
+});
+
+test("a typed page isn't grouped again at later changes", async () => {
+  const browser = madeUpBrowser({
+    tasks: [task([openPage(7, "Trains")])],
+    tabs: [tab(7, "Bees")],
+  });
+  const saver = createTaskSaver(browser);
+  await saver.addArrival({ how: "typed", tabId: 7 });
+  const savesBefore = browser.saved.length;
+
+  await saver.update();
+
+  expect(browser.saved).toHaveLength(savesBefore);
+});
+
+test("a tab opened by a link is in the link's task even if the model can't load", async () => {
+  const browser = madeUpBrowser({
+    tasks: [task([openPage(7, "Trains")])],
+    tabs: [tab(7, "Trains"), tab(8, "Bees")],
+  });
+  const saver = createTaskSaver({
+    ...browser,
+    comparePages: () => Promise.reject(new Error("No model")),
+  });
+
+  await expect(
+    saver.addArrival({ how: "opened by link", tabId: 8, fromTabId: 7 }),
+  ).rejects.toThrow("No model");
+
+  expect(browser.saved.at(-1)?.map(openTabIds)).toEqual([[7, 8]]);
+});
+
+test("a tab opened by a link stays in the link's task when the link's tab closes at once", async () => {
+  const browser = madeUpBrowser({
+    tasks: [task([openPage(7, "Trains"), openPage(9, "Trains to Rome")])],
+    tabs: [tab(8, "Bees"), tab(9, "Trains to Rome")],
+  });
+  const saver = createTaskSaver(browser);
+
+  const arriving = saver.addArrival({
+    how: "opened by link",
+    tabId: 8,
+    fromTabId: 7,
+  });
+  await saver.removeTab(7, { how: "closed" });
+  await arriving;
+
+  expect(browser.saved.at(-1)?.map(openTabIds)).toEqual([[9, 8]]);
+});
+
+test("a tab opened by a link and then sent to a typed page is grouped by that page", async () => {
+  const browser = madeUpBrowser({
+    tasks: [
+      task([openPage(7, "Trains")]),
+      { ...task([openPage(9, "Bees")]), id: "bees" },
+    ],
+    tabs: [tab(7, "Trains"), tab(8, "Bees in Rome"), tab(9, "Bees")],
+  });
+  const saver = createTaskSaver(browser);
+
+  await Promise.all([
+    saver.addArrival({ how: "opened by link", tabId: 8, fromTabId: 7 }),
+    saver.addArrival({ how: "typed", tabId: 8 }),
+  ]);
+  await settle();
+  await saver.update();
+
+  expect(browser.saved.at(-1)?.map(openTabIds)).toEqual([[7], [9, 8]]);
+});
+
+test("a link reported while its tab is being listed still puts the tab in the link's task", async () => {
+  const browser = madeUpBrowser({
+    tasks: [
+      task([openPage(7, "Trains"), openPage(6, "Trains to Oslo")]),
+      { ...task([openPage(9, "Bees")]), id: "bees" },
+    ],
+    tabs: [
+      tab(6, "Trains to Oslo"),
+      tab(7, "Trains"),
+      tab(8, "Bees in Rome"),
+      tab(9, "Bees"),
+    ],
+  });
+  let arriving: Promise<void> | undefined;
+  const saver = createTaskSaver({
+    ...browser,
+    listTabs: () => {
+      arriving ??= saver.addArrival({
+        how: "opened by link",
+        tabId: 8,
+        fromTabId: 7,
+      });
+      return browser.listTabs();
+    },
+  });
+
+  await saver.update();
+  await arriving;
+
+  expect(browser.saved.at(-1)?.map(openTabIds)).toEqual([[7, 6, 8], [9]]);
+});
+
+test("a typed page is grouped at the next change when saving failed", async () => {
+  const browser = madeUpBrowser({
+    tasks: [task([openPage(7, "Trains"), openPage(8, "Trains to Rome")])],
+    tabs: [tab(7, "Trains"), tab(8, "Bees")],
+  });
+  let isFull = true;
+  const saver = createTaskSaver({
+    ...browser,
+    saveTasks: (tasks) =>
+      isFull ? Promise.reject(new Error("Full")) : browser.saveTasks(tasks),
+  });
+
+  await expect(saver.addArrival({ how: "typed", tabId: 8 })).rejects.toThrow(
+    "Full",
+  );
+  isFull = false;
+  await saver.update();
+
+  expect(browser.saved.at(-1)?.map(openTabIds)).toEqual([[7], [8]]);
+});
+
 function madeUpBrowser({
   tasks,
   tabs,

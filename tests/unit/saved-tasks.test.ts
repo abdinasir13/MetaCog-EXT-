@@ -44,6 +44,7 @@ test("tasks read back during the same browser run are unchanged", () => {
       name: "Night trains",
       pages: [
         openPage(7, "https://rail.example/"),
+        { ...openPage(8, "https://map.example/"), waitsFor: "grouping" },
         keptPage("https://hotel.example/"),
       ],
     }),
@@ -102,6 +103,10 @@ test.each([
   [
     "has an open page with a broken tab id",
     withPage({ state: "open", tabId: 1.5 }),
+  ],
+  [
+    "has an open page that waits for something unknown",
+    withPage({ state: "open", tabId: 7, waitsFor: "lunch" }),
   ],
 ])("a saved task that %s is left out, and the others stay", (_, damaged) => {
   const healthy = task({ id: "healthy" });
@@ -422,7 +427,11 @@ function withPage(fields: Record<string, unknown>) {
   };
 }
 
-function openPage(tabId: number, address: string, title = ""): SavedPage {
+function openPage(
+  tabId: number,
+  address: string,
+  title = "",
+): Extract<SavedPage, { state: "open" }> {
   return { state: "open", tabId, title, address };
 }
 
