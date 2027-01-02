@@ -43,7 +43,9 @@ test("a ring is recorded as a ring when a full title is drawn after it", async (
   );
   await metacog.bringToFront();
 
-  await metacog.locator("button", { hasText: "Bike repair" }).focus();
+  await metacog
+    .locator("button:not([aria-roledescription])", { hasText: "Bike repair" })
+    .focus();
   await metacog.mouse.move(pointed.x, pointed.y);
 
   await expect

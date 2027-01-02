@@ -1,5 +1,8 @@
 import { expect, openGroupedTabs, pageTitled, test } from "../extension.ts";
 
+const taskButton = "button[aria-roledescription=task]";
+const tabButton = "button:not([aria-roledescription])";
+
 test("a new tab shows the graph page", async ({ metacog }) => {
   await expect(metacog).toHaveTitle("MetaCog");
   await expect(metacog.locator("canvas")).toBeVisible();
@@ -34,7 +37,7 @@ test("MetaCog contacts no other site while tabs are opened, selected, and closed
     )
     .toEqual(["Bike repair", "Night trains"]);
 
-  await metacog.locator("button", { hasText: "Bike repair" }).press("Enter");
+  await metacog.locator(tabButton, { hasText: "Bike repair" }).press("Enter");
   await metacog.evaluate(async () => {
     const tabs = await chrome.tabs.query({});
     const closing = tabs.find(({ title }) => title === "Night trains");
@@ -471,15 +474,30 @@ test("the keyboard alone reaches every node and selects one in another window", 
   await metacog.bringToFront();
   const focusedButton = metacog.locator("button:focus");
 
+  const nodes = await metacog.locator("button").evaluateAll(describeNodes);
+  expect(nodes).toEqual(
+    expect.arrayContaining([
+      "tab: Bike repair",
+      "tab: Garden plans",
+      "tab: Night trains",
+      "tab: Paint colors",
+      "tab: Soup recipes",
+      expect.stringMatching(/^task: /),
+    ]),
+  );
+
   await metacog.keyboard.press("Tab");
-  const reached = new Set<string | null>();
-  for (let step = 0; step < 5; step += 1) {
+  const reached = new Set<string>();
+  for (let step = 0; step < nodes.length; step += 1) {
     const focusedTitle = await focusedButton.textContent();
-    reached.add(focusedTitle);
+    const [focusedNode] = await focusedButton.evaluateAll(describeNodes);
+    reached.add(focusedNode);
     await expect
       .poll(() =>
         metacog.evaluate(() => {
-          const { circles = [], titles = [] } = globalThis.latestDrawing ?? {};
+          const drawing = globalThis.latestDrawing;
+          const circles = drawing?.circles.concat(drawing.taskCircles) ?? [];
+          const titles = drawing?.titles.concat(drawing.taskNames) ?? [];
           const rings = circles.filter(({ filled }) => !filled);
           return rings.map((ring) => {
             const distance = ({ x, y }: { x: number; y: number }) =>
@@ -494,15 +512,10 @@ test("the keyboard alone reaches every node and selects one in another window", 
       .toEqual([focusedTitle]);
     await metacog.keyboard.press("ArrowRight");
   }
-  expect([...reached].sort()).toEqual([
-    "Bike repair",
-    "Garden plans",
-    "Night trains",
-    "Paint colors",
-    "Soup recipes",
-  ]);
+  expect([...reached].sort()).toEqual(nodes.toSorted());
 
-  while ((await focusedButton.textContent()) !== "Soup recipes") {
+  const focusedNodes = () => focusedButton.evaluateAll(describeNodes);
+  while ((await focusedNodes())[0] !== "tab: Soup recipes") {
     await metacog.keyboard.press("ArrowRight");
   }
   await metacog.keyboard.press("Enter");
@@ -520,44 +533,63 @@ test("the keyboard alone reaches every node and selects one in another window", 
 
 test("each arrow key moves focus in its own direction", async ({ metacog }) => {
   const oneColumn = { width: 170, height: 600 };
-  const oneRow = { width: 1300, height: 64 };
-  const focusedButton = metacog.locator("button:focus");
-  const drawnTitles = () =>
-    metacog.evaluate(() => globalThis.latestDrawing?.titles ?? []);
+  const oneRow = { width: 1900, height: 64 };
+  const focusedNodes = () =>
+    metacog.locator("button:focus").evaluateAll(describeNodes);
+  const drawnNodes = () =>
+    metacog.evaluate(() => {
+      const { titles = [], taskNames = [] } = globalThis.latestDrawing ?? {};
+      return [
+        ...titles.map((title) => ({ ...title, node: `tab: ${title.text}` })),
+        ...taskNames.map((name) => ({ ...name, node: `task: ${name.text}` })),
+      ];
+    });
+  const focusOn = (node: string) =>
+    metacog
+      .locator(node.startsWith("task") ? taskButton : tabButton, {
+        hasText: node.replace(/^.*?: /, ""),
+      })
+      .focus();
 
   await metacog.setViewportSize(oneColumn);
   await openGroupedTabs(metacog, {
     thisWindow: ["Bike repair", "Night trains", "Paint colors"],
   });
   await expect
-    .poll(async () => (await drawnTitles()).map(({ text }) => text).sort())
-    .toEqual(["Bike repair", "Night trains", "Paint colors"]);
+    .poll(async () => (await drawnNodes()).map(({ node }) => node).sort())
+    .toEqual([
+      "tab: Bike repair",
+      "tab: Night trains",
+      "tab: Paint colors",
+      expect.stringMatching(/^task: /),
+    ]);
   await metacog.bringToFront();
-  const [top, middle, bottom] = (await drawnTitles()).toSorted(
+  const [top, middle, bottom] = (await drawnNodes()).toSorted(
     (a, b) => a.y - b.y,
   );
 
-  await metacog.locator("button", { hasText: middle.text }).focus();
+  await focusOn(middle.node);
   await metacog.keyboard.press("ArrowDown");
-  await expect(focusedButton).toHaveText(bottom.text);
-  await metacog.locator("button", { hasText: middle.text }).focus();
+  await expect.poll(focusedNodes).toEqual([bottom.node]);
+  await focusOn(middle.node);
   await metacog.keyboard.press("ArrowUp");
-  await expect(focusedButton).toHaveText(top.text);
+  await expect.poll(focusedNodes).toEqual([top.node]);
 
   await metacog.setViewportSize(oneRow);
+  await metacog.reload();
   await expect
-    .poll(async () => new Set((await drawnTitles()).map(({ y }) => y)).size)
-    .toBe(1);
-  const [left, center, right] = (await drawnTitles()).toSorted(
+    .poll(async () => (await drawnNodes()).map(({ y }) => y))
+    .toEqual(Array(4).fill(oneRow.height / 2));
+  const [left, center, right] = (await drawnNodes()).toSorted(
     (a, b) => a.x - b.x,
   );
 
-  await metacog.locator("button", { hasText: center.text }).focus();
+  await focusOn(center.node);
   await metacog.keyboard.press("ArrowRight");
-  await expect(focusedButton).toHaveText(right.text);
-  await metacog.locator("button", { hasText: center.text }).focus();
+  await expect.poll(focusedNodes).toEqual([right.node]);
+  await focusOn(center.node);
   await metacog.keyboard.press("ArrowLeft");
-  await expect(focusedButton).toHaveText(left.text);
+  await expect.poll(focusedNodes).toEqual([left.node]);
 });
 
 test("the ring disappears when focus leaves the graph", async ({ metacog }) => {
@@ -643,16 +675,18 @@ test("the Tab key's stop follows the focused node", async ({ metacog }) => {
   await metacog.bringToFront();
   const focusedButton = metacog.locator("button:focus");
   await metacog.keyboard.press("Tab");
-  const first = await focusedButton.textContent();
+  const [first] = await focusedButton.evaluateAll(describeNodes);
   await metacog.keyboard.press("ArrowRight");
-  const second = await focusedButton.textContent();
+  const [second] = await focusedButton.evaluateAll(describeNodes);
   expect(second).not.toBe(first);
 
   await metacog.keyboard.press("Tab");
   await expect(focusedButton).toHaveCount(0);
   await metacog.keyboard.press("Shift+Tab");
 
-  await expect(focusedButton).toHaveText([second ?? ""]);
+  await expect
+    .poll(() => focusedButton.evaluateAll(describeNodes))
+    .toEqual([second]);
 });
 
 test("the graph is one stop for the Tab key", async ({ metacog }) => {
@@ -690,7 +724,10 @@ test("closing the focused node's tab moves focus to another node", async ({
     .toEqual(opened);
   await metacog.bringToFront();
   await metacog.keyboard.press("Tab");
-  const closed = await metacog.locator("button:focus").textContent();
+  while (await metacog.locator(`${taskButton}:focus`).isVisible()) {
+    await metacog.keyboard.press("ArrowRight");
+  }
+  const closed = await metacog.locator(`${tabButton}:focus`).textContent();
 
   await metacog.evaluate(async (title) => {
     const tabs = await chrome.tabs.query({});
@@ -706,14 +743,17 @@ test("closing the focused node's tab moves focus to another node", async ({
       ),
     )
     .toEqual(left);
-  const buttons = await metacog.locator("button").allTextContents();
+  const buttons = await metacog.locator(tabButton).allTextContents();
   expect(buttons.sort()).toEqual(left);
   const focusedTitle = await metacog.locator("button:focus").textContent();
-  expect(left).toContain(focusedTitle);
+  const taskNames = await metacog.locator(taskButton).allTextContents();
+  expect([...left, ...taskNames]).toContain(focusedTitle);
   await expect
     .poll(() =>
       metacog.evaluate(() => {
-        const { circles = [], titles = [] } = globalThis.latestDrawing ?? {};
+        const drawing = globalThis.latestDrawing;
+        const circles = drawing?.circles.concat(drawing.taskCircles) ?? [];
+        const titles = drawing?.titles.concat(drawing.taskNames) ?? [];
         const rings = circles.filter(({ filled }) => !filled);
         return rings.map((ring) => {
           const distance = ({ x, y }: { x: number; y: number }) =>
@@ -762,3 +802,9 @@ test("closing a tab leaves focus alone when no node has it", async ({
     .toEqual(opened.filter((title) => title !== closed));
   await expect(focusedButton).toHaveCount(0);
 });
+
+function describeNodes(buttons: Element[]): string[] {
+  return buttons.map(
+    (button) => `${button.ariaRoleDescription ?? "tab"}: ${button.textContent}`,
+  );
+}

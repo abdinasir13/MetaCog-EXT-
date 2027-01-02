@@ -8,7 +8,8 @@ import {
   resizeLayout,
   updateLayout,
 } from "../../src/domain/layout.ts";
-import type { GraphNode } from "../../src/domain/graph.ts";
+import { nextNode } from "../../src/domain/focus.ts";
+import { nodeId, type GraphNode, type NodeId } from "../../src/domain/graph.ts";
 
 test("no tabs give an empty layout", () => {
   const screen = { width: 1366, height: 650 };
@@ -552,6 +553,30 @@ test("a task's node is larger than a tab's, and is found up to its edge", () => 
   expect(nodeAt({ ...layout, nodes: [tab] }, { x: edge, y: 100 })).toBe(
     undefined,
   );
+});
+
+test("in a single column, the up arrow goes to the node just above", () => {
+  const column = { width: 170, height: 600 };
+  const task = { taskId: "task:a", title: "Trip to Oslo" } as const;
+  let layout = layOut([...tabsIn("task:a", [1]), task], [], column);
+  for (const tabIds of [
+    [1, 2],
+    [1, 2, 3],
+    [1, 2, 3, 4],
+    [1, 2, 3, 4, 5],
+  ]) {
+    layout = updateLayout(layout, [...tabsIn("task:a", tabIds), task], column);
+
+    const ids = layout.nodes
+      .toSorted((a, b) => a.y - b.y)
+      .map((node) => nodeId<NodeId>(node));
+    for (const [index, id] of ids.entries()) {
+      if (index === 0) continue;
+      expect(nextNode(layout.nodes, id, "up", layout.rowHeight)).toBe(
+        ids[index - 1],
+      );
+    }
+  }
 });
 
 function rowsApart(

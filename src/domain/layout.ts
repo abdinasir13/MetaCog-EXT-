@@ -1,9 +1,9 @@
 import { forceCollide, forceSimulation, forceX, forceY } from "d3-force";
 import {
   nodeId,
+  taskOf,
   type GraphNode,
   type InTask,
-  taskOf,
   type NodeId,
   type WithId,
 } from "./graph.ts";
@@ -40,6 +40,7 @@ const taskNameHeight = 12;
 const simulationSteps = 25;
 const placesPerNode = 4;
 const fewestPlaces = 100;
+const smallestRowGap = 0.9;
 const closestPlaces = 0.75;
 const spacesAroundTask = 8;
 
@@ -74,7 +75,7 @@ export function layOut<Node extends GraphNode>(
     })),
     radius: grid.radius,
     titleOffset: grid.radius + titleGap,
-    rowHeight: grid.cell.height,
+    rowHeight: grid.cell.height * smallestRowGap,
   };
 }
 
