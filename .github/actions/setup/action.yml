@@ -1,5 +1,5 @@
 name: Set up
-description: Install pnpm, Node and the locked dependencies
+description: Install pnpm, Node, the locked dependencies and the model
 
 runs:
   using: composite
@@ -13,6 +13,12 @@ runs:
         node-version-file: .node-version
         cache: pnpm
 
-    - name: Install dependencies
+    - name: Cache the model (actions/cache v6.1.0)
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      with:
+        path: model/gte-small
+        key: model-${{ hashFiles('model/gte-small.ts') }}
+
+    - name: Install dependencies and the model
       shell: bash
       run: pnpm install --frozen-lockfile

@@ -1,7 +1,10 @@
-import { expect, test } from "vitest";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { expect, onTestFinished, test } from "vitest";
+import { checkFingerprint, downloadFiles } from "../../model/download.ts";
 import type { SessionPage } from "../../src/domain/session.ts";
 import { addSameSite } from "../model-comparison/same-site.ts";
-import { checkFingerprint } from "../model-comparison/download.ts";
 import { pageText } from "../model-comparison/page-text.ts";
 import { scoreSession } from "../model-comparison/scoring.ts";
 import {
@@ -166,6 +169,22 @@ test("a downloaded file with the wrong fingerprint is rejected", () => {
   expect(() => {
     checkFingerprint(Uint8Array.of(1), file);
   }).toThrow("https://models.example/model.onnx has changed");
+});
+
+test("a model file that's already downloaded isn't downloaded again, but its fingerprint is still checked", async () => {
+  const folder = await mkdtemp(join(tmpdir(), "model-"));
+  onTestFinished(() => rm(folder, { recursive: true }));
+  await writeFile(join(folder, "model.onnx"), "bees");
+  const url = "https://models.invalid/model.onnx";
+  const bees =
+    "23da0d3b0b5aa5ee43ba33f15f971ee4cf32afd1b27ad901863346ba9dd06966";
+
+  await expect(
+    downloadFiles([{ url, sha256: bees }], folder),
+  ).resolves.toBeUndefined();
+  await expect(downloadFiles([{ url, sha256: "abc" }], folder)).rejects.toThrow(
+    `${url} has changed`,
+  );
 });
 
 function page(address: string) {

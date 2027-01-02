@@ -45,6 +45,9 @@ jobs:
       - name: Check
         run: pnpm run check
 
+      - name: Measure accuracy
+        run: pnpm run check:accuracy
+
   browser:
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.docs-only != 'true' }}
