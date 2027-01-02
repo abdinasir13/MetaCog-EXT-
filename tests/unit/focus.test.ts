@@ -90,6 +90,21 @@ test("nodes at the same place are visited in tab order", () => {
   expect(nextNode(nodes, 1, "right", 20)).toBe(2);
 });
 
+test("at the same place, tab 2 comes before tab 10", () => {
+  const nodes = [10, 2, 1].map((tabId) => ({ tabId, x: 10, y: 10 }));
+
+  expect(nextNode(nodes, 1, "right", 20)).toBe(2);
+});
+
+test("an arrow from a node that is gone moves to the first node", () => {
+  const rowHeight = 20;
+  const nodes = nodesInRows(rowHeight, [1, 2], [3, 4]);
+
+  for (const direction of ["left", "right", "up", "down"] as const) {
+    expect(nextNode(nodes, 9, direction, rowHeight)).toBe(1);
+  }
+});
+
 test("with one tab, every arrow stays on it", () => {
   const onlyNode = { tabId: 1, x: 10, y: 10 };
 

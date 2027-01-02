@@ -130,6 +130,27 @@ test("a new title changes no positions", () => {
   });
 });
 
+test("new titles go to the right nodes when the tabs are in another order", () => {
+  const screen = { width: 1366, height: 650 };
+  const first = { tabId: 1, title: "Loading" };
+  const second = { tabId: 2, title: "Loading" };
+  const before = layOut([first, second], [], screen);
+
+  const after = updateLayout(
+    before,
+    [
+      { ...second, title: "Night trains" },
+      { ...first, title: "Bike repair" },
+    ],
+    screen,
+  );
+
+  expect(after.nodes).toEqual([
+    { ...before.nodes[0], title: "Bike repair" },
+    { ...before.nodes[1], title: "Night trains" },
+  ]);
+});
+
 test("replacing a tab with another gives the new one a place", () => {
   const screen = { width: 1366, height: 650 };
   const kept = { tabId: 0, title: "Kept" };
@@ -140,6 +161,16 @@ test("replacing a tab with another gives the new one a place", () => {
   const after = updateLayout(before, [kept, opened], screen);
 
   expect(after.nodes.map(({ tabId }) => tabId)).toEqual([0, 9]);
+});
+
+test("closing most of 300 tabs makes the nodes that are left larger", () => {
+  const screen = { width: 1366, height: 650 };
+  const before = layOut(nodes(300), [], screen);
+
+  const after = updateLayout(before, nodes(5), screen);
+
+  expect(after.nodes.map(({ tabId }) => tabId)).toEqual([0, 1, 2, 3, 4]);
+  expect(after.radius).toBeGreaterThan(before.radius);
 });
 
 test("a few tabs get larger nodes than 300 tabs", () => {
