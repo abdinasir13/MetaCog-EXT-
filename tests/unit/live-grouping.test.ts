@@ -320,6 +320,45 @@ test("a tab opened by a link from a loading page isn't taken by a task that kept
   expect(tasks).toEqual([bees, source]);
 });
 
+test("a page that matched nothing doesn't join the next tab's task once it shows a search", () => {
+  const search = tab(1, { address: "https://duckduckgo.com/?q=trains" });
+  const alone: SavedTask = {
+    ...task("alone", [openPage(search)]),
+    waitsFor: "next tab",
+  };
+  const tabs = [search, tab(2)];
+  const placed = placeTabs([alone], tabs, () => "new");
+
+  const tasks = groupTab(tabs[1], placed, tabs, nothingAlike, 0.5);
+
+  expect(tasks.map(openTabIds)).toEqual([[1], [2]]);
+});
+
+test("a slow tab joins a tab that opened later but was grouped first, and that task's id stays", () => {
+  const slow = tab(1, { isLoading: true });
+  const tabs = [slow, tab(2)];
+  const opened = placeTabs([], tabs, countedIds());
+  const firstGrouped = groupTab(tabs[1], opened, tabs, nothingAlike, 0.5);
+  expect(firstGrouped.map(({ id }) => id)).toEqual(["new 1", "new 2"]);
+  const loaded = [tab(1), tab(2)];
+  const placed = placeTabs(firstGrouped, loaded, () => "another");
+
+  const tasks = groupTab(loaded[0], placed, loaded, () => 0.9, 0.5);
+
+  expect(tasks.map(({ id }) => id)).toEqual(["new 2"]);
+});
+
+test("a task takes the name of its page that's most like the others", () => {
+  const holiday = task("holiday", [openPage(tab(1)), openPage(tab(2))]);
+  const tabs = [tab(1), tab(2), tab(3)];
+  const placed = placeTabs([holiday], tabs, () => "new");
+  const howAlike = alikePairs({ "1,2": 0.6, "1,3": 0.6, "2,3": 0.9 });
+
+  const tasks = groupTab(tabs[2], placed, tabs, howAlike, 0.5);
+
+  expect(tasks.map(({ name }) => name)).toEqual(["Page 2"]);
+});
+
 test("in random sessions, grouping tabs one at a time gives the same tasks as grouping them together", async () => {
   await fc.assert(
     fc.property(
